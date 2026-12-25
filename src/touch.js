@@ -1,7 +1,7 @@
 export function installTouch(canvas,camera,keys,edit){
 if(!matchMedia('(pointer: coarse)').matches && !navigator.maxTouchPoints && !/Android|iPhone|iPad/i.test(navigator.userAgent) && !new URLSearchParams(location.search).has('touch'))return;
 canvas.style.touchAction='none';
-const hud=document.querySelector('#hud');hud.style.fontSize='12px';hud.style.maxWidth='65vw';hud.style.padding='8px';hud.querySelector('#status').style.display='none';hud.querySelectorAll('p')[0].textContent='Preview 5.6 · Chunk rendering';hud.querySelectorAll('p')[1].textContent='Drag to look • Joystick to move';
+const hud=document.querySelector('#hud');hud.style.fontSize='12px';hud.style.maxWidth='65vw';hud.style.padding='8px';hud.querySelector('#status').style.display='none';hud.querySelectorAll('p')[0].textContent='Preview 5.7 · World streaming';hud.querySelectorAll('p')[1].textContent='Drag to look • Joystick to move';
 const bar=document.querySelector('#hotbar');bar.style.pointerEvents='auto';bar.style.bottom='8px';bar.style.padding='5px';bar.style.display='flex';bar.style.gap='3px';bar.style.maxWidth='98vw';bar.style.overflowX='auto';
 const pad=document.createElement('div');pad.style.cssText='position:fixed;left:18px;bottom:85px;width:112px;height:112px;border:2px solid #ffffff88;border-radius:50%;background:#15132d77;touch-action:none;z-index:5';
 const knob=document.createElement('div');knob.style.cssText='position:absolute;left:36px;top:36px;width:40px;height:40px;background:#b8b5efaa;border-radius:50%;pointer-events:none';pad.append(knob);document.body.append(pad);
