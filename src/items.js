@@ -436,6 +436,240 @@ export const items=[
     "color": 12824146,
     "kind": "resource",
     "category": "Resources"
+  },
+  {
+    "name": "Bow",
+    "color": 9922620,
+    "kind": "bow",
+    "category": "Combat"
+  },
+  {
+    "name": "Crossbow",
+    "color": 9726787,
+    "kind": "bow",
+    "category": "Combat"
+  },
+  {
+    "name": "Arrow",
+    "color": 12172740,
+    "kind": "arrow",
+    "category": "Combat"
+  },
+  {
+    "name": "Shield",
+    "color": 10188106,
+    "kind": "shield",
+    "category": "Combat"
+  },
+  {
+    "name": "Trident",
+    "color": 6928307,
+    "kind": "trident",
+    "category": "Combat"
+  },
+  {
+    "name": "Fishing Rod",
+    "color": 9922620,
+    "kind": "rod",
+    "category": "Tools"
+  },
+  {
+    "name": "Shears",
+    "color": 13027790,
+    "kind": "shears",
+    "category": "Tools"
+  },
+  {
+    "name": "Flint and Steel",
+    "color": 8750989,
+    "kind": "shears",
+    "category": "Tools"
+  },
+  {
+    "name": "Compass",
+    "color": 12830412,
+    "kind": "compass",
+    "category": "Tools"
+  },
+  {
+    "name": "Clock",
+    "color": 15319883,
+    "kind": "clock",
+    "category": "Tools"
+  },
+  {
+    "name": "Bucket",
+    "color": 12172996,
+    "kind": "bucket",
+    "category": "Tools"
+  },
+  {
+    "name": "Water Bucket",
+    "color": 3767741,
+    "kind": "bucket",
+    "category": "Tools"
+  },
+  {
+    "name": "Lava Bucket",
+    "color": 15829810,
+    "kind": "bucket",
+    "category": "Tools"
+  },
+  {
+    "name": "Milk Bucket",
+    "color": 15920866,
+    "kind": "bucket",
+    "category": "Tools"
+  },
+  {
+    "name": "Glass Bottle",
+    "color": 11458529,
+    "kind": "bottle",
+    "category": "Resources"
+  },
+  {
+    "name": "Water Bottle",
+    "color": 3767741,
+    "kind": "bottle",
+    "category": "Resources"
+  },
+  {
+    "name": "Book",
+    "color": 9922620,
+    "kind": "book",
+    "category": "Resources"
+  },
+  {
+    "name": "Paper",
+    "color": 15328728,
+    "kind": "paper",
+    "category": "Resources"
+  },
+  {
+    "name": "Map",
+    "color": 14206620,
+    "kind": "paper",
+    "category": "Tools"
+  },
+  {
+    "name": "Ender Pearl",
+    "color": 3246976,
+    "kind": "pearl",
+    "category": "Resources"
+  },
+  {
+    "name": "Blaze Rod",
+    "color": 15315515,
+    "kind": "rod",
+    "category": "Resources"
+  },
+  {
+    "name": "Bone",
+    "color": 15064520,
+    "kind": "bone",
+    "category": "Resources"
+  },
+  {
+    "name": "Gunpowder",
+    "color": 5461083,
+    "kind": "dust",
+    "category": "Resources"
+  },
+  {
+    "name": "Glowstone Dust",
+    "color": 14923085,
+    "kind": "dust",
+    "category": "Resources"
+  },
+  {
+    "name": "Sugar",
+    "color": 15526109,
+    "kind": "dust",
+    "category": "Resources"
+  },
+  {
+    "name": "Amethyst Shard",
+    "color": 10975705,
+    "kind": "shard",
+    "category": "Resources"
+  },
+  {
+    "name": "Flint",
+    "color": 5461083,
+    "kind": "shard",
+    "category": "Resources"
+  },
+  {
+    "name": "Raw Iron",
+    "color": 11636344,
+    "kind": "shard",
+    "category": "Resources"
+  },
+  {
+    "name": "Raw Gold",
+    "color": 14268494,
+    "kind": "shard",
+    "category": "Resources"
+  },
+  {
+    "name": "Raw Copper",
+    "color": 13073749,
+    "kind": "shard",
+    "category": "Resources"
+  },
+  {
+    "name": "Egg",
+    "color": 14997949,
+    "kind": "egg",
+    "category": "Food"
+  },
+  {
+    "name": "Beetroot",
+    "color": 12074317,
+    "kind": "root",
+    "category": "Food"
+  },
+  {
+    "name": "Sweet Berries",
+    "color": 12074317,
+    "kind": "berries",
+    "category": "Food"
+  },
+  {
+    "name": "Glow Berries",
+    "color": 15184712,
+    "kind": "berries",
+    "category": "Food"
+  },
+  {
+    "name": "Cooked Salmon",
+    "color": 14912121,
+    "kind": "fish",
+    "category": "Food"
+  },
+  {
+    "name": "Cooked Cod",
+    "color": 14269841,
+    "kind": "fish",
+    "category": "Food"
+  },
+  {
+    "name": "Pumpkin Pie",
+    "color": 14258755,
+    "kind": "pie",
+    "category": "Food"
+  },
+  {
+    "name": "Mushroom Stew",
+    "color": 10186822,
+    "kind": "bowl",
+    "category": "Food"
+  },
+  {
+    "name": "Rabbit Stew",
+    "color": 10976328,
+    "kind": "bowl",
+    "category": "Food"
   }
 ];
 export function itemIcon(item){
@@ -449,6 +683,7 @@ else if(item.kind==='Helmet')draw(['..oooooooo..','.ohhhhhhmdo.','ohmmmmmmmddo',
 else if(item.kind==='Chestplate')draw(['ooo....ooo','ohmo..omdo','ohhmoomddo','ohmmmmmmdo','oodmmmmdoo','..ommmdo..','..ommmdo..','..oddddo..','..oooooo..'],3,3);
 else if(item.kind==='Leggings')draw(['oooooooooo','ohhmmmmddo','ommmmmmmdo','omdo..oddo','omdo..oddo','omdo..oddo','oddo..oddo','oooo..oooo'],3,4);
 else if(item.kind==='Boots')draw(['oooo..oooo','ohdo..ohdo','omdo..omdo','omdo..omdo','ohmdo.ohmdo','odddo.odddo','ooooo.ooooo'],2,6);
+else if(["bow","arrow","shield","trident","rod","shears","compass","clock","bucket","bottle","book","paper","pearl","bone","dust","shard","egg","root","berries","fish","pie","bowl"].includes(item.kind)){const rows=({"bow":["....ooo...","...ob.ho..","..ob...ho.","..ob...ho.","..ob...ho.","...ob.ho..","....ooo..."],"arrow":["......hhh",".....hhho","....hho..","...bo....","..bo.....",".bo......","hbo......"],"shield":["oooooooooo","ohhhhhhmdo","obbbbbbddo","obbbbbdddo","obbbbbdddo",".obbbdddo.","..obdddo..","...oooo..."],"trident":["o..o..o","h..h..h","hhhhhhh","...h...","...h...","...h...","...h...","...h...","...h..."],"rod":["......ooo",".....ob.h","....ob..h","...ob...h","..ob....h",".ob.....h","ob......o"],"shears":["oo....oo","oh....ho",".oh..ho.","..ohho..","...oo...","..o..o..",".o....o."],"compass":["..oooo..",".ohhhdo.","ohhhdddo","ohhrdddo","ohrrdddo","ohhdddoo",".oddddo.","..oooo.."],"clock":["..oooo..",".ohhhdo.","ohhhdddo","ohhodddo","ohhodddo","ohhdddoo",".oddddo.","..oooo.."],"bucket":["oooooooooo","ohhhhhhmdo",".ohmmmddo.",".ohmmmddo.","..omdddo..","..oooooo.."],"bottle":["...ooo...","...hhh...","...odo...","..ohmdo..",".ohmmmdo.","ohmmmmddo","odddddddo",".ooooooo."],"book":["ooooooooo","obhhhhddo","obhhhhddo","obhhhhddo","obhhhhddo","obddddddo","ooooooooo"],"paper":["..hhhhhh..",".hhhhhhh..",".hhmhhhh..",".hhhhmhh..",".hhhhhhh..","hhhhhhh..."],"pearl":["..oooo..",".ohhhdo.","ohhmmddo","ohmmmddo","ommmdddo",".oddddo.","..oooo.."],"bone":["oo.....oo","hho...ohh",".ohhohho.","..ohhho..",".ohhohho.","hho...ohh","oo.....oo"],"dust":["..oo..oo.",".omdo.omd","..oo.ooo.","omdoomdo.",".ooooo.oo","..omdo..."],"shard":["....oo...","...ohdo..","..ohmdo..",".ohmmdo..","ohmmddo..","odddoo...","ooo......"],"egg":["...oooo...","..ohhmdo..",".ohhmmddo.","ohmmmmdddo","ommmmddddo",".oddddddo.","..oooooo.."],"root":["...ggg...","..ggggg..","..ooooo..",".ohmmmdo.","ohmmmmddo",".ommmddo.","..odddo..","...oo...."],"berries":["...ggg...","..oooo...","..ohdo...","...oo.oo.",".oo..ohdo","ohdo..oo.",".oo......"],"fish":["...oooo..","..ohhmdoo",".ohmmmmdo","ohmmmmdoo",".oddddoo.","..oooo..."],"pie":["..oooooo..",".ohhhhhdo.","ohmmmmdddo","obbbbbbbdo",".oooooooo."],"bowl":["..mmmmmm..",".mmmmmmmm.","oooooooooo",".obbbbbbo.","..obbbbo..","...oooo..."]})[item.kind];draw(rows,Math.floor((16-Math.max(...rows.map(r=>r.length)))/2),Math.floor((16-rows.length)/2));}
 else if(/Ingot/.test(item.name))draw(['...ooooooo..','..ohhhhhmdo.','.ohmmmmmdodo','ohmmmmmdoddo','odddddodddo.','.ooooooooo..'],2,5);
 else if(/Diamond|Emerald|Lapis/.test(item.name))draw(['...oooo...','..ohhmdo..','.ohhmmddo.','ohhmmmmddo','ohmmmmdddo','.ommmdddo.','..omdddo..','...oddo...','....oo....'],3,3);
 else if(item.name==='Stick'){for(let i=0;i<11;i++)draw(['wb','bl'],2+i,12-i);}
