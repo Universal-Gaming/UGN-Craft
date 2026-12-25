@@ -17,4 +17,4 @@ for(const [x,y,z,type] of plants)if(!world.has([x,y,z].join(',')))put(x,y,z,type
 return world;
 }
 export const neighbors=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
-export function exposed(world,x,y,z){return neighbors.some(([a,b,c])=>{const v=world.get([x+a,y+b,z+c].join(','));return v===undefined||v===8||!!blocks[v]?.shape;});}
+export function exposed(world,x,y,z){return neighbors.some(([a,b,c])=>{const v=world.get([x+a,y+b,z+c].join(','));return v===undefined||v===8||!!blocks[v]?.shape||/Leaves$|Glass/.test(blocks[v]?.name||'');});}
