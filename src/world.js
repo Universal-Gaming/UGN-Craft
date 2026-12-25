@@ -1,4 +1,6 @@
+import {extraBlocks} from './registry.js';
 export const blocks=[{name:'Grass',color:0x659b42},{name:'Dirt',color:0x795338},{name:'Stone',color:0x888e99},{name:'Sand',color:0xd9c38b},{name:'Wood',color:0x9b7046},{name:'Leaves',color:0x397d35},{name:'Planks',color:0xc39b63},{name:'Cobble',color:0x777980},{name:'Water',color:0x397dbd}];
+blocks.push(...extraBlocks);
 export function generate(seed=42,size=64){
 const world=new Map();const put=(x,y,z,id)=>world.set([x,y,z].join(','),id);const hash=(x,z)=>{const v=Math.sin(x*127.1+z*311.7+seed*19.3)*43758.5453;return v-Math.floor(v);};const trees=[];
 for(let x=-size/2;x<size/2;x++)for(let z=-size/2;z<size/2;z++){
