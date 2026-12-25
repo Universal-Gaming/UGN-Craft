@@ -1130,5 +1130,485 @@ export const extraBlocks=[
   {
     "name": "Reinforced Deepslate",
     "color": 5594203
+  },
+  {
+    "name": "Oak Fence",
+    "color": 10976328,
+    "shape": "fence"
+  },
+  {
+    "name": "Oak Fence Gate",
+    "color": 10976328,
+    "shape": "gate"
+  },
+  {
+    "name": "Oak Door",
+    "color": 10976328,
+    "shape": "door"
+  },
+  {
+    "name": "Oak Trapdoor",
+    "color": 10976328,
+    "shape": "trapdoor"
+  },
+  {
+    "name": "Oak Pressure Plate",
+    "color": 10976328,
+    "shape": "plate"
+  },
+  {
+    "name": "Oak Button",
+    "color": 10976328,
+    "shape": "button"
+  },
+  {
+    "name": "Birch Fence",
+    "color": 14205322,
+    "shape": "fence"
+  },
+  {
+    "name": "Birch Fence Gate",
+    "color": 14205322,
+    "shape": "gate"
+  },
+  {
+    "name": "Birch Door",
+    "color": 14205322,
+    "shape": "door"
+  },
+  {
+    "name": "Birch Trapdoor",
+    "color": 14205322,
+    "shape": "trapdoor"
+  },
+  {
+    "name": "Birch Pressure Plate",
+    "color": 14205322,
+    "shape": "plate"
+  },
+  {
+    "name": "Birch Button",
+    "color": 14205322,
+    "shape": "button"
+  },
+  {
+    "name": "Spruce Fence",
+    "color": 8937533,
+    "shape": "fence"
+  },
+  {
+    "name": "Spruce Fence Gate",
+    "color": 8937533,
+    "shape": "gate"
+  },
+  {
+    "name": "Spruce Door",
+    "color": 8937533,
+    "shape": "door"
+  },
+  {
+    "name": "Spruce Trapdoor",
+    "color": 8937533,
+    "shape": "trapdoor"
+  },
+  {
+    "name": "Spruce Pressure Plate",
+    "color": 8937533,
+    "shape": "plate"
+  },
+  {
+    "name": "Spruce Button",
+    "color": 8937533,
+    "shape": "button"
+  },
+  {
+    "name": "Jungle Fence",
+    "color": 11567704,
+    "shape": "fence"
+  },
+  {
+    "name": "Jungle Fence Gate",
+    "color": 11567704,
+    "shape": "gate"
+  },
+  {
+    "name": "Jungle Door",
+    "color": 11567704,
+    "shape": "door"
+  },
+  {
+    "name": "Jungle Trapdoor",
+    "color": 11567704,
+    "shape": "trapdoor"
+  },
+  {
+    "name": "Jungle Pressure Plate",
+    "color": 11567704,
+    "shape": "plate"
+  },
+  {
+    "name": "Jungle Button",
+    "color": 11567704,
+    "shape": "button"
+  },
+  {
+    "name": "Acacia Fence",
+    "color": 11955011,
+    "shape": "fence"
+  },
+  {
+    "name": "Acacia Fence Gate",
+    "color": 11955011,
+    "shape": "gate"
+  },
+  {
+    "name": "Acacia Door",
+    "color": 11955011,
+    "shape": "door"
+  },
+  {
+    "name": "Acacia Trapdoor",
+    "color": 11955011,
+    "shape": "trapdoor"
+  },
+  {
+    "name": "Acacia Pressure Plate",
+    "color": 11955011,
+    "shape": "plate"
+  },
+  {
+    "name": "Acacia Button",
+    "color": 11955011,
+    "shape": "button"
+  },
+  {
+    "name": "Dark Oak Fence",
+    "color": 5322786,
+    "shape": "fence"
+  },
+  {
+    "name": "Dark Oak Fence Gate",
+    "color": 5322786,
+    "shape": "gate"
+  },
+  {
+    "name": "Dark Oak Door",
+    "color": 5322786,
+    "shape": "door"
+  },
+  {
+    "name": "Dark Oak Trapdoor",
+    "color": 5322786,
+    "shape": "trapdoor"
+  },
+  {
+    "name": "Dark Oak Pressure Plate",
+    "color": 5322786,
+    "shape": "plate"
+  },
+  {
+    "name": "Dark Oak Button",
+    "color": 5322786,
+    "shape": "button"
+  },
+  {
+    "name": "Mangrove Fence",
+    "color": 8404792,
+    "shape": "fence"
+  },
+  {
+    "name": "Mangrove Fence Gate",
+    "color": 8404792,
+    "shape": "gate"
+  },
+  {
+    "name": "Mangrove Door",
+    "color": 8404792,
+    "shape": "door"
+  },
+  {
+    "name": "Mangrove Trapdoor",
+    "color": 8404792,
+    "shape": "trapdoor"
+  },
+  {
+    "name": "Mangrove Pressure Plate",
+    "color": 8404792,
+    "shape": "plate"
+  },
+  {
+    "name": "Mangrove Button",
+    "color": 8404792,
+    "shape": "button"
+  },
+  {
+    "name": "Cherry Fence",
+    "color": 15115948,
+    "shape": "fence"
+  },
+  {
+    "name": "Cherry Fence Gate",
+    "color": 15115948,
+    "shape": "gate"
+  },
+  {
+    "name": "Cherry Door",
+    "color": 15115948,
+    "shape": "door"
+  },
+  {
+    "name": "Cherry Trapdoor",
+    "color": 15115948,
+    "shape": "trapdoor"
+  },
+  {
+    "name": "Cherry Pressure Plate",
+    "color": 15115948,
+    "shape": "plate"
+  },
+  {
+    "name": "Cherry Button",
+    "color": 15115948,
+    "shape": "button"
+  },
+  {
+    "name": "Bamboo Fence",
+    "color": 12957788,
+    "shape": "fence"
+  },
+  {
+    "name": "Bamboo Fence Gate",
+    "color": 12957788,
+    "shape": "gate"
+  },
+  {
+    "name": "Bamboo Door",
+    "color": 12957788,
+    "shape": "door"
+  },
+  {
+    "name": "Bamboo Trapdoor",
+    "color": 12957788,
+    "shape": "trapdoor"
+  },
+  {
+    "name": "Bamboo Pressure Plate",
+    "color": 12957788,
+    "shape": "plate"
+  },
+  {
+    "name": "Bamboo Button",
+    "color": 12957788,
+    "shape": "button"
+  },
+  {
+    "name": "Pale Oak Fence",
+    "color": 13814203,
+    "shape": "fence"
+  },
+  {
+    "name": "Pale Oak Fence Gate",
+    "color": 13814203,
+    "shape": "gate"
+  },
+  {
+    "name": "Pale Oak Door",
+    "color": 13814203,
+    "shape": "door"
+  },
+  {
+    "name": "Pale Oak Trapdoor",
+    "color": 13814203,
+    "shape": "trapdoor"
+  },
+  {
+    "name": "Pale Oak Pressure Plate",
+    "color": 13814203,
+    "shape": "plate"
+  },
+  {
+    "name": "Pale Oak Button",
+    "color": 13814203,
+    "shape": "button"
+  },
+  {
+    "name": "Crimson Fence",
+    "color": 8404569,
+    "shape": "fence"
+  },
+  {
+    "name": "Crimson Fence Gate",
+    "color": 8404569,
+    "shape": "gate"
+  },
+  {
+    "name": "Crimson Door",
+    "color": 8404569,
+    "shape": "door"
+  },
+  {
+    "name": "Crimson Trapdoor",
+    "color": 8404569,
+    "shape": "trapdoor"
+  },
+  {
+    "name": "Crimson Pressure Plate",
+    "color": 8404569,
+    "shape": "plate"
+  },
+  {
+    "name": "Crimson Button",
+    "color": 8404569,
+    "shape": "button"
+  },
+  {
+    "name": "Warped Fence",
+    "color": 3440249,
+    "shape": "fence"
+  },
+  {
+    "name": "Warped Fence Gate",
+    "color": 3440249,
+    "shape": "gate"
+  },
+  {
+    "name": "Warped Door",
+    "color": 3440249,
+    "shape": "door"
+  },
+  {
+    "name": "Warped Trapdoor",
+    "color": 3440249,
+    "shape": "trapdoor"
+  },
+  {
+    "name": "Warped Pressure Plate",
+    "color": 3440249,
+    "shape": "plate"
+  },
+  {
+    "name": "Warped Button",
+    "color": 3440249,
+    "shape": "button"
+  },
+  {
+    "name": "White Carpet",
+    "color": 15066597,
+    "shape": "carpet"
+  },
+  {
+    "name": "Orange Carpet",
+    "color": 14975273,
+    "shape": "carpet"
+  },
+  {
+    "name": "Magenta Carpet",
+    "color": 12078501,
+    "shape": "carpet"
+  },
+  {
+    "name": "Light Blue Carpet",
+    "color": 7387355,
+    "shape": "carpet"
+  },
+  {
+    "name": "Yellow Carpet",
+    "color": 15060546,
+    "shape": "carpet"
+  },
+  {
+    "name": "Lime Carpet",
+    "color": 9158453,
+    "shape": "carpet"
+  },
+  {
+    "name": "Pink Carpet",
+    "color": 14847918,
+    "shape": "carpet"
+  },
+  {
+    "name": "Gray Carpet",
+    "color": 5264219,
+    "shape": "carpet"
+  },
+  {
+    "name": "Light Gray Carpet",
+    "color": 10526880,
+    "shape": "carpet"
+  },
+  {
+    "name": "Cyan Carpet",
+    "color": 2726302,
+    "shape": "carpet"
+  },
+  {
+    "name": "Purple Carpet",
+    "color": 7685027,
+    "shape": "carpet"
+  },
+  {
+    "name": "Blue Carpet",
+    "color": 3755694,
+    "shape": "carpet"
+  },
+  {
+    "name": "Brown Carpet",
+    "color": 7754042,
+    "shape": "carpet"
+  },
+  {
+    "name": "Green Carpet",
+    "color": 5470770,
+    "shape": "carpet"
+  },
+  {
+    "name": "Red Carpet",
+    "color": 12074044,
+    "shape": "carpet"
+  },
+  {
+    "name": "Black Carpet",
+    "color": 2434347,
+    "shape": "carpet"
+  },
+  {
+    "name": "Cobblestone Wall",
+    "color": 7829888,
+    "shape": "wall"
+  },
+  {
+    "name": "Stone Brick Wall",
+    "color": 9606810,
+    "shape": "wall"
+  },
+  {
+    "name": "Brick Wall",
+    "color": 11096899,
+    "shape": "wall"
+  },
+  {
+    "name": "Sandstone Wall",
+    "color": 14139787,
+    "shape": "wall"
+  },
+  {
+    "name": "Blackstone Wall",
+    "color": 3683389,
+    "shape": "wall"
+  },
+  {
+    "name": "Deepslate Brick Wall",
+    "color": 4475217,
+    "shape": "wall"
+  },
+  {
+    "name": "Mossy Cobblestone Wall",
+    "color": 6912346,
+    "shape": "wall"
+  },
+  {
+    "name": "Mud Brick Wall",
+    "color": 9598813,
+    "shape": "wall"
   }
 ];
