@@ -1610,5 +1610,210 @@ export const extraBlocks=[
     "name": "Mud Brick Wall",
     "color": 9598813,
     "shape": "wall"
+  },
+  {
+    "name": "Dandelion",
+    "color": 15255612,
+    "shape": "plant"
+  },
+  {
+    "name": "Poppy",
+    "color": 12859448,
+    "shape": "plant"
+  },
+  {
+    "name": "Blue Orchid",
+    "color": 5482961,
+    "shape": "plant"
+  },
+  {
+    "name": "Allium",
+    "color": 11828173,
+    "shape": "plant"
+  },
+  {
+    "name": "Azure Bluet",
+    "color": 14935515,
+    "shape": "plant"
+  },
+  {
+    "name": "Red Tulip",
+    "color": 13057084,
+    "shape": "plant"
+  },
+  {
+    "name": "Orange Tulip",
+    "color": 14781240,
+    "shape": "plant"
+  },
+  {
+    "name": "White Tulip",
+    "color": 15263965,
+    "shape": "plant"
+  },
+  {
+    "name": "Pink Tulip",
+    "color": 15114946,
+    "shape": "plant"
+  },
+  {
+    "name": "Oxeye Daisy",
+    "color": 15788497,
+    "shape": "plant"
+  },
+  {
+    "name": "Cornflower",
+    "color": 5142987,
+    "shape": "plant"
+  },
+  {
+    "name": "Lily of the Valley",
+    "color": 15329753,
+    "shape": "plant"
+  },
+  {
+    "name": "Torchflower",
+    "color": 14719805,
+    "shape": "plant"
+  },
+  {
+    "name": "Wither Rose",
+    "color": 3748925,
+    "shape": "plant"
+  },
+  {
+    "name": "Short Grass",
+    "color": 7052098,
+    "shape": "plant"
+  },
+  {
+    "name": "Fern",
+    "color": 4423748,
+    "shape": "plant"
+  },
+  {
+    "name": "Dead Bush",
+    "color": 9069890,
+    "shape": "plant"
+  },
+  {
+    "name": "Brown Mushroom",
+    "color": 10254426,
+    "shape": "plant"
+  },
+  {
+    "name": "Red Mushroom",
+    "color": 12074296,
+    "shape": "plant"
+  },
+  {
+    "name": "Wheat Crop",
+    "color": 12824146,
+    "shape": "plant"
+  },
+  {
+    "name": "Carrot Crop",
+    "color": 6066492,
+    "shape": "plant"
+  },
+  {
+    "name": "Potato Crop",
+    "color": 7771209,
+    "shape": "plant"
+  },
+  {
+    "name": "Beetroot Crop",
+    "color": 8141125,
+    "shape": "plant"
+  },
+  {
+    "name": "Nether Wart Crop",
+    "color": 10235960,
+    "shape": "plant"
+  },
+  {
+    "name": "Sweet Berry Bush",
+    "color": 4684345,
+    "shape": "plant"
+  },
+  {
+    "name": "Oak Sapling",
+    "color": 5606716,
+    "shape": "plant"
+  },
+  {
+    "name": "Birch Sapling",
+    "color": 8758350,
+    "shape": "plant"
+  },
+  {
+    "name": "Spruce Sapling",
+    "color": 3697480,
+    "shape": "plant"
+  },
+  {
+    "name": "Cherry Sapling",
+    "color": 14852285,
+    "shape": "plant"
+  },
+  {
+    "name": "Mangrove Propagule",
+    "color": 7443533,
+    "shape": "plant"
+  },
+  {
+    "name": "Pale Oak Sapling",
+    "color": 10134926,
+    "shape": "plant"
+  },
+  {
+    "name": "Torch",
+    "color": 14984772,
+    "shape": "torch"
+  },
+  {
+    "name": "Soul Torch",
+    "color": 6473177,
+    "shape": "torch"
+  },
+  {
+    "name": "Redstone Torch",
+    "color": 13122866,
+    "shape": "torch"
+  },
+  {
+    "name": "Lantern",
+    "color": 15183188,
+    "shape": "lantern"
+  },
+  {
+    "name": "Soul Lantern",
+    "color": 6601168,
+    "shape": "lantern"
+  },
+  {
+    "name": "Chain",
+    "color": 7830403,
+    "shape": "thin"
+  },
+  {
+    "name": "Iron Bars",
+    "color": 10330792,
+    "shape": "thin"
+  },
+  {
+    "name": "Ladder",
+    "color": 10976328,
+    "shape": "thin"
+  },
+  {
+    "name": "Scaffolding",
+    "color": 12957788,
+    "shape": "thin"
+  },
+  {
+    "name": "Flower Pot",
+    "color": 11099718,
+    "shape": "pot"
   }
 ];
