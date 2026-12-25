@@ -4,5 +4,5 @@ try{const data=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(data
 const label=document.createElement('div');label.style.cssText='font-size:11px;opacity:.8;margin-top:5px';document.querySelector('#hud').append(label);
 function flush(){if(!dirty)return;try{localStorage.setItem(key,JSON.stringify([...edits]));dirty=false;error='';}catch(e){error='Save failed: storage unavailable';}label.textContent=error||'World saved locally · Seed '+seed;}
 label.textContent=error||'Local world · Seed '+seed;setInterval(flush,1500);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
-return {applyChunk(cx,cz){for(const [pos,name] of byChunk.get(cx+','+cz)||[]){if(name===null)world.delete(pos);else{const id=blocks.findIndex(b=>b.name===name);if(id>=0)world.set(pos,id);}}},record(pos,id){index(pos,id===null?null:blocks[id].name);dirty=true;label.textContent='Saving world…';}};
+return {flush,applyChunk(cx,cz){for(const [pos,name] of byChunk.get(cx+','+cz)||[]){if(name===null)world.delete(pos);else{const id=blocks.findIndex(b=>b.name===name);if(id>=0)world.set(pos,id);}}},record(pos,id){index(pos,id===null?null:blocks[id].name);dirty=true;label.textContent='Saving world…';}};
 }
