@@ -778,5 +778,357 @@ export const extraBlocks=[
   {
     "name": "Black Concrete Powder",
     "color": 2434347
+  },
+  {
+    "name": "Birch Leaves",
+    "color": 12241793
+  },
+  {
+    "name": "Spruce Leaves",
+    "color": 3562553
+  },
+  {
+    "name": "Oak Slab",
+    "color": 10976328,
+    "shape": "slab"
+  },
+  {
+    "name": "Oak Stairs",
+    "color": 10976328,
+    "shape": "stairs"
+  },
+  {
+    "name": "Birch Slab",
+    "color": 14205322,
+    "shape": "slab"
+  },
+  {
+    "name": "Birch Stairs",
+    "color": 14205322,
+    "shape": "stairs"
+  },
+  {
+    "name": "Spruce Slab",
+    "color": 8937533,
+    "shape": "slab"
+  },
+  {
+    "name": "Spruce Stairs",
+    "color": 8937533,
+    "shape": "stairs"
+  },
+  {
+    "name": "Jungle Slab",
+    "color": 11567704,
+    "shape": "slab"
+  },
+  {
+    "name": "Jungle Stairs",
+    "color": 11567704,
+    "shape": "stairs"
+  },
+  {
+    "name": "Acacia Slab",
+    "color": 11955011,
+    "shape": "slab"
+  },
+  {
+    "name": "Acacia Stairs",
+    "color": 11955011,
+    "shape": "stairs"
+  },
+  {
+    "name": "Dark Oak Slab",
+    "color": 5322786,
+    "shape": "slab"
+  },
+  {
+    "name": "Dark Oak Stairs",
+    "color": 5322786,
+    "shape": "stairs"
+  },
+  {
+    "name": "Mangrove Slab",
+    "color": 8404792,
+    "shape": "slab"
+  },
+  {
+    "name": "Mangrove Stairs",
+    "color": 8404792,
+    "shape": "stairs"
+  },
+  {
+    "name": "Cherry Slab",
+    "color": 15115948,
+    "shape": "slab"
+  },
+  {
+    "name": "Cherry Stairs",
+    "color": 15115948,
+    "shape": "stairs"
+  },
+  {
+    "name": "Bamboo Slab",
+    "color": 12957788,
+    "shape": "slab"
+  },
+  {
+    "name": "Bamboo Stairs",
+    "color": 12957788,
+    "shape": "stairs"
+  },
+  {
+    "name": "Pale Oak Slab",
+    "color": 13814203,
+    "shape": "slab"
+  },
+  {
+    "name": "Pale Oak Stairs",
+    "color": 13814203,
+    "shape": "stairs"
+  },
+  {
+    "name": "Stone Slab",
+    "color": 8949401,
+    "shape": "slab"
+  },
+  {
+    "name": "Stone Stairs",
+    "color": 8949401,
+    "shape": "stairs"
+  },
+  {
+    "name": "Cobblestone Slab",
+    "color": 7829888,
+    "shape": "slab"
+  },
+  {
+    "name": "Cobblestone Stairs",
+    "color": 7829888,
+    "shape": "stairs"
+  },
+  {
+    "name": "Stone Brick Slab",
+    "color": 9606810,
+    "shape": "slab"
+  },
+  {
+    "name": "Stone Brick Stairs",
+    "color": 9606810,
+    "shape": "stairs"
+  },
+  {
+    "name": "Brick Slab",
+    "color": 11096899,
+    "shape": "slab"
+  },
+  {
+    "name": "Brick Stairs",
+    "color": 11096899,
+    "shape": "stairs"
+  },
+  {
+    "name": "Sandstone Slab",
+    "color": 14139787,
+    "shape": "slab"
+  },
+  {
+    "name": "Sandstone Stairs",
+    "color": 14139787,
+    "shape": "stairs"
+  },
+  {
+    "name": "Quartz Slab",
+    "color": 15328476,
+    "shape": "slab"
+  },
+  {
+    "name": "Quartz Stairs",
+    "color": 15328476,
+    "shape": "stairs"
+  },
+  {
+    "name": "Blackstone Slab",
+    "color": 3683389,
+    "shape": "slab"
+  },
+  {
+    "name": "Blackstone Stairs",
+    "color": 3683389,
+    "shape": "stairs"
+  },
+  {
+    "name": "Deepslate Brick Slab",
+    "color": 4475217,
+    "shape": "slab"
+  },
+  {
+    "name": "Deepslate Brick Stairs",
+    "color": 4475217,
+    "shape": "stairs"
+  },
+  {
+    "name": "Smooth Stone",
+    "color": 10921637
+  },
+  {
+    "name": "Smooth Sandstone",
+    "color": 14797207
+  },
+  {
+    "name": "Chiseled Sandstone",
+    "color": 14139787
+  },
+  {
+    "name": "Red Sandstone",
+    "color": 12151096
+  },
+  {
+    "name": "Smooth Quartz",
+    "color": 15855076
+  },
+  {
+    "name": "Chiseled Quartz",
+    "color": 14868181
+  },
+  {
+    "name": "Quartz Pillar",
+    "color": 15130838
+  },
+  {
+    "name": "Soul Sand",
+    "color": 6639684
+  },
+  {
+    "name": "Soul Soil",
+    "color": 5784632
+  },
+  {
+    "name": "Crimson Nylium",
+    "color": 10041922
+  },
+  {
+    "name": "Warped Nylium",
+    "color": 3443584
+  },
+  {
+    "name": "Crimson Planks",
+    "color": 8404569
+  },
+  {
+    "name": "Warped Planks",
+    "color": 3440249
+  },
+  {
+    "name": "Crimson Stem",
+    "color": 7617622
+  },
+  {
+    "name": "Warped Stem",
+    "color": 3698025
+  },
+  {
+    "name": "Nether Wart Block",
+    "color": 9118761
+  },
+  {
+    "name": "Warped Wart Block",
+    "color": 2459260
+  },
+  {
+    "name": "Honey Block",
+    "color": 15115563
+  },
+  {
+    "name": "Honeycomb Block",
+    "color": 13077297
+  },
+  {
+    "name": "Slime Block",
+    "color": 8636764
+  },
+  {
+    "name": "Dried Kelp Block",
+    "color": 4412218
+  },
+  {
+    "name": "Bone Block",
+    "color": 14735804
+  },
+  {
+    "name": "Raw Iron Block",
+    "color": 10717815
+  },
+  {
+    "name": "Raw Gold Block",
+    "color": 14134327
+  },
+  {
+    "name": "Raw Copper Block",
+    "color": 10976600
+  },
+  {
+    "name": "Netherite Block",
+    "color": 4801354
+  },
+  {
+    "name": "Ancient Debris",
+    "color": 7097667
+  },
+  {
+    "name": "Gilded Blackstone",
+    "color": 6640445
+  },
+  {
+    "name": "Obsidian Crying",
+    "color": 5255792
+  },
+  {
+    "name": "Magma Block",
+    "color": 12804905
+  },
+  {
+    "name": "Shroomlight",
+    "color": 15245388
+  },
+  {
+    "name": "Froglight Ochre",
+    "color": 15128474
+  },
+  {
+    "name": "Froglight Verdant",
+    "color": 12901289
+  },
+  {
+    "name": "Froglight Pearlescent",
+    "color": 14861017
+  },
+  {
+    "name": "Chiseled Copper",
+    "color": 13073749
+  },
+  {
+    "name": "Cut Copper",
+    "color": 13073749
+  },
+  {
+    "name": "Cut Oxidized Copper",
+    "color": 4955523
+  },
+  {
+    "name": "Budding Amethyst",
+    "color": 10056637
+  },
+  {
+    "name": "Sculk",
+    "color": 1522499
+  },
+  {
+    "name": "Sculk Catalyst",
+    "color": 4684407
+  },
+  {
+    "name": "Reinforced Deepslate",
+    "color": 5594203
   }
 ];
