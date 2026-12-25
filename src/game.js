@@ -1,15 +1,16 @@
 import * as THREE from 'three';
+import {makeMaterials} from './textures.js';
 import {installTouch} from './touch.js';
 import {blocks,generate,exposed} from './world.js';
 export function startGame(){
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c9f2);scene.fog=new THREE.Fog(0x91c9f2,30,85);
-const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);camera.position.set(0,12,10);camera.rotation.x=-0.35;camera.rotation.order='YXZ';
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);camera.position.set(0,17,10);camera.rotation.x=-0.35;camera.rotation.order='YXZ';
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x6d624c,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(20,40,10);scene.add(sun);
-const world=generate();const geometry=new THREE.BoxGeometry(1,1,1);const materials=blocks.map(b=>new THREE.MeshLambertMaterial({color:b.color}));let meshes=[];let coords=[];
+const world=generate();const geometry=new THREE.BoxGeometry(1,1,1);const materials=makeMaterials(blocks);let meshes=[];let coords=[];
 function rebuild(){for(const m of meshes){scene.remove(m);m.dispose();}meshes=[];coords=[];for(let id=0;id<blocks.length;id++){const list=[];for(const [key,type] of world){if(type!==id)continue;const p=key.split(',').map(Number);if(exposed(world,...p))list.push(p);}const mesh=new THREE.InstancedMesh(geometry,materials[id],list.length);const matrix=new THREE.Matrix4();list.forEach((p,i)=>mesh.setMatrixAt(i,matrix.makeTranslation(...p)));mesh.computeBoundingSphere();scene.add(mesh);meshes.push(mesh);coords.push(list);}}
 rebuild();let selected=0;const hotbar=document.querySelector('#hotbar');function show(){hotbar.replaceChildren(...blocks.map((b,i)=>{const el=document.createElement('button');el.textContent=b.name;el.style.cssText='padding:8px;color:white;background:'+(i===selected?'#6553bc':'#252844')+';border:1px solid #aaa;border-radius:5px';el.onclick=()=>{selected=i;show()};return el;}));}show();
-const keys=new Set();addEventListener('keydown',e=>{keys.add(e.code);if(/^Digit[1-5]$/.test(e.code)){selected=Number(e.code.slice(-1))-1;show();}});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
+const keys=new Set();addEventListener('keydown',e=>{keys.add(e.code);if(/^Digit[1-9]$/.test(e.code)){selected=Number(e.code.slice(-1))-1;show();}});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
 renderer.domElement.addEventListener('click',()=>{if(!matchMedia('(pointer: coarse)').matches&&!document.pointerLockElement)renderer.domElement.requestPointerLock?.();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){camera.rotation.y-=e.movementX*.002;camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-e.movementY*.002,-1.55,1.55);}});
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());const ray=new THREE.Raycaster();
