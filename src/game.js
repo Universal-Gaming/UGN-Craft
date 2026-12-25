@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {heldView} from './held.js';
 import {playerPhysics} from './physics.js';
 import {inventory} from './inventory.js';
@@ -10,8 +11,8 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c9f2);scene.f
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);camera.position.set(0,17,10);camera.rotation.x=-0.35;camera.rotation.order='YXZ';scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x6d624c,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(20,40,10);scene.add(sun);
-const world=generate();const geometry=new THREE.BoxGeometry(1,1,1);const materials=makeMaterials(blocks);let meshes=[];let coords=[];
-function rebuild(){for(const m of meshes){scene.remove(m);m.dispose();}meshes=[];coords=[];const batches=new Map();for(const [key,type] of world){const p=key.split(',').map(Number);if(exposed(world,...p)){if(!batches.has(type))batches.set(type,[]);batches.get(type).push(p);}}for(const [id,list] of batches){const mesh=new THREE.InstancedMesh(geometry,materials[id],list.length);const matrix=new THREE.Matrix4();list.forEach((p,i)=>mesh.setMatrixAt(i,matrix.makeTranslation(...p)));mesh.computeBoundingSphere();scene.add(mesh);meshes.push(mesh);coords.push(list);}}
+const world=generate();const geometry=new THREE.BoxGeometry(1,1,1);const slab=new THREE.BoxGeometry(1,.5,1).translate(0,-.25,0);const stair=mergeGeometries([slab,new THREE.BoxGeometry(1,.5,.5).translate(0,.25,-.25)]);const materials=makeMaterials(blocks);let meshes=[];let coords=[];
+function rebuild(){for(const m of meshes){scene.remove(m);m.dispose();}meshes=[];coords=[];const batches=new Map();for(const [key,type] of world){const p=key.split(',').map(Number);if(exposed(world,...p)){if(!batches.has(type))batches.set(type,[]);batches.get(type).push(p);}}for(const [id,list] of batches){const shape=blocks[id].shape;const mesh=new THREE.InstancedMesh(shape==='slab'?slab:shape==='stairs'?stair:geometry,materials[id],list.length);const matrix=new THREE.Matrix4();list.forEach((p,i)=>mesh.setMatrixAt(i,matrix.makeTranslation(...p)));mesh.computeBoundingSphere();scene.add(mesh);meshes.push(mesh);coords.push(list);}}
 rebuild();const keys=new Set();const inv=inventory(blocks,materials,keys);const physics=playerPhysics(world,camera,keys,inv);const held=heldView(camera,materials,inv);addEventListener('keydown',e=>{if(!inv.opened)keys.add(e.code);});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
 renderer.domElement.addEventListener('click',()=>{if(!matchMedia('(pointer: coarse)').matches&&!document.pointerLockElement)renderer.domElement.requestPointerLock?.();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){camera.rotation.y-=e.movementX*.002;camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-e.movementY*.002,-1.55,1.55);}});
