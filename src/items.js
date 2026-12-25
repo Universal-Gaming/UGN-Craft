@@ -438,4 +438,32 @@ export const items=[
     "category": "Resources"
   }
 ];
-export function itemIcon(item){const c=document.createElement('canvas');c.width=c.height=16;const ctx=c.getContext('2d');const col='#'+item.color.toString(16).padStart(6,'0');const p=(x,y,w,h,color=col)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};const handle=()=>{for(let i=0;i<10;i++)p(2+i,13-i,2,2,'#805735')};switch(item.kind){case 'Pickaxe':handle();p(5,2,7,2);p(10,3,3,3);p(12,5,2,4);break;case 'Axe':handle();p(8,2,5,6);p(6,3,3,4);break;case 'Shovel':handle();p(10,1,4,5);p(9,3,5,3);break;case 'Hoe':handle();p(7,2,7,2);p(12,4,2,3);break;case 'Sword':handle();for(let i=0;i<8;i++)p(6+i,9-i,3,2);p(4,7,2,5);p(6,11,4,2);break;case 'Helmet':p(3,3,10,4);p(3,7,3,5);p(10,7,3,5);break;case 'Chestplate':p(2,3,12,5);p(5,7,6,7);p(6,2,4,2,'#333344');break;case 'Leggings':p(3,3,10,5);p(3,8,4,6);p(9,8,4,6);break;case 'Boots':p(3,5,4,8);p(9,5,4,8);p(2,11,5,3);p(9,11,5,3);break;case 'food':p(4,4,8,9);p(3,6,10,5);p(6,2,2,2,'#568a35');p(5,5,2,2,'#ffe2a0');break;default:p(5,3,6,2);p(3,5,10,6);p(5,11,6,2);p(5,5,2,3,'#ffffff');}return c.toDataURL();}
+export function itemIcon(item){
+const c=document.createElement('canvas');c.width=c.height=16;const ctx=c.getContext('2d');const col=item.color;
+const shade=f=>'#'+[16,8,0].map(s=>Math.min(255,Math.round((col>>s&255)*f)).toString(16).padStart(2,'0')).join('');
+const palette={o:shade(.42),d:shade(.72),m:shade(1),h:shade(1.28),w:'#51351f',b:'#91613a',l:'#c18b55',g:'#427b35',r:'#8b392a',s:'#f1d5a0'};
+function draw(rows,x=0,y=0){rows.forEach((row,j)=>[...row].forEach((v,i)=>{if(palette[v]){ctx.fillStyle=palette[v];ctx.fillRect(x+i,y+j,1,1)}}));}
+const tool=['Pickaxe','Axe','Shovel','Hoe','Sword'].includes(item.kind);
+if(tool){for(let i=0;i<10;i++){draw(['wb','bl'],2+i,12-i);}const heads={Pickaxe:['..oooooo.','.ohhmmddo','ohmmddddo','odoo..odo','oo....odo','.......oo'],Axe:['..oooo.','.ohhmdo','ohhmmdo','ommmddo','.odddo.','..oo...'],Shovel:['.oooo.','ohhmdo','ohmmdo','.oddo.','..oo..'],Hoe:['.oooooo','ohhmmdo','oddddoo','.....oo'],Sword:['.....ooo','....ohdo','...ohdo.','..ohdo..','.ohdo...','ohdo....','odo.....','oo......']};draw(heads[item.kind],item.kind==='Sword'?7:6,1);if(item.kind==='Sword')draw(['oo..','ohod','.odoo','..oo.'],4,8);}
+else if(item.kind==='Helmet')draw(['..oooooooo..','.ohhhhhhmdo.','ohmmmmmmmddo','ommmmmmmmddo','omdo....oddo','oddo....oddo','oooo....oooo'],2,3);
+else if(item.kind==='Chestplate')draw(['ooo....ooo','ohmo..omdo','ohhmoomddo','ohmmmmmmdo','oodmmmmdoo','..ommmdo..','..ommmdo..','..oddddo..','..oooooo..'],3,3);
+else if(item.kind==='Leggings')draw(['oooooooooo','ohhmmmmddo','ommmmmmmdo','omdo..oddo','omdo..oddo','omdo..oddo','oddo..oddo','oooo..oooo'],3,4);
+else if(item.kind==='Boots')draw(['oooo..oooo','ohdo..ohdo','omdo..omdo','omdo..omdo','ohmdo.ohmdo','odddo.odddo','ooooo.ooooo'],2,6);
+else if(/Ingot/.test(item.name))draw(['...ooooooo..','..ohhhhhmdo.','.ohmmmmmdodo','ohmmmmmdoddo','odddddodddo.','.ooooooooo..'],2,5);
+else if(/Diamond|Emerald|Lapis/.test(item.name))draw(['...oooo...','..ohhmdo..','.ohhmmddo.','ohhmmmmddo','ohmmmmdddo','.ommmdddo.','..omdddo..','...oddo...','....oo....'],3,3);
+else if(item.name==='Stick'){for(let i=0;i<11;i++)draw(['wb','bl'],2+i,12-i);}
+else if(item.name==='String')draw(['..hhh.....','.h...h....','h.....h...','.h...h....','..hhh.h...','......h...','..hhhh....','.h........'],3,4);
+else if(item.name==='Feather')draw(['.......hh','.....hhho','...hhhho.','..hhhho..','.hhhho...','hhhho....','..bo.....','.bo......','bo.......'],3,3);
+else if(item.name==='Wheat'){draw(['..hh..hh','..hm..hm','hh.hmhm.','hm.hm...','.hmhm.hh','..hm.hhm','...hmhm.','....b...','....b...','....b...'],4,2);}
+else if(/Apple/.test(item.name))draw(['.....bg....','....bgg....','..ooo.ooo..','.ohhmmmmmdo','ohmmmmmmmdo','ommmmmmmmdo','ommmmmmmddo','.ommmmdddo.','..oddddoo..','...oooo....'],2,2);
+else if(item.name==='Carrot')draw(['......ggg','.....ggg.','....oomo.','...ohmdo.','..ohmdo..','.ohmdo...','ohmdo....','oddo.....','oo.......'],3,3);
+else if(item.name==='Melon Slice')draw(['o.........o','oo.......oo','omoo...oomo','ohmmooommdo','.ohmdmmdmo.','..ogggggo..','...ooooo...'],2,5);
+else if(item.name==='Cookie')draw(['..oooooo..','.ohhmmddo.','ohmrmmrddo','ommmrmmmdo','omrmmmrmdo','ommmrmmddo','.oddddddo.','..oooooo..'],3,4);
+else if(item.name==='Bread')draw(['.....oooo','...oohhmo','..ohhmmdo','.ohhmmddo','ohhmmddo.','ommmddo..','odddoo...','oooo.....'],3,4);
+else if(/Beef|Chicken/.test(item.name))draw(['...oooo...','..ohhmdo..','.ohmmmmdo.','ohmmrmmddo','ommmmmdddo','.oddddoo..','..oooos...','.....ss...'],3,4);
+else if(item.name==='Potato')draw(['..ooooo...','.ohhmmdo..','ohmrmdddo.','ommmmmdrdo','omrmmddddo','.oddddddo.','..oooooo..'],3,5);
+else if(item.name==='Leather')draw(['oo......oo','ohoooooohd','ohmmmmmmdo','.ommmmmdo.','.ommmmmdo.','ohmmmmmmdo','odoooooodo','oo......oo'],3,4);
+else if(item.name==='Redstone Dust')draw(['...oo.....','..omdo.oo.','...oo.omdo','.oo..oooo.','omdoomdo..','.oooooo.oo','..omdo.omd','...oo...oo'],3,4);
+else draw(['...oooo...','..ohhmdo..','.ohmmmddo.','ohmmmmdddo','ommmdddddo','.omdddddo.','..oooooo..'],3,5);
+return c.toDataURL();
+}
