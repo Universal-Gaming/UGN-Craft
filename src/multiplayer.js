@@ -3,7 +3,7 @@ import {chat} from './chat.js';
 import {roomName,guestName} from './session.js';
 import * as THREE from 'three';
 export function multiplayer(scene,camera,seed,onEdit=()=>{}){
-const params=new URLSearchParams(location.search),endpoint=params.get('server')||import.meta.env.VITE_MULTIPLAYER_URL;if(!endpoint)return {update(){},edit(){}};
+const params=new URLSearchParams(location.search),insideActivity=params.has('frame_id')&&location.hostname.endsWith('.discordsays.com'),endpoint=insideActivity?`wss://${location.host}/.proxy/multiplayer`:(params.get('server')||import.meta.env.VITE_MULTIPLAYER_URL);if(!endpoint)return {update(){},edit(){}};
 const label=document.createElement('div');document.querySelector('#hud').append(label);label.textContent='Multiplayer connecting…';let socket,url;try{url=new URL(endpoint);if(!['ws:','wss:'].includes(url.protocol))throw Error();socket=null}catch{label.textContent='Invalid multiplayer endpoint';return {update(){},edit(){}}}
 const peers=new Map(),geo=new THREE.BoxGeometry(1,1,1),mat=new THREE.MeshLambertMaterial({color:0x6553bc}),skin=new THREE.MeshLambertMaterial({color:0xcda17e});let timer=0,lastSent=null,heartbeat=0;
 function remove(id){const p=peers.get(id);if(p){scene.remove(p.group);p.outfit.dispose();p.tag.material.map.dispose();p.tag.material.dispose();peers.delete(id)}}
