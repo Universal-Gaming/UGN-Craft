@@ -1819,3 +1819,6 @@ export const extraBlocks=[
 ];
 
 extraBlocks.push({name:'Farmland',color:0x60402b});
+
+extraBlocks.push({name:'Red Bed',color:0xb43b40,shape:'bed'});
+for(const b of [...extraBlocks])if(['door','gate','trapdoor'].includes(b.shape))extraBlocks.push({...b,name:b.name+' (Open)',shape:b.shape+'Open',open:true});
