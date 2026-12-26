@@ -1,6 +1,6 @@
-export function playerPhysics(world,camera,keys,inv){
+export function playerPhysics(world,camera,keys,inv,blocks=[]){
 const survival=new URLSearchParams(location.search).get('mode')==='survival';let flying=!survival,vy=0,grounded=false;
-const solid=(x,y,z)=>{const id=world.get([x,y,z].join(','));return id!==undefined&&id!==8;};
+const solid=(x,y,z)=>{const id=world.get([x,y,z].join(','));return id!==undefined&&id!==8&&!blocks[id]?.open&&blocks[id]?.shape!=='plant';};
 function overlaps(p){for(let x=Math.floor(p.x-.29+.5);x<=Math.floor(p.x+.29+.5);x++)for(let y=Math.floor(p.y-1.62+.501);y<=Math.floor(p.y+.18+.499);y++)for(let z=Math.floor(p.z-.29+.5);z<=Math.floor(p.z+.29+.5);z++)if(solid(x,y,z))return true;return false;}
 const button=document.createElement('button');button.style.cssText='position:fixed;top:12px;right:12px;z-index:6;padding:10px;background:#252844;color:white;border:1px solid #aaa;border-radius:8px';document.body.append(button);
 function toggle(){if(inv.opened||survival)return;flying=!flying;vy=0;keys.clear();if(!flying){let tries=0;while(overlaps(camera.position)&&tries++<100)camera.position.y+=.25;}button.textContent=flying?'Mode: Fly':'Mode: Walk';}
