@@ -1,0 +1,31 @@
+{
+  "_comment": "UGN Studios multiplayer preview",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-12-25T00:00:00Z",
+  "name": "UGN Craft",
+  "author": "support@universalgaming.us",
+  "description": "UGN Craft multiplayer preview backend",
+  "features": null,
+  "docker_images": {
+    "Node.js 22": "ghcr.io/parkervcp/yolks:nodejs_22"
+  },
+  "file_denylist": [],
+  "startup": "PORT={{SERVER_PORT}} WORLD_DIR=./worlds node server/index.js",
+  "config": {
+    "files": "{}",
+    "startup": "{\"done\":\"UGN Craft listening\"}",
+    "logs": "{}",
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\nset -e\ncd /mnt/server\nif [ ! -f package.json ]; then git clone --depth 1 https://github.com/Universal-Gaming/UGN-Craft.git /tmp/ugncraft; cp -a /tmp/ugncraft/. .; fi\nnpm install --omit=dev\nmkdir -p worlds\n",
+      "container": "node:22-bookworm",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": []
+}
