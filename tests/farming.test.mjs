@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {farmState} from '../src/farming.js';
+test('crop growth and reload',()=>{const f=farmState();assert.equal(f.plant('1,2,3','Wheat',0),true);assert.equal(f.plant('1,2,3','Wheat',0),false);const restored=farmState(f.snapshot());assert.deepEqual(restored.harvest('1,2,3',60000),{food:'Wheat',count:3});assert.equal(restored.harvest('1,2,3',60000),null)});
+test('early harvest returns planting material',()=>{const f=farmState();f.plant('a','Carrot',0);assert.deepEqual(f.harvest('a',1),{food:'Carrot',count:1});assert.equal(f.plant('a','Stone',0),false)});
