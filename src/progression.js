@@ -1,0 +1,1 @@
+export function progression(initial=0){let xp=Number.isSafeInteger(initial)&&initial>=0?initial:0;return {get xp(){return xp},get level(){return Math.floor(Math.sqrt(xp/10))},gain(n){if(Number.isSafeInteger(n)&&n>0)xp=Math.min(Number.MAX_SAFE_INTEGER,xp+n)}}}
