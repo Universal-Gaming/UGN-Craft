@@ -713,3 +713,5 @@ else if(item.name==='Redstone Dust')draw(['...oo.....','..omdo.oo.','...oo.omdo'
 else draw(['...oooo...','..ohhmdo..','.ohmmmddo.','ohmmmmdddo','ommmdddddo','.omdddddo.','..oooooo..'],3,5);
 return c.toDataURL();
 }
+
+for(const name of ['Raw Beef','Raw Pork','Raw Mutton','Raw Chicken','Cooked Pork','Cooked Mutton'])items.push({name,color:name.startsWith('Raw')?0xc96969:0x985a35,kind:'food',category:'Food'});
