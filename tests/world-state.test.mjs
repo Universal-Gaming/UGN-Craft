@@ -1,0 +1,1 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validEdit} from '../server/world-state.js';test('bounded edits',()=>{assert.equal(validEdit({pos:'1,2,3',name:'Dirt'}),true);assert.equal(validEdit({pos:'1,2,3',name:null}),true);assert.equal(validEdit({pos:'../../x',name:'Dirt'}),false);assert.equal(validEdit({pos:'1000000,2,3',name:'Dirt'}),false)});
