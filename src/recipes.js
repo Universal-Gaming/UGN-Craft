@@ -7,3 +7,5 @@ for(const wood of ['Birch','Spruce','Jungle','Acacia','Dark Oak','Mangrove','Che
 add('Bow',1,{Stick:3,String:3});add('Arrow',4,{Flint:1,Stick:1,Feather:1});add('Fishing Rod',1,{Stick:3,String:2});add('Shears',1,{'Iron Ingot':2});add('Bucket',1,{'Iron Ingot':3});
 export const smelting=[['Raw Iron','Iron Ingot'],['Raw Gold','Gold Ingot'],['Raw Copper','Copper Ingot'],['Sand','Glass'],['Cobble','Stone']].map(([input,output])=>({output,count:1,ingredients:{[input]:1,Coal:1}}));
 export function craftRecipe(recipe,stock){if(!Object.entries(recipe.ingredients).every(([name,n])=>(stock.get(name)||0)>=n))return false;for(const [name,n] of Object.entries(recipe.ingredients))stock.set(name,stock.get(name)-n);stock.set(recipe.output,(stock.get(recipe.output)||0)+recipe.count);return true;}
+
+for(const [tier,material] of [['Leather','Leather'],['Iron','Iron Ingot'],['Golden','Gold Ingot'],['Diamond','Diamond']])for(const [piece,count] of [['Helmet',5],['Chestplate',8],['Leggings',7],['Boots',4]])add(tier+' '+piece,1,{[material]:count});
