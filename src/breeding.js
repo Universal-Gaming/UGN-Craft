@@ -1,0 +1,2 @@
+export const animalFood={Cow:'Wheat',Sheep:'Wheat',Pig:'Carrot',Chicken:'Wheat'};
+export function canBreed(a,b){return a!==b&&a.spec.name===b.spec.name&&!a.baby&&!b.baby&&a.love>0&&b.love>0&&a.g.position.distanceToSquared(b.g.position)<16}
