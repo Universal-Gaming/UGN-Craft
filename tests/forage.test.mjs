@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {forageDrops} from '../src/mining.js';
+test('foraging only rewards eligible plants',()=>{assert.deepEqual(forageDrops({name:'Oak Leaves'},()=>0),['Apple']);assert.deepEqual(forageDrops({name:'Short Grass'},()=>0),['Wheat']);assert.deepEqual(forageDrops({name:'Stone'},()=>0),[]);assert.deepEqual(forageDrops({name:'Oak Leaves'},()=>.9),[])});
