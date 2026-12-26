@@ -1,0 +1,1 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {progression} from '../src/progression.js';test('experience levels',()=>{const p=progression();p.gain(10);assert.equal(p.level,1);p.gain(30);assert.equal(p.level,2);p.gain(-10);assert.equal(p.xp,40);assert.equal(progression(p.xp).level,2)});
