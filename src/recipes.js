@@ -11,3 +11,5 @@ export function craftRecipe(recipe,stock){if(!Object.entries(recipe.ingredients)
 for(const [tier,material] of [['Leather','Leather'],['Iron','Iron Ingot'],['Golden','Gold Ingot'],['Diamond','Diamond']])for(const [piece,count] of [['Helmet',5],['Chestplate',8],['Leggings',7],['Boots',4]])add(tier+' '+piece,1,{[material]:count});
 
 for(const meat of ['Beef','Pork','Mutton','Chicken'])smelting.push({output:'Cooked '+meat,count:1,ingredients:{['Raw '+meat]:1,Coal:1}});
+
+add('Shield',1,{'Oak Planks':6,'Iron Ingot':1});
