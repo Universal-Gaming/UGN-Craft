@@ -13,3 +13,5 @@ for(const [tier,material] of [['Leather','Leather'],['Iron','Iron Ingot'],['Gold
 for(const meat of ['Beef','Pork','Mutton','Chicken'])smelting.push({output:'Cooked '+meat,count:1,ingredients:{['Raw '+meat]:1,Coal:1}});
 
 add('Shield',1,{'Oak Planks':6,'Iron Ingot':1});
+
+for(const wood of ['Oak','Birch','Spruce','Jungle','Acacia','Dark Oak','Mangrove','Cherry']){add(wood+' Door',3,{[wood+' Planks']:6});add(wood+' Trapdoor',2,{[wood+' Planks']:6});add(wood+' Fence Gate',1,{[wood+' Planks']:2,Stick:4});add('Red Bed',1,{[wood+' Planks']:3,'White Wool':3});}
