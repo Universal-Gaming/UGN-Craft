@@ -1,0 +1,2 @@
+export const crops={Wheat:'Wheat Crop',Carrot:'Carrot Crop',Potato:'Potato Crop'};
+export function farmState(initial=[]){const planted=new Map(Array.isArray(initial)?initial:[]);return {plant(pos,food,now){if(!Object.hasOwn(crops,food)||planted.has(pos))return false;planted.set(pos,{food,ready:now+60000});return true},harvest(pos,now){const crop=planted.get(pos);if(!crop)return null;planted.delete(pos);return {food:crop.food,count:now>=crop.ready?3:1}},snapshot(){return [...planted]}}}
