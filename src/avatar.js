@@ -1,0 +1,3 @@
+import * as THREE from 'three';
+export function outfit(name){let h=0;for(const c of name)h=(Math.imul(h,31)+c.charCodeAt(0))>>>0;return new THREE.Color().setHSL((h%360)/360,.55,.48)}
+export function nameLabel(name){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;const ctx=canvas.getContext('2d');ctx.fillStyle='#171a35dd';ctx.fillRect(0,0,512,96);ctx.fillStyle='white';ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,256,48,490);const texture=new THREE.CanvasTexture(canvas);const material=new THREE.SpriteMaterial({map:texture,depthWrite:false});const sprite=new THREE.Sprite(material);sprite.scale.set(2,.375,1);sprite.position.y=.65;return sprite}
