@@ -3,3 +3,6 @@ Set VITE_DISCORD_CLIENT_ID at frontend build time. In Discord Developer Portal c
 
 ## UGN Craft Activity deployment
 The public application ID is in `.env.production`; no OAuth client secret is stored in Git. Configure URL mappings `/` → `craft.sdk.universalgaming.us`, `/api/discord/token` → `craft.universalgaming.us/api/discord/token`, and `/multiplayer` → `craft.universalgaming.us`. The Activity uses the Discord proxy paths `/.proxy/api/discord/token` and `/.proxy/multiplayer`; standalone multiplayer remains opt-in via `?server=wss://craft.universalgaming.us`. Set `DISCORD_ALLOWED_ORIGINS=https://1586280252575981580.discordsays.com` in the private backend's environment, plus the application ID and client secret. Keep this in preview until Discord authentication, proxy routing, and multiplayer are verified; guest multiplayer identities remain unverified.
+
+### Existing Pterodactyl installation
+Node.js 22 loads the private `.env` from the server working directory, if present. Configure `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, and `DISCORD_ALLOWED_ORIGINS` there (or through host environment variables). Do not include `.env` in repository commits or public backup downloads. Existing PORT and WORLD_DIR environment settings remain unchanged. `/health` exposes only a boolean `discordOAuthConfigured`, never the credential values.
