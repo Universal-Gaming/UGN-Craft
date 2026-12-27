@@ -1,3 +1,4 @@
+import {turn} from './look.js';
 import {growTree,sprouts} from './orchard.js';
 import {installPerks} from './perk-menu.js';
 import {vaultFor} from './vaults.js';
@@ -71,7 +72,7 @@ function mining(block,item){
 }
 const drops=createDrops(scene,camera,blocks,name=>{if(!inv.collect(name))return false;if(new URLSearchParams(location.search).get('mode')==='survival'){xp.gain(1);try{localStorage.setItem(xpKey,String(xp.xp))}catch{}}return true;});const physics=playerPhysics(world,camera,keys,inv,blocks);const held=heldView(camera,materials,inv);function uiBusy(){return inv.opened||!!document.querySelector('#ugn-atlas[open],#ugn-station[open],#world-menu[open],#ugn-chat[open], #ugn-pause[open],#ugn-home[open],#ugn-death');}addEventListener('keydown',e=>{if(!uiBusy()&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))keys.add(e.code);});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear()});
 renderer.domElement.addEventListener('click',()=>{if(!matchMedia('(pointer: coarse)').matches&&!document.pointerLockElement)renderer.domElement.requestPointerLock?.();});
-addEventListener('mousemove',e=>{if(!uiBusy()&&document.pointerLockElement===renderer.domElement){camera.rotation.y-=e.movementX*.002;camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-e.movementY*.002,-1.55,1.55);}});
+addEventListener('mousemove',e=>{if(!uiBusy()&&document.pointerLockElement===renderer.domElement){turn(camera.rotation,e.movementX,e.movementY,'mouse');}});
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());const ray=new THREE.Raycaster();ray.far=8;const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.005,1.005,1.005)),new THREE.LineBasicMaterial({color:0x222222}));outline.visible=false;scene.add(outline);
 const bedKey=profile.key('ugncraft-bed');let bedSpawn=null;try{bedSpawn=JSON.parse(localStorage.getItem(bedKey)||'null')}catch{}const vitalKey=profile.key('ugncraft-vitals');let savedVitals={};try{savedVitals=JSON.parse(localStorage.getItem(vitalKey)||'{}')||{}}catch{}const vitals=survivalVitals(savedVitals);const attacks=combatCooldown();let shieldUntil=0;const creatures=creatureController({profile,scene,world,blocks,camera,seed,preset,survival,network,inv,drops,limit,freshTitle,onVictory(m){
  xp.gain(m.xp);try{localStorage.setItem(xpKey,String(xp.xp))}catch{}
