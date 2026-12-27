@@ -28,13 +28,13 @@ export function chart(saved={}){
   remove(p){const i=pins.indexOf(p);if(i<0)return;if(target?.name===p.name)target=null;pins.splice(i,1)},
   snapshot:()=>({seen:[...seen],pins,target})};
 }
-export function cartographer(seed,profile){
+export function cartographer(seed,profile,world,blocks){
  const sample=climateMap(seed);
  return (x,z)=>{
   const c=sample(x,z);
   const w=profile.wild?wildRegion(seed,x,z):profile.frontier?frontierRegion(seed,x,z):null;
   const name=w?.name||(c.h<=3?'Coast':c.biome);
   const color=c.h<3?'#236492':c.h===3?'#86caca':c.cold?'#d2e8f1':w?.color?'#'+w.color.toString(16).padStart(6,'0'):c.desert?'#d5b87c':c.wet>.55?'#327664':'#78ac74';
-  return {name,color,h:c.h,wood:c.h>3&&!c.desert&&Math.sin(x*165.13+z*9.73+seed)*.5+.5<(c.wet>.58?.18:.05)};
+  return {name,color,h:c.h,wood:!!world&&/ Log$/.test(blocks[world.get([x,c.h+1,z].join(','))]?.name||'')};
  };
 }

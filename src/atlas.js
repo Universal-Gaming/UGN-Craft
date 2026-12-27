@@ -3,10 +3,10 @@ import {chart,cartographer,tile,point} from './cartography.js';
 import {drawAtlas} from './atlas-view.js';
 import {vaults} from './vaults.js';
 import {bearing} from './vault-hud.js';
-export function installAtlas({profile,seed,camera,limit,keys,creatures,isBusy,onDiscovery}){
+export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatures,isBusy,onDiscovery}){
  const key=profile.key('ugncraft-atlas-v1');
  let raw;try{raw=JSON.parse(localStorage.getItem(key))}catch{}
- const journal=discoveries(raw?.found),map=chart(raw),sample=cartographer(seed,profile);
+ const journal=discoveries(raw?.found),map=chart(raw),sample=cartographer(seed,profile,world,blocks);
  let death=point(raw?.death)?raw.death:null,step=4,last='',dirty=false;
  const dialog=document.createElement('dialog');dialog.id='ugn-atlas';dialog.className='ugn-menu';
  dialog.setAttribute('aria-label','Expedition atlas');
