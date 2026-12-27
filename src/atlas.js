@@ -1,41 +1,63 @@
+import {returnTrail,directions} from './return-trail.js';
 import {survey} from './landmarks.js';
 import {discoveries} from './discoveries.js';
 import {chart,cartographer,tile,point} from './cartography.js';
 import {drawAtlas} from './atlas-view.js';
 import {vaults} from './vaults.js';
-import {bearing} from './vault-hud.js';
 export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatures,isBusy,onDiscovery}){
  const key=profile.key('ugncraft-atlas-v1');
  let raw;try{raw=JSON.parse(localStorage.getItem(key))}catch{}
+ const trail=returnTrail(raw?.trail);
  const sites=survey(seed,world,blocks,raw?.sites);
  const journal=discoveries(raw?.found),map=chart(raw),sample=cartographer(seed,profile,world,blocks);
  let death=point(raw?.death)?raw.death:null,step=4,last='',dirty=false;
  const dialog=document.createElement('dialog');dialog.id='ugn-atlas';dialog.className='ugn-menu';
  dialog.setAttribute('aria-label','Expedition atlas');
- dialog.innerHTML='<header><h2>Expedition atlas</h2><button data-back>Back</button></header><div data-place></div><canvas width="640" height="336" aria-label="North-up terrain map. Tap to set a trail marker."></canvas><div class="atlas-toolbar"><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-clear>Stop tracking</button></div><p data-caption>Tap the map to mark a destination. Dark regions are unexplored.</p><form><input maxlength="24" placeholder="Name this location" aria-label="Waypoint name" required><button>Save here</button></form><button class="ugn-full" data-scan>Find a nearby cabin or ruin</button><p data-survey></p><div data-pins></div><h3>Regions discovered</h3><p data-regions></p><p data-alert role="status"></p>';
+ dialog.innerHTML='<header><h2>Expedition atlas</h2><button data-back>Back</button></header><div data-place></div><canvas width="640" height="336" aria-label="North-up terrain map. Tap to set a trail marker."></canvas><div class="atlas-toolbar"><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-clear>Stop tracking</button></div><p data-caption>Tap the map to mark a destination. Dark regions are unexplored.</p><details data-trail><summary>Return trail</summary><p data-info></p><div class="atlas-toolbar"><button data-record>Start recording</button><button data-retrace>Retrace</button><button data-erase>Clear trail</button></div></details><form><input maxlength="24" placeholder="Name this location" aria-label="Waypoint name" required><button>Save here</button></form><button class="ugn-full" data-scan>Find a nearby cabin or ruin</button><p data-survey></p><div data-pins></div><h3>Regions discovered</h3><p data-regions></p><p data-alert role="status"></p>';
  document.body.append(dialog);
  const find=s=>dialog.querySelector(s),canvas=find('canvas'),p=camera.position;
  const hud=document.createElement('div');hud.id='ugn-route';hud.hidden=true;document.querySelector('#hud').append(hud);
  const pause=document.querySelector('#ugn-pause'),entry=document.createElement('button');
  entry.textContent='Expedition atlas';entry.className='ugn-full';pause.querySelector('[data-resume]').after(entry);
- let back=false;
+ let back=false,arrivalUntil=0;
  function save(){
-  try{localStorage.setItem(key,JSON.stringify({...map.snapshot(),sites:sites.snapshot(),death,found:[...journal.found]}));dirty=false}
+  try{localStorage.setItem(key,JSON.stringify({...map.snapshot(),trail:trail.snapshot(),sites:sites.snapshot(),death,found:[...journal.found]}));dirty=false}
   catch{find('[data-alert]').textContent='Atlas storage unavailable. Changes will last this session.'}
  }
+ const info=find('[data-info]'),record=find('[data-record]'),retrace=find('[data-retrace]'),erase=find('[data-erase]');
+ function trailPanel(){
+  const n=trail.path.length;
+  info.textContent=n?({record:'Recording',return:'Returning',paused:'Paused',arrived:'Back at the start'}[trail.mode]+' · '+n+'/512 points. Recording pauses at the limit or after a large jump.'):'Record your walk, then follow your turns back. Arrows show direction. Height tells you when to climb or descend.';
+  record.hidden=!!n&&trail.mode!=='record';
+  record.textContent=n?'Finish recording':'Start recording';
+  retrace.hidden=!n||trail.mode==='arrived';
+  retrace.textContent=trail.target?'Stop returning':'Retrace';
+  erase.hidden=!n;
+  erase.textContent='Clear trail';
+ }
+ record.onclick=()=>{if(trail.mode==='record')trail.pause();else trail.start(p);save();render()};
+ retrace.onclick=()=>{
+  if(trail.target)trail.pause();else{map.track(null);trail.retrace(p)}
+  save();render();
+ };
+ erase.onclick=()=>{
+  if(erase.textContent!=='Confirm clear'){erase.textContent='Confirm clear';return}
+  trail.clear();save();render();
+ };
  function render(){
+  trailPanel();
   find('[data-regions]').textContent=[...journal.found].join('  ·  ')||'Explore to reveal regions.';
   const landmarks=[{name:'Spawn',x:0,z:10},...(death?[death]:[]),...(profile.vault?vaults:[]),...sites.nearby(p)];
   find('[data-scan]').disabled=sites.count>=128;
   find('[data-survey]').textContent=sites.count>=128?'Survey complete · 128 sites':'Sites surveyed · '+sites.count+'/128 · '+(3-sites.count%3)+' to next bonus';
-  drawAtlas(canvas,map,sample,camera,step,landmarks,limit);
+  drawAtlas(canvas,map,sample,camera,step,landmarks,limit,trail.path);
   find('[data-place]').textContent=sample(Math.round(p.x),Math.round(p.z)).name+'  ·  X '+Math.round(p.x)+'  Y '+Math.round(p.y)+'  Z '+Math.round(p.z);
   find('[data-in]').disabled=step>=8;find('[data-out]').disabled=step<=2;
-  find('[data-clear]').disabled=!map.target;
+  find('[data-clear]').disabled=!map.target&&!trail.target;
   const list=find('[data-pins]');list.replaceChildren();
   for(const q of [...map.pins,...landmarks]){
    const row=document.createElement('div'),button=document.createElement('button');row.className='atlas-row';
-   button.textContent=(q.boss&&creatures.clears.includes(q.boss)?'✓ ':'')+q.name+' · '+bearing(camera,q);
+   button.textContent=(q.boss&&creatures.clears.includes(q.boss)?'✓ ':'')+q.name+' · '+directions(camera,q);
    button.className=q.boss?'atlas-vault':'';
    button.onclick=()=>track(q);row.append(button);
    if(map.pins.includes(q)){
@@ -44,9 +66,9 @@ export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatu
    }
    list.append(row);
   }
-  find('[data-caption]').textContent=map.target?'Tracking '+map.target.name+' · '+bearing(camera,map.target)+' · X '+map.target.x+' Z '+map.target.z:'Tap the map to mark a destination. Dark regions are unexplored.';
+  find('[data-caption]').textContent=trail.target?'Return · '+directions(camera,trail.target):map.target?'Tracking '+map.target.name+' · '+directions(camera,map.target)+' · X '+map.target.x+' Z '+map.target.z:'Tap the map to mark a destination. Dark regions are unexplored.';
  }
- function track(q){map.track(q);save();render()}
+ function track(q){if(trail.target)trail.pause();map.track(q);save();render()}
  find('[data-scan]').onclick=()=>{
   const site=sites.scan(p,limit);
   find('[data-alert]').textContent='';
@@ -68,7 +90,7 @@ export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatu
  find('form').onsubmit=e=>{
   e.preventDefault();const input=find('input');
   if(!map.mark(input.value,p)){find('[data-alert]').textContent='Use a name and keep up to 12 locations.';return}
-  input.value='';find('[data-alert]').textContent='';save();render();
+  if(trail.target)trail.pause();input.value='';find('[data-alert]').textContent='';save();render();
  };
  function discover(){
    const k=tile(p.x,p.z);if(k!==last){last=k;if(map.visit(p))dirty=true;
@@ -94,12 +116,18 @@ export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatu
  setInterval(()=>{if(dirty)save()},5000);
  let clock=0;
  return {
-  death(){death={name:'Last fall',x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save()},
+  death(){if(trail.path.length)trail.pause();death={name:'Last fall',y:Math.round(p.y),x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save()},
   update(dt){
    clock-=dt;if(clock>0||document.body.classList.contains('ugn-title-flow'))return;clock=.2;
    discover();
+   if(!dialog.open&&trail.step(p)){dirty=true;if(trail.mode==='arrived')arrivalUntil=performance.now()+4500}
+   if(trail.target){
+    hud.hidden=false;hud.textContent='Return · '+(trail.index+1)+' left · '+directions(camera,trail.target);return;
+   }
    const q=map.target;hud.hidden=!q;
-   if(q)hud.textContent=q.name+' · '+bearing(camera,q);
+   if(!q&&trail.mode==='record'){hud.hidden=false;hud.textContent='Recording trail · '+trail.path.length+'/512'}
+   if(!q&&trail.mode==='arrived'&&performance.now()<arrivalUntil){hud.hidden=false;hud.textContent='Back at the start'}
+   if(q)hud.textContent=q.name+' · '+directions(camera,q);
   }
  };
 }

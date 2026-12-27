@@ -1,4 +1,4 @@
-export function drawAtlas(canvas,chart,sample,camera,step,landmarks,limit){
+export function drawAtlas(canvas,chart,sample,camera,step,landmarks,limit,path=[]){
  const c=canvas.getContext('2d'),p=camera.position,u=canvas.width/2,v=canvas.height/2;
  const project=q=>[u+(q.x-p.x)*step,v+(q.z-p.z)*step];
  c.fillStyle='#0d1830';c.fillRect(0,0,u*2,v*2);
@@ -17,6 +17,13 @@ export function drawAtlas(canvas,chart,sample,camera,step,landmarks,limit){
  c.globalAlpha=1;c.fillStyle='#bddfff22';
  for(let i=0;i<2*u;i+=32)c.fillRect(i,0,1,2*v);
  for(let i=0;i<2*v;i+=32)c.fillRect(0,i,2*u,1);
+ if(path.length){
+  c.save();c.lineJoin='round';c.beginPath();c.moveTo(...project(path[0]));
+  for(const q of path)c.lineTo(...project(q));
+  c.strokeStyle='#151332';c.lineWidth=8;c.stroke();
+  c.strokeStyle='#ffbf73';c.lineWidth=4;c.stroke();
+  c.fillStyle='#ffdfa3';c.beginPath();c.arc(...project(path[0]),7,0,Math.PI*2);c.fill();c.restore();
+ }
  for(const q of [...landmarks,...chart.pins]){
   const [a,b]=project(q);
   c.fillStyle=q.boss?'#f2bc6e':'#83fff1';c.strokeStyle='#13243a';c.lineWidth=3;
