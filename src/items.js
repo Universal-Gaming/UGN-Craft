@@ -1,3 +1,4 @@
+import {frontierItems} from './frontier.js';
 export const items=[
   {
     "name": "Wooden Pickaxe",
@@ -717,3 +718,5 @@ return c.toDataURL();
 for(const name of ['Raw Beef','Raw Pork','Raw Mutton','Raw Chicken','Cooked Pork','Cooked Mutton'])items.push({name,color:name.startsWith('Raw')?0xc96969:0x985a35,kind:'food',category:'Food'});
 
 items.push({name:'Rotten Flesh',color:0x886044,kind:'resource',category:'Resources'});
+
+items.push(...frontierItems);

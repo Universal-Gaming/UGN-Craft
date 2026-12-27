@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "server": "node server/index.js"
+    "server": "node server/index.js",
+    "test": "node --test"
   },
   "dependencies": {
     "@discord/embedded-app-sdk": "^2.0.0",

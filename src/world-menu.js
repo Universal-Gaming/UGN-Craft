@@ -1,4 +1,66 @@
-export function installWorldMenu(seed,flush){
-const button=document.createElement('button');button.textContent='Worlds';button.style.cssText='position:fixed;right:12px;top:145px;z-index:7;padding:8px;color:white;background:#252844;border:1px solid #aaa;border-radius:8px';document.body.append(button);
-button.onclick=()=>{if(document.querySelector('#world-menu'))return;document.exitPointerLock?.();const dialog=document.createElement('dialog');dialog.id='world-menu';dialog.style.cssText='background:#171a35;color:white;border:1px solid #8279c8;border-radius:16px;padding:20px;width:min(340px,80vw);max-height:80vh;overflow:auto;z-index:100';dialog.innerHTML='<h2>UGNcraft Worlds</h2><p>Create a local world or join a hosted multiplayer room.</p><form><label>World seed <input name="seed" required style="width:100%;box-sizing:border-box;padding:10px;margin:8px 0"></label><label>Game mode <select name="mode"><option value="creative">Creative</option><option value="survival">Survival</option></select></label><br><label>Connection <select name="connection"><option value="local">Single-player</option><option value="online">Hosted multiplayer</option></select></label><br><label>Player name <input name="playerName" maxlength="32" placeholder="Guest"></label><br><label>Room <input name="room" maxlength="32" value="ugn-test"></label><br><button type="button" data-random>Random seed</button> <button type="submit">Play world</button></form><h3>Recent worlds</h3><div data-worlds></div><button data-close>Return to game</button><p style="font-size:12px">World edits are saved locally on this device.</p><nav style="font-size:12px;margin-top:12px;display:flex;gap:14px;flex-wrap:wrap" aria-label="Legal information"><a style="color:#9de5ff" href="https://craft.sdk.universalgaming.us/terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a><a style="color:#9de5ff" href="https://craft.sdk.universalgaming.us/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a></nav>';document.body.append(dialog);const input=dialog.querySelector('input');input.value=String(seed);dialog.querySelector('[name=mode]').value=new URLSearchParams(location.search).get('mode')==='survival'?'survival':'creative';const current=new URLSearchParams(location.search);dialog.querySelector('[name=playerName]').value=current.get('name')||'Guest';dialog.querySelector('[name=connection]').value=current.has('server')?'online':'local';const room=current.get('room')||'ugn-test',suffix='-'+seed;dialog.querySelector('[name=room]').value=room.endsWith(suffix)?room.slice(0,-suffix.length):room;let recent=[seed];try{recent=[...new Set([seed,...JSON.parse(localStorage.getItem('ugncraft-recent-seeds')||'[]')])].filter(Number.isSafeInteger).slice(0,12);localStorage.setItem('ugncraft-recent-seeds',JSON.stringify(recent));}catch{}function launch(value){const str=String(value).trim();if(!str)return;let n=Number(str);if(!Number.isSafeInteger(n)){n=0;for(const c of str)n=(Math.imul(n,31)+c.codePointAt(0))|0;}flush();const url=new URL(location.href);url.searchParams.set('seed',String(n));url.searchParams.set('mode',dialog.querySelector('[name=mode]').value);if(dialog.querySelector('[name=connection]').value==='online'){url.searchParams.set('server','wss://craft.universalgaming.us');url.searchParams.set('name',dialog.querySelector('[name=playerName]').value.trim().slice(0,32)||'Guest');url.searchParams.set('room',(dialog.querySelector('[name=room]').value.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,32)||'ugn-test')+'-'+n);}else{url.searchParams.delete('server');url.searchParams.delete('room');}location.assign(url.href);}for(const n of recent){const b=document.createElement('button');b.textContent='Seed '+n;b.style.cssText='display:block;margin:6px 0;padding:6px';b.onclick=()=>launch(n);dialog.querySelector('[data-worlds]').append(b);}dialog.querySelector('[data-random]').onclick=()=>{input.value=String(Math.floor(Math.random()*2147483647));};dialog.querySelector('form').onsubmit=e=>{e.preventDefault();launch(input.value);};dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.showModal();};
+import {roomName} from './session.js';
+import {worldSeed,newWorldId,readWorldLibrary,writeWorld} from './world-library.js';
+
+export function installWorldMenu(seed,flush,profile){
+  const button=document.createElement('button');button.id='ugn-worlds-toggle';button.textContent='Worlds';button.hidden=true;document.body.append(button);
+  const current=new URLSearchParams(location.search),currentMode=current.get('mode')==='survival'?'survival':'creative';
+  let storage;try{storage=localStorage}catch{}
+  const active=profile.worldId?readWorldLibrary(storage).find(world=>world.id===profile.worldId):null;
+  if(active)writeWorld(storage,{...active,lastPlayed:Date.now()});
+  let recent=[seed];try{recent=[...new Set([seed,...JSON.parse(localStorage.getItem('ugncraft-recent-seeds')||'[]')])].filter(Number.isSafeInteger).slice(0,12);localStorage.setItem('ugncraft-recent-seeds',JSON.stringify(recent));}catch{}
+  function launch({seed:value,mode,worldId=null,worldSize='infinite',preset='classic',online=false,roomInput='',playerName='Guest'}){
+    flush();const url=new URL(location.href);
+    url.searchParams.set('seed',String(value));url.searchParams.set('mode',mode);url.searchParams.set('play',online?'online':'local');
+    if(online){
+      url.searchParams.delete('world_id');url.searchParams.delete('world_size');url.searchParams.delete('world_preset');
+      if(!profile.discord)url.searchParams.set('server',current.get('server')||'wss://craft.universalgaming.us');
+      url.searchParams.set('name',playerName.trim().slice(0,32)||'Guest');
+      const room=current.get('room')||(profile.discord?roomName(current,seed):'ugn-test'),suffix='-'+seed;
+      const original=room.endsWith(suffix)?room.slice(0,-suffix.length):room;
+      if((profile.online||profile.discord)&&value===seed&&roomInput===original){if(current.has('room'))url.searchParams.set('room',current.get('room'));else url.searchParams.delete('room');}
+      else{const suffix='-'+value,base=roomInput.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,Math.max(1,48-suffix.length))||'ugn-test';url.searchParams.set('room',base+suffix);}
+    }else{
+      url.searchParams.delete('server');url.searchParams.delete('room');url.searchParams.delete('name');
+      if(worldId){url.searchParams.set('world_id',worldId);url.searchParams.set('world_size',worldSize);url.searchParams.set('world_preset',preset);}else{url.searchParams.delete('world_id');url.searchParams.delete('world_size');url.searchParams.delete('world_preset');}
+    }
+    location.assign(url.href);
+  }
+  function open(preferred=profile.online?'online':'local',onReturn=null){
+    if(document.querySelector('#world-menu'))return;
+    document.exitPointerLock?.();
+    const dialog=document.createElement('dialog');dialog.id='world-menu';dialog.className='ugn-menu';dialog.setAttribute('aria-labelledby','ugn-world-title');
+    dialog.innerHTML='<h2 id="ugn-world-title">Worlds</h2><p data-current></p><button data-return class="ugn-primary ugn-full">Return to game</button><section data-local><h3>Your worlds</h3><div class="ugn-world-list" data-library></div></section><h3 data-form-title>Create a world</h3><form><label data-world-name>World name<input name="worldName" maxlength="48" placeholder="My expedition"></label><div class="ugn-seed-row"><label>World seed<input name="seed" required maxlength="80" autocomplete="off"></label><button type="button" data-random>Random</button></div><div class="ugn-form-row"><label>Game mode<select name="mode"><option value="survival">Survival</option><option value="creative">Creative</option></select></label><label>Connection<select name="connection"><option value="local">Single-player</option><option value="online">Hosted multiplayer</option></select></label></div><label data-preset>World generation<select name="preset"><option value="frontier">Aurora Frontier · new UGN terrain</option><option value="classic">Classic · original terrain</option></select></label><label data-size>Playable area<select name="size"><option value="infinite">Endless exploration</option><option value="256">Compact · 256 × 256</option><option value="1024">Frontier · 1024 × 1024</option><option value="4096">Expanse · 4096 × 4096</option></select></label><div class="ugn-form-row" data-room><label>Player name<input name="playerName" maxlength="32" placeholder="Guest"></label><label>Room name<input name="room" maxlength="32" value="ugn-test"></label></div><button type="submit" class="ugn-primary" data-launch>Start new world</button><p data-error hidden role="alert"></p></form><section data-legacy><h3>Previous seeds</h3><div class="ugn-world-list" data-recent></div></section><nav><a href="https://craft.sdk.universalgaming.us/terms.html" target="_blank" rel="noopener noreferrer">Terms</a><a href="https://craft.sdk.universalgaming.us/privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a></nav>';
+    document.body.append(dialog);
+    dialog.querySelector('[data-current]').textContent=(active?.name||(profile.online?'Hosted room':'Local world'))+' · Seed '+seed+' · '+(currentMode==='survival'?'Survival':'Creative');
+    const form=dialog.querySelector('form'),fields=form.elements,room=current.get('room')||(profile.discord?roomName(current,seed):'ugn-test'),suffix='-'+seed;
+    fields.seed.value=String(seed);fields.mode.value=profile.online?currentMode:'survival';fields.connection.value=preferred==='online'?'online':'local';fields.playerName.value=current.get('name')||'Guest';fields.room.value=room.endsWith(suffix)?room.slice(0,-suffix.length):room;
+    if(onReturn)dialog.querySelector('[data-return]').textContent='Back';
+    function sync(){
+      const online=fields.connection.value==='online';
+      dialog.querySelector('[data-local]').hidden=online;dialog.querySelector('[data-legacy]').hidden=online;dialog.querySelector('[data-world-name]').hidden=online;dialog.querySelector('[data-size]').hidden=online;dialog.querySelector('[data-preset]').hidden=online;dialog.querySelector('[data-room]').hidden=!online;
+      dialog.querySelector('[data-form-title]').textContent=online?'Hosted room':'Create a world';
+      dialog.querySelector('[data-launch]').textContent=online?'Enter room':'Start new world';
+    }
+    fields.connection.onchange=sync;sync();
+    dialog.querySelector('[data-return]').onclick=()=>dialog.close();
+    dialog.querySelector('[data-random]').onclick=()=>{fields.seed.value=String(Math.floor(Math.random()*2147483647));};
+    const list=dialog.querySelector('[data-library]');
+    for(const w of readWorldLibrary(storage)){
+      const card=document.createElement('button'),name=document.createElement('strong'),meta=document.createElement('small');
+      card.type='button';card.className='ugn-world-card';name.textContent=w.name;meta.textContent=(w.mode==='survival'?'Survival':'Creative')+' · '+(w.preset==='frontier'?'Aurora Frontier':'Classic')+' · Seed '+w.seed+' · '+(w.size==='infinite'?'Endless':w.size+' × '+w.size);
+      card.append(name,meta);card.onclick=()=>{writeWorld(storage,{...w,lastPlayed:Date.now()});launch({seed:w.seed,mode:w.mode,worldId:w.id,worldSize:w.size,preset:w.preset});};list.append(card);
+    }
+    if(!list.children.length){const p=document.createElement('p');p.textContent='Create a named world to keep its own saves, inventory and expedition progress.';list.append(p);}
+    for(const n of recent){const card=document.createElement('button');card.type='button';card.className='ugn-world-card';card.textContent='Legacy seed '+n;card.onclick=()=>launch({seed:n,mode:fields.mode.value});dialog.querySelector('[data-recent]').append(card);}
+    form.onsubmit=e=>{
+      e.preventDefault();const value=worldSeed(fields.seed.value);if(value===null)return;
+      if(fields.connection.value==='online'){launch({seed:value,mode:fields.mode.value,online:true,roomInput:fields.room.value,playerName:fields.playerName.value});return;}
+      const world={id:newWorldId(),name:fields.worldName.value||'World '+value,seed:value,mode:fields.mode.value,size:fields.size.value,preset:fields.preset.value,lastPlayed:Date.now()};
+      if(!writeWorld(storage,world)){const error=dialog.querySelector('[data-error]');error.hidden=false;error.textContent='Could not save the world list. Free browser storage and try again.';return;}
+      launch({seed:value,mode:world.mode,worldId:world.id,worldSize:world.size,preset:world.preset});
+    };
+    dialog.onclose=()=>{dialog.remove();onReturn?.();};dialog.showModal();
+  }
+  button.onclick=()=>open();
+  return {open};
 }
