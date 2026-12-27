@@ -12,3 +12,8 @@ test('map pins are bounded, reject invalid positions, and update by name',()=>{
  assert.ok(!a.mark('full',{x:1,z:2}));assert.ok(a.mark('1',{x:10,z:20}));assert.equal(a.pins.length,12);
  assert.equal(cartographer(42,{wild:true})(0,10).name,'Mooncap Hollow');
 });
+import {discoveries} from '../src/discoveries.js';
+test('discovery XP and fourth-region bonus pay once across reloads',()=>{
+ const a=discoveries();assert.equal(a.enter('sun'),5);assert.equal(a.enter('sun'),0);
+ a.enter('sea');a.enter('sky');const b=discoveries([...a.found]);assert.equal(b.enter('sun'),0);assert.equal(b.enter('moon'),25);assert.equal(b.enter('moon'),0);
+});

@@ -1,15 +1,16 @@
+import {discoveries} from './discoveries.js';
 import {chart,cartographer,tile,point} from './cartography.js';
 import {drawAtlas} from './atlas-view.js';
 import {vaults} from './vaults.js';
 import {bearing} from './vault-hud.js';
-export function installAtlas({profile,seed,camera,limit,keys,creatures,isBusy}){
+export function installAtlas({profile,seed,camera,limit,keys,creatures,isBusy,onDiscovery}){
  const key=profile.key('ugncraft-atlas-v1');
  let raw;try{raw=JSON.parse(localStorage.getItem(key))}catch{}
- const map=chart(raw),sample=cartographer(seed,profile);
+ const journal=discoveries(raw?.found),map=chart(raw),sample=cartographer(seed,profile);
  let death=point(raw?.death)?raw.death:null,step=4,last='',dirty=false;
  const dialog=document.createElement('dialog');dialog.id='ugn-atlas';dialog.className='ugn-menu';
  dialog.setAttribute('aria-label','Expedition atlas');
- dialog.innerHTML='<header><h2>Expedition atlas</h2><button data-back>Back</button></header><div data-place></div><canvas width="640" height="336" aria-label="North-up terrain map. Tap to set a trail marker."></canvas><div class="atlas-toolbar"><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-clear>Stop tracking</button></div><p data-caption>Tap the map to mark a destination. Dark regions are unexplored.</p><form><input maxlength="24" placeholder="Name this location" aria-label="Waypoint name" required><button>Save here</button></form><div data-pins></div><p data-alert role="status"></p>';
+ dialog.innerHTML='<header><h2>Expedition atlas</h2><button data-back>Back</button></header><div data-place></div><canvas width="640" height="336" aria-label="North-up terrain map. Tap to set a trail marker."></canvas><div class="atlas-toolbar"><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-clear>Stop tracking</button></div><p data-caption>Tap the map to mark a destination. Dark regions are unexplored.</p><form><input maxlength="24" placeholder="Name this location" aria-label="Waypoint name" required><button>Save here</button></form><div data-pins></div><h3>Regions discovered</h3><p data-regions></p><p data-alert role="status"></p>';
  document.body.append(dialog);
  const find=s=>dialog.querySelector(s),canvas=find('canvas'),p=camera.position;
  const hud=document.createElement('div');hud.id='ugn-route';hud.hidden=true;document.querySelector('#hud').append(hud);
@@ -17,10 +18,11 @@ export function installAtlas({profile,seed,camera,limit,keys,creatures,isBusy}){
  entry.textContent='Expedition atlas';entry.className='ugn-full';pause.querySelector('[data-resume]').after(entry);
  let back=false;
  function save(){
-  try{localStorage.setItem(key,JSON.stringify({...map.snapshot(),death}));dirty=false}
+  try{localStorage.setItem(key,JSON.stringify({...map.snapshot(),death,found:[...journal.found]}));dirty=false}
   catch{find('[data-alert]').textContent='Atlas storage unavailable. Changes will last this session.'}
  }
  function render(){
+  find('[data-regions]').textContent=[...journal.found].join('  ·  ')||'Explore to reveal regions.';
   const landmarks=[{name:'Spawn',x:0,z:10},...(death?[death]:[]),...(profile.vault?vaults:[])];
   drawAtlas(canvas,map,sample,camera,step,landmarks,limit);
   find('[data-place]').textContent=sample(Math.round(p.x),Math.round(p.z)).name+'  ·  X '+Math.round(p.x)+'  Y '+Math.round(p.y)+'  Z '+Math.round(p.z);
@@ -70,7 +72,10 @@ export function installAtlas({profile,seed,camera,limit,keys,creatures,isBusy}){
   death(){death={name:'Last fall',x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save()},
   update(dt){
    clock-=dt;if(clock>0||document.body.classList.contains('ugn-title-flow'))return;clock=.2;
-   const k=tile(p.x,p.z);if(k!==last){last=k;if(map.visit(p))dirty=true}
+   const k=tile(p.x,p.z);if(k!==last){last=k;if(map.visit(p))dirty=true;
+    const name=sample(Math.round(p.x),Math.round(p.z)).name;
+    const earned=journal.enter(name);
+    if(earned){save();onDiscovery(name,earned)}}
    const q=map.target;hud.hidden=!q;
    if(q)hud.textContent=q.name+' · '+bearing(camera,q);
   }
