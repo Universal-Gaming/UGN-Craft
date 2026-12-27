@@ -1,0 +1,60 @@
+import {animals} from './animals.js';
+import {hostiles} from './hostiles.js';
+import {population,hostileNames} from './population.js';
+import {products} from './fieldwork.js';
+import {animalFood} from './breeding.js';
+import {insideArea} from './world-library.js';
+export function creatureController({profile,scene,world,blocks,camera,seed,preset,survival,network,inv,drops,damage,limit,freshTitle}){
+ const animal=animals(scene,world,blocks,camera,drops.spawn,profile.frontier),enemy=hostiles(scene);
+ const key=profile.key('ugncraft-mobs-v1'),visuals=new Map();let state,day=null,frame=[],timer=0,saveTime=0;
+ if(!profile.online&&!freshTitle)try{state=JSON.parse(localStorage.getItem(key)||'null')}catch{}
+ function ground(x,z){
+  x=Math.round(x);z=Math.round(z);if(!insideArea(x,z,limit))return null;
+  for(let y=55;y>=-9;y--){
+   const b=blocks[world.get([x,y,z].join(','))];if(!b||b.shape)continue;
+   return /Water|Lava|Log|Leaves/.test(b.name)?null:y+.5;
+  }return null;
+ }
+ const sim=profile.online?null:population({state,seed,ground,frontier:profile.frontier,living:preset==='living'});
+ function save(){if(sim&&!freshTitle)try{localStorage.setItem(key,JSON.stringify(sim.snapshot()))}catch{}}
+ if(sim&&!freshTitle){addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})}
+ function reward(m){
+  if(m.consume){const n=inv.stock.get(m.consume)||0;if(!n)return;inv.stock.set(m.consume,n-1);inv.refresh()}
+  for(const name of m.items)if(m.at)drops.spawn(m.at,name,0x9cc5b5);else inv.collect(name);
+ }
+ profile.receive=m=>{
+  if(m.type==='population'){frame=m.mobs;day=m.day}
+  if(m.type==='hurt'&&survival)damage(m.amount);
+  if(m.type==='reward')reward(m);
+  if(m.type==='pulse')profile.pulse?.(m.pos);
+ };
+ function update(dt,light){
+  if(sim){
+   timer+=dt;saveTime+=dt;
+   if(timer>=.1){sim.step(timer,[{...camera.position,survival}],light,(_,n)=>damage(n));timer=0}
+   if(saveTime>2){saveTime=0;save()}
+   frame=sim.mobs;
+  }
+  const active=new Set();
+  for(const m of frame){
+   if(Math.hypot(camera.position.x-m.x,camera.position.z-m.z)>55)continue;
+   active.add(m.id);let v=visuals.get(m.id);
+   if(!v){v=(hostileNames.includes(m.kind)?enemy:animal)(m);if(!v)continue;v.phase=0;v.base=v.g.scale.x/(m.baby?.5:1);visuals.set(m.id,v)}
+   v.m=m;v.g.scale.setScalar(v.base*(m.baby?.5:1));v.g.position.lerp(m,Math.min(1,dt*10));v.g.rotation.y=m.yaw;
+   v.phase+=dt*7;
+   if(v.type===0)v.body.position.y=Math.sin(v.phase*.4)*.14;
+   v.legs.forEach((leg,j)=>leg.rotation.x=Math.sin(v.phase+j*Math.PI/2)*.32);
+  }
+  for(const [id,v] of visuals)if(!active.has(id)){scene.remove(v.g);visuals.delete(id)}
+ }
+ function interact(ray,range,action,tool){
+  let target;
+  for(const v of visuals.values()){const hit=ray.intersectObject(v.g,true)[0];if(hit&&hit.distance<range){range=hit.distance;target=v.m}}
+  if(!target)return false;
+  if(action==='use'&&products[target.kind]?.[0]!==tool&&animalFood[target.kind]!==tool)return false;
+  const msg={type:'interact',id:target.id,action,tool};
+  if(sim){const result=sim.act(camera.position,msg);if(!result)return false;reward(result);save()}else network.send?.(msg);
+  return true;
+ }
+ return {update,interact,get day(){return day},positions:()=>frame};
+}

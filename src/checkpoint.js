@@ -25,7 +25,7 @@ export function safePosition(world,blocks,position,requireGround=true){
   if(!position.every(Number.isFinite))return false;
   const solid=(a,b,c)=>{
     const id=world.get([a,b,c].join(','));
-    return id!==undefined&&id!==8&&!['Ladder','Scaffolding'].includes(blocks[id]?.name)&&!blocks[id]?.open&&blocks[id]?.shape!=='plant';
+    return id!==undefined&&id!==8&&!blocks[id]?.fluid&&!['button','plate'].includes(blocks[id]?.shape)&&!['Ladder','Scaffolding'].includes(blocks[id]?.name)&&!blocks[id]?.open&&blocks[id]?.shape!=='plant';
   };
   let supported=false;
   for(let a=Math.floor(x-.29+.5);a<=Math.floor(x+.29+.5);a++)
