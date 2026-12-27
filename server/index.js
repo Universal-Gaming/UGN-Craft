@@ -1,3 +1,4 @@
+import {habitat} from './habitat.js';
 import {discordAuth} from './discord-auth.js';
 import {worldState} from './world-state.js';
 // Node 22: load the ignored, server-local environment without changing the Pterodactyl startup command.
@@ -7,9 +8,35 @@ import {guestName} from '../src/session.js';
 import {WebSocketServer,WebSocket} from 'ws';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
+const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:108,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
 const wss=new WebSocketServer({server,maxPayload:4096});const rooms=new Map();
 function send(ws,msg){if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify(msg))}
 function broadcast(room,msg,except){for(const p of room.values())if(p.ws!==except)send(p.ws,msg)}
-wss.on('connection',ws=>{if(wss.clients.size>maxClients){ws.close(1013);return}let room=null,key=null,id=randomUUID(),last=0,lastEdit=0,lastChat=0;const timeout=setTimeout(()=>{if(!room)ws.close(1008)},10000);ws.on('error',()=>{});ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;if(!room){if(m.type!=='join'||typeof m.room!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(m.room))return;key=m.room;if(!rooms.has(key))rooms.set(key,new Map());room=rooms.get(key);if(room.size>=maxRoom){room=null;ws.close(1013);return}clearTimeout(timeout);const name=guestName(m.name);room.set(id,{ws,state:null,name});send(ws,{type:'welcome',id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))});for(const [pos,name] of worlds.get(key))send(ws,{type:'edit',pos,name});return}if(m.type==='chat'){if(typeof m.text!=='string'||Date.now()-lastChat<1000)return;const message=m.text.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,240);if(!message)return;lastChat=Date.now();broadcast(room,{type:'chat',name:room.get(id).name,text:message});return;}if(m.type==='edit'){if(Date.now()-lastEdit<80)return;lastEdit=Date.now();if(worlds.edit(key,m)){broadcast(room,{type:'edit',pos:m.pos,name:m.name});try{worlds.flush(key)}catch(e){console.error('World save failed',e.message)}}return}if(m.type!=='position'||Date.now()-last<45)return;const {x,y,z,yaw}=m;if(![x,y,z,yaw].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e7))return;last=Date.now();const state={x,y,z,yaw,name:room.get(id).name};room.get(id).state=state;broadcast(room,{type:'position',id,...state},ws)});ws.on('close',()=>{clearTimeout(timeout);if(room){room.delete(id);broadcast(room,{type:'leave',id});if(!room.size)rooms.delete(key)}})});
+function persist(room){try{room.simulation?.save()}catch(e){console.error('Population save failed',e.message)}}
+let ticks=0;
+setInterval(()=>{
+ ticks++;
+ for(const room of rooms.values()){
+  const sim=room.simulation;if(!sim)continue;
+  const players=[...room.values()].filter(p=>p.modern&&p.state).map(p=>({...p.state,ws:p.ws,survival:p.survival}));
+  if(!players.length)continue;
+  sim.tick(players,(p,amount)=>send(p.ws,{type:'hurt',amount}));
+  if(ticks%2===0){const msg={type:'population',day:sim.day,mobs:sim.sim.mobs};for(const p of players)send(p.ws,msg);}
+  if(ticks%50===0)persist(room);
+ }
+},100).unref();
+for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{for(const room of rooms.values())persist(room);process.exit(0)});
+wss.on('connection',ws=>{if(wss.clients.size>maxClients){ws.close(1013);return}let room=null,key=null,id=randomUUID(),last=0,lastEdit=0,lastChat=0,lastAction=0;const timeout=setTimeout(()=>{if(!room)ws.close(1008)},10000);ws.on('error',()=>{});ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;if(!room){if(m.type!=='join'||typeof m.room!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(m.room))return;key=m.room;if(!rooms.has(key))rooms.set(key,new Map());room=rooms.get(key);if(room.size>=maxRoom){room=null;ws.close(1013);return}clearTimeout(timeout);const name=guestName(m.name);const modern=m.protocol===108;
+if(modern&&!room.simulation){
+ try{room.simulation=habitat(process.env.WORLD_DIR||'./worlds',key,Number.isSafeInteger(m.seed)?m.seed:42,worlds.get(key))}
+ catch{ws.close(1011,'Population unavailable');return}
+}
+room.set(id,{ws,state:null,name,modern,survival:m.survival===true});send(ws,{type:'welcome',protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))});for(const [pos,name] of worlds.get(key))send(ws,{type:'edit',pos,name});return}if(m.type==='interact'){
+ const player=room.get(id);
+ if(!player?.modern||!player.state||Date.now()-lastAction<120||!(m.tool===null||typeof m.tool==='string'&&m.tool.length<=64))return;
+ lastAction=Date.now();
+ const result=room.simulation.sim.act(player.state,m);
+ if(result){send(ws,{type:'reward',...result});persist(room)}return;
+}
+if(m.type==='chat'){if(typeof m.text!=='string'||Date.now()-lastChat<1000)return;const message=m.text.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,240);if(!message)return;lastChat=Date.now();broadcast(room,{type:'chat',name:room.get(id).name,text:message});return;}if(m.type==='edit'){if(Date.now()-lastEdit<80)return;lastEdit=Date.now();if(worlds.edit(key,m)){broadcast(room,{type:'edit',pos:m.pos,name:m.name});try{worlds.flush(key)}catch(e){console.error('World save failed',e.message)}}return}if(m.type!=='position'||Date.now()-last<45)return;const {x,y,z,yaw}=m;if(![x,y,z,yaw].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e7))return;last=Date.now();const state={x,y,z,yaw,name:room.get(id).name};room.get(id).state=state;broadcast(room,{type:'position',id,...state},ws)});ws.on('close',()=>{clearTimeout(timeout);if(room){room.delete(id);broadcast(room,{type:'leave',id});if(!room.size){persist(room);rooms.delete(key)}}})});
 server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('UGN Craft listening'));
