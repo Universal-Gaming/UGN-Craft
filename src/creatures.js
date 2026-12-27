@@ -1,3 +1,4 @@
+import {contactShadows} from './contact-shadows.js';
 import {vaultFor} from './vaults.js';
 import {rig,animate} from './animation.js';
 import {occludes} from './encounters.js';
@@ -9,6 +10,7 @@ import {animalFood} from './breeding.js';
 import {insideArea} from './world-library.js';
 export function creatureController({profile,scene,world,blocks,camera,seed,preset,survival,network,inv,drops,damage,limit,freshTitle,onVictory}){
  const animal=animals(scene,world,blocks,camera,drops.spawn,profile.frontier),enemy=hostiles(scene);
+ const shadows=contactShadows(scene,world,blocks,camera);
  const key=profile.key('ugncraft-mobs-v1'),visuals=new Map();let state,day=null,frame=[],timer=0,saveTime=0;
  if(!profile.online&&!freshTitle)try{state=JSON.parse(localStorage.getItem(key)||'null')}catch{}
  function ground(x,z){
@@ -48,6 +50,7 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
    v.m=m;v.g.scale.setScalar(v.base*(m.baby?.5:1));animate(v,m,dt);
   }
   for(const [id,v] of visuals)if(!active.has(id)){v.dispose?.();scene.remove(v.g);visuals.delete(id)}
+  shadows(visuals,light);
  }
  function focus(ray,range){
   let target;
