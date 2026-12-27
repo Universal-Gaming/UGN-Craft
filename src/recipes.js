@@ -18,3 +18,6 @@ add('Shield',1,{'Oak Planks':6,'Iron Ingot':1});
 for(const wood of ['Oak','Birch','Spruce','Jungle','Acacia','Dark Oak','Mangrove','Cherry']){add(wood+' Door',3,{[wood+' Planks']:6});add(wood+' Trapdoor',2,{[wood+' Planks']:6});add(wood+' Fence Gate',1,{[wood+' Planks']:2,Stick:4});add('Red Bed',1,{[wood+' Planks']:3,'White Wool':3});}
 
 recipes.push(...frontierRecipes);
+
+import {workshop} from './workshop.js';
+workshop(add);

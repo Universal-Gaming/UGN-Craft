@@ -23,3 +23,15 @@ test('berries and beets grow and survive a save cycle',()=>{
  assert.deepEqual(farmState(farm.snapshot()).harvest('1,2,3',60000),{food,count:3});
  }
 });
+import {items} from '../src/items.js';
+import {recipes,smelting,craftRecipe} from '../src/recipes.js';
+test('every recipe has registered inputs and output, consumes exactly its ingredients and rejects missing stock',()=>{
+ const names=new Set([...blocks,...items].map(b=>b.name));
+ for(const r of [...recipes,...smelting]){
+  for(const name of [r.output,...Object.keys(r.ingredients)])assert.ok(names.has(name),name);
+  const stock=new Map(Object.entries(r.ingredients));
+  assert.equal(craftRecipe(r,new Map()),false);
+  assert.ok(craftRecipe(r,stock));assert.equal(stock.get(r.output),r.count);
+  for(const n of Object.keys(r.ingredients))assert.equal(stock.get(n),0);
+ }
+});
