@@ -35,6 +35,7 @@ export function installPlan(key,stock,refresh){
  update();
  return {
   update,
+  get pinned(){return plan},
   crafted(r){if(r===plan)select(null)},
   tile(r,button){
    const wrap=document.createElement('div'),pin=document.createElement('button');

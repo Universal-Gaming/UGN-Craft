@@ -188,3 +188,5 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 #ugn-atlas [data-trail] button{flex:1 1 auto}
 
 #ugn-quiver{position:fixed;pointer-events:none;top:calc(50% - 48px);left:50%;transform:translateX(-50%);z-index:4;background:#14243ee6;border:1px solid #97cce1aa;border-radius:9px;color:#ffe2a3;font:600 12px system-ui;padding:5px 10px;white-space:nowrap}
+#ugn-inventory .ugn-back-plan{order:-2;grid-column:1/-1;min-height:42px;background:#443774;color:white}
+#ugn-inventory .ugn-plan-tile .ugn-part{font-size:12px;background:#144151;color:#a3feef;min-height:42px;overflow-wrap:anywhere}
