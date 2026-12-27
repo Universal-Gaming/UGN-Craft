@@ -252,3 +252,10 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
  #hud.compact #ugn-plan:not([hidden])~#ugn-route{display:none}
 }
 #ugn-target[data-focus=protected]{--species:#ffcd80}
+#ugn-build-guide,#ugn-trials{margin:8px 0;padding:0 10px;border:1px solid #485987;border-radius:10px;background:#121b35}
+#ugn-build-guide summary,#ugn-trials summary{padding:12px 2px;color:#96f7ec;font-weight:700;cursor:pointer}
+#ugn-build-guide button{width:100%;margin-bottom:6px;text-align:left;font-size:12px}
+#ugn-build-guide strong,#ugn-trials strong{font-size:14px;color:#a7fff4}
+#ugn-build-guide small{display:block;color:#ffdf95;margin-bottom:8px}
+#ugn-build-step{color:#8ef4ed;font-size:12px}
+#hud.compact:has(#ugn-build-step:not([hidden])) :is(#vault-hud:has(progress[hidden]),#ugn-journey-hud,#ugn-border-status),#hud:has(#vault-hud progress:not([hidden])) #ugn-build-step{display:none}
