@@ -16,3 +16,14 @@ test('only uninterrupted full-health starts qualify for personal bests',()=>{
  restored.update(2,p,[m]);assert.equal(restored.finish(v.boss).record,false);
  assert.deepEqual(restored.snapshot(),{[v.boss]:1320});
 });
+
+import {medals,targets} from '../src/guardian-trials.js';
+import {collection,equipped} from '../src/trail-colors.js';
+test('Pulsar requires three qualifying solo times and stays out of other presets',()=>{
+ const times=Object.fromEntries(vaults.map((v,i)=>[v.boss,targets[i]]));
+ const colors=()=>collection({trials:medals(trials(times))},true);
+ assert.equal(equipped(colors(),'pulsar').id,'pulsar');
+ times[v.boss]++;
+ assert.equal(equipped(colors(),'pulsar').id,'nova');
+ for(const list of [collection({},true),collection({trials:3},false)])assert.ok(!list.some(c=>c.id==='pulsar'));
+});
