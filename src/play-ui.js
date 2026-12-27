@@ -1,3 +1,4 @@
+import {meals} from './trail-meals.js';
 import {mountLook} from './look-menu.js';
 import {installCompact} from './compact.js';
 import {describeCreature} from './creature-focus.js';
@@ -12,6 +13,14 @@ export function installPause({keys,online,flush,isBusy,journey,skillMenu}) {
   skillMenu?.mount(dialog);const sessionInfo=installCompact(dialog);
   const settings=dialog.querySelector('[data-settings]');
   mountLook(settings);
+  if(journey){
+   const guide=document.createElement('details');
+   guide.innerHTML='<summary>Trail meals</summary><p>Craft three of the same regional plant into a meal. Eat when hungry for two minutes of benefit. Another trail meal replaces it. Respawning clears it.</p>';
+   for(const [name,food] of Object.entries(meals)){
+    const row=document.createElement('p');row.textContent=name+' · '+food.benefit;guide.append(row);
+   }
+   dialog.querySelector('[data-journey]').before(guide);
+  }
   for(const id of ['ugn-mode-toggle','ugn-sound-toggle','ugn-graphics-toggle']){
     const control=document.getElementById(id);if(control)settings.append(control);
   }
