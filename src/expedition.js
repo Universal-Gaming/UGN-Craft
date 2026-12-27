@@ -8,7 +8,13 @@ export const goals=[
   {id:'light',title:'Craft 4 torches',target:4,hint:'Mine coal and craft torches from coal and sticks.',event:'craft',matches:n=>n==='Torch'},
   {id:'shelter',title:'Place 12 building blocks',target:12,hint:'Build a shelter using your collected blocks.',event:'place',matches:n=>Boolean(n)}
 ];
-export function createExpedition(saved={}){
+export const frontierGoals=[
+ {id:'stellar',title:'Find 2 lumicrystal shards',target:2,hint:'Explore underground with a stone or stronger pickaxe.',event:'collect',matches:n=>n==='Lumicrystal Shard'},
+ {id:'stariron',title:'Mine a star-iron fragment',target:1,hint:'Search below the surface for pale violet ore veins.',event:'collect',matches:n=>n==='Star-Iron Fragment'},
+ {id:'beacon',title:'Craft a Stellar Lantern',target:1,hint:'Combine the shards, star-iron and glass at your crafting station.',event:'craft',matches:n=>n==='Stellar Lantern'},
+ {id:'outpost',title:'Light your outpost',target:1,hint:'Place your original UGN crystal lantern.',event:'place',matches:n=>n==='Stellar Lantern'}
+];
+export function createExpedition(saved={},goalsForWorld=goals){const goals=goalsForWorld;
   const counts=Object.fromEntries(goals.map(g=>[g.id,Math.max(0,Math.min(g.target,Number.isSafeInteger(saved?.[g.id])?saved[g.id]:0))]));
   return {
     record(event,name,count=1){if(typeof name!=='string'||!Number.isSafeInteger(count)||count<1)return false;let changed=false;for(const g of goals){if(g.event===event&&g.matches(name)&&counts[g.id]<g.target){counts[g.id]=Math.min(g.target,counts[g.id]+count);changed=true;}}return changed;},
@@ -20,7 +26,7 @@ export function createExpedition(saved={}){
 }
 export function installExpedition(profile,stock){
   const key=profile.key('ugncraft-expedition-v1');let saved={};try{const raw=localStorage.getItem(key);if(raw)saved=JSON.parse(raw)||{};else{for(const [name,n] of stock){if(!Number.isSafeInteger(n)||n<1)continue;for(const g of goals)if(g.event!=='place'&&g.matches(name))saved[g.id]=Math.min(g.target,(saved[g.id]||0)+n);}}}catch{}
-  const expedition=createExpedition(saved);
+  const expedition=createExpedition(saved,profile.frontier?[...goals,...frontierGoals]:goals);
   const card=document.createElement('div');card.id='ugn-journey-hud';
   document.querySelector('#hud').append(card);
   const heading=document.createElement('strong'),label=document.createElement('span'),bar=document.createElement('progress');card.append(heading,label,bar);
@@ -29,7 +35,7 @@ export function installExpedition(profile,stock){
   function render(){
     const next=expedition.next;
     heading.textContent=next?'First Expedition':'Expedition complete';
-    label.textContent=next?next.title+' · '+expedition.snapshot()[next.id]+'/'+next.target:'All six starting objectives completed.';
+    label.textContent=next?next.title+' · '+expedition.snapshot()[next.id]+'/'+next.target:'All expedition objectives completed.';
     bar.hidden=!next;if(next){bar.max=next.target;bar.value=expedition.snapshot()[next.id];}
     if(journal){journal.replaceChildren();for(const g of expedition.entries){
       const row=document.createElement('div'),title=document.createElement('span'),amount=document.createElement('strong');row.className='ugn-goal-row';row.dataset.done=String(g.done);title.textContent=g.title;title.title=g.hint;amount.textContent=g.done?'Complete':g.count+'/'+g.target;row.append(title,amount);journal.append(row);
