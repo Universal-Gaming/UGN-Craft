@@ -242,3 +242,12 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
 .ugn-meters span.critical{color:#ffd7cb;background-color:#70253c;outline:1px solid #ff958c}
 .ugn-level{font-weight:500;color:#d2daf3;margin-top:3px;font-size:11px}
 .ugn-effects{color:#96f7ec;font-size:11px}
+
+/* One navigational priority at a time in the compact overlay. */
+#hud.compact:has(#ugn-route:not([hidden])) :is(#vault-hud:has(progress[hidden]),#ugn-journey-hud,#ugn-border-status){display:none}
+#hud.compact:has(#vault-hud progress:not([hidden])) :is(#ugn-route,#ugn-journey-hud,#ugn-border-status,#ugn-network-status.online){display:none}
+@media(max-height:480px) and (orientation:landscape){
+ #hud.compact :is(.ugn-level,#ugn-border-status,#ugn-network-status.online,#vault-hud:has(progress[hidden]) span){display:none}
+ #hud.compact #ugn-route{margin:1px 0;font-size:11px}
+ #hud.compact #ugn-plan:not([hidden])~#ugn-route{display:none}
+}
