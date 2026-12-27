@@ -149,3 +149,7 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 .ugn-session button{display:block;margin-top:6px}
 .ugn-session button[hidden]{display:none}
 #hud.compact #ugn-network-status.online{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:10px;color:#8beddc}
+#ugn-inventory .ugn-plan-tile .ugn-bulk{min-height:36px;background:#17645f;color:#cefff4;font-weight:700}
+#ugn-station button{padding:9px 12px;border:1px solid #6f7fa3;border-radius:8px;background:#263755;color:#e8f6ff;margin:3px;min-height:38px}
+#ugn-station .ugn-amount button[aria-pressed=true]{background:#8ce0d3;color:#10233c}
+#ugn-station .ugn-amount{position:sticky;top:0;background:#25283d}
