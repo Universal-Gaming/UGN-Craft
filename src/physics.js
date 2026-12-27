@@ -1,4 +1,5 @@
-import {supported,safeAxis} from './footing.js';
+import {look} from './look.js';
+import {supported,safeAxis,canVaultStep} from './footing.js';
 export function playerPhysics(world,camera,keys,inv,blocks=[]){
 const survival=new URLSearchParams(location.search).get('mode')==='survival';let flying=!survival,vy=0,grounded=false;
 const solid=(x,y,z)=>{const id=world.get([x,y,z].join(','));return id!==undefined&&id!==8&&!blocks[id]?.fluid&&!['button','plate'].includes(blocks[id]?.shape)&&!['Ladder','Scaffolding'].includes(blocks[id]?.name)&&!blocks[id]?.open&&blocks[id]?.shape!=='plant';};
@@ -10,12 +11,17 @@ function axis(name,delta){const n=Math.max(1,Math.ceil(Math.abs(delta)/.08));for
 return {reset(){vy=0;grounded=false},step(dt,dx,dz){if(inv.opened||dt<=0)return;if(flying){camera.position.x+=dx;camera.position.z+=dz;if(keys.has('Space'))camera.position.y+=dt*6;if(keys.has('ControlLeft'))camera.position.y-=dt*6;return;}const climb=[-.3,-1.3].some(offset=>['Ladder','Scaffolding'].includes(blocks[world.get([Math.round(camera.position.x),Math.round(camera.position.y+offset),Math.round(camera.position.z)].join(','))]?.name));
 if(climb){axis('x',dx);axis('z',dz);vy=keys.has('Space')?4:keys.has('ControlLeft')?-4:-.6;axis('y',vy*dt);grounded=false;return;}
 const wet=survival&&['Water','Flowing Water'].includes(blocks[world.get([Math.round(camera.position.x),Math.round(camera.position.y-1),Math.round(camera.position.z)].join(','))]?.name);if(wet){axis('x',dx*.55);axis('z',dz*.55);vy=keys.has('Space')?3:keys.has('ControlLeft')?-3:-.8;axis('y',vy*dt);grounded=false;return;}
+let hop=false;
 const careful=keys.has('ControlLeft')&&grounded&&!keys.has('Space')&&supported(camera.position,solid);
 if(careful){
  axis('x',safeAxis(camera.position,'x',dx*.34,solid));
  axis('z',safeAxis(camera.position,'z',dz*.34,solid));
 }else{
- axis('x',dx);axis('z',dz);
+ const blockedX=!axis('x',dx),blockedZ=!axis('z',dz);
+ if(look.autoJump&&grounded&&!keys.has('Space')&&!keys.has('ControlLeft')&&(blockedX||blockedZ)){
+  hop=canVaultStep(camera.position,dx,dz,solid,overlaps,
+   (x,y,z)=>/Lava$|^(Cactus|Magma|Fire)$/.test(blocks[world.get([x,y,z].join(','))]?.name));
+ }
 }
-if(grounded&&keys.has('Space')){vy=7;grounded=false;}vy=Math.max(-22,vy-20*dt);const falling=vy<0;if(!axis('y',vy*dt)){const impact=falling?Math.max(0,Math.floor((vy*vy)/40-3)):0;grounded=falling;vy=0;if(impact)return impact;}else grounded=false;if(camera.position.y< -25){if(survival)return 20;camera.position.set(0,17,10);vy=0;}},canPlace(x,y,z){const p=camera.position;return flying||!(Math.abs(p.x-x)<.8&&Math.abs(p.z-z)<.8&&y+.5>p.y-1.62&&y-.5<p.y+.18);}};
+if(grounded&&(hop||keys.has('Space'))){vy=7;grounded=false;}vy=Math.max(-22,vy-20*dt);const falling=vy<0;if(!axis('y',vy*dt)){const impact=falling?Math.max(0,Math.floor((vy*vy)/40-3)):0;grounded=falling;vy=0;if(impact)return impact;}else grounded=false;if(camera.position.y< -25){if(survival)return 20;camera.position.set(0,17,10);vy=0;}},canPlace(x,y,z){const p=camera.position;return flying||!(Math.abs(p.x-x)<.8&&Math.abs(p.z-z)<.8&&y+.5>p.y-1.62&&y-.5<p.y+.18);}};
 }

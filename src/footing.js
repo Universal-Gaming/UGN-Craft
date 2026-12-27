@@ -18,3 +18,18 @@ export function safeAxis(p,axis,delta,solid){
  }
  return safe;
 }
+
+// Probe only after actual horizontal contact. The normal jump impulse
+// determines the entire arc, including collision and landing.
+export function canVaultStep(p,dx,dz,solid,overlaps,hazard){
+ const length=Math.hypot(dx,dz);
+ if(!length||!supported(p,solid)||overlaps({...p,y:p.y+1.25}))return false;
+ const x=p.x+.65*dx/length,z=p.z+.65*dz/length;
+ const y=Math.round(p.y-1.62+.5);
+ if(!solid(Math.round(x),y,Math.round(z)))return false;
+ if(overlaps({x,z,y:p.y+1})||overlaps({x,z,y:p.y+1.25}))return false;
+ for(const a of [-.29,.29])for(const b of [-.29,.29]){
+  for(let h=y;h<=y+2;h++)if(hazard(Math.round(x+a),h,Math.round(z+b)))return false;
+ }
+ return true;
+}
