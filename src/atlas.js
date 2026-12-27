@@ -1,10 +1,11 @@
+import {starfallMenu} from './starfall-menu.js';
 import {returnTrail,directions} from './return-trail.js';
 import {survey} from './landmarks.js';
 import {discoveries} from './discoveries.js';
 import {chart,cartographer,tile,point} from './cartography.js';
 import {drawAtlas} from './atlas-view.js';
 import {vaults} from './vaults.js';
-export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatures,isBusy,onDiscovery}){
+export function installAtlas({profile,guide,stock,seed,world,blocks,camera,limit,keys,creatures,isBusy,onDiscovery}){
  const key=profile.key('ugncraft-atlas-v1');
  let raw;try{raw=JSON.parse(localStorage.getItem(key))}catch{}
  const trail=returnTrail(raw?.trail);
@@ -44,7 +45,9 @@ export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatu
   if(erase.textContent!=='Confirm clear'){erase.textContent='Confirm clear';return}
   trail.clear();save();render();
  };
+ const studies=profile.wild&&guide?starfallMenu({profile,stock,seed,limit,position:p,visited:journal.found,seen:guide.seen,track}):null;
  function render(){
+  studies?.render();
   trailPanel();
   find('[data-regions]').textContent=[...journal.found].join('  ·  ')||'Explore to reveal regions.';
   const landmarks=[{name:'Spawn',x:0,z:10},...(death?[death]:[]),...(profile.vault?vaults:[]),...sites.nearby(p)];
@@ -116,7 +119,8 @@ export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatu
  setInterval(()=>{if(dirty)save()},5000);
  let clock=0;
  return {
-  stats(){return {regions:journal.found.size,sites:sites.count}},
+  studies,
+  stats(){return {studies:studies?.total()||0,regions:journal.found.size,sites:sites.count}},
   stopReturn(){map.track(null);save()},
   death(restored){if(trail.path.length)trail.pause();if(!restored||!death)death={name:'Last fall',y:Math.round(p.y),x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save();return death},
   update(dt){
