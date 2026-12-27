@@ -1,3 +1,4 @@
+import {copyWorld} from './world-copy.js';
 import {roomName} from './session.js';
 import {worldSeed,newWorldId,readWorldLibrary,writeWorld} from './world-library.js';
 
@@ -47,11 +48,26 @@ export function installWorldMenu(seed,flush,profile){
     dialog.querySelector('[data-return]').onclick=()=>dialog.close();
     dialog.querySelector('[data-random]').onclick=()=>{fields.seed.value=String(Math.floor(Math.random()*2147483647));};
     const list=dialog.querySelector('[data-library]');
-    for(const w of readWorldLibrary(storage)){
+    const result=document.createElement('p');result.setAttribute('role','status');list.after(result);
+    function addWorld(w,first=false){
+      const row=document.createElement('div');row.className='ugn-world-actions';
+      const copy=document.createElement('button');copy.textContent='Copy';
+      copy.type='button';copy.setAttribute('aria-label','Copy last save of '+w.name);
+      copy.onclick=()=>{
+       copy.disabled=true;
+       const clone=copyWorld(storage,w.id);
+       if(!clone){result.textContent='Copy failed. Check device storage and try again.';copy.disabled=false;return}
+       addWorld(clone,true);list.scrollTop=0;
+       result.textContent='Copied the last local save to '+clone.name+'. Both worlds stay on this device.';
+       list.firstElementChild.querySelector('button').focus({preventScroll:true});
+       copy.disabled=false;
+      };
       const card=document.createElement('button'),name=document.createElement('strong'),meta=document.createElement('small');
       card.type='button';card.className='ugn-world-card';name.textContent=w.name;meta.textContent=(w.mode==='survival'?'Survival':'Creative')+' · '+(w.preset==='vaults'?'Vaultlands':w.preset==='wilds'?'Starfall Wilds':w.preset==='living'?'Living Frontier':w.preset==='frontier'?'Aurora Frontier':'Classic')+' · Seed '+w.seed+' · '+(w.size==='infinite'?'Endless':w.size+' × '+w.size);
-      card.append(name,meta);card.onclick=()=>{writeWorld(storage,{...w,lastPlayed:Date.now()});launch({seed:w.seed,mode:w.mode,worldId:w.id,worldSize:w.size,preset:w.preset});};list.append(card);
+      card.append(name,meta);card.onclick=()=>{writeWorld(storage,{...w,lastPlayed:Date.now()});launch({seed:w.seed,mode:w.mode,worldId:w.id,worldSize:w.size,preset:w.preset});};row.append(card,copy);
+      if(first)list.prepend(row);else list.append(row);
     }
+    for(const w of readWorldLibrary(storage))addWorld(w);
     if(!list.children.length){const p=document.createElement('p');p.textContent='Create a named world to keep its own saves, inventory and expedition progress.';list.append(p);}
     for(const n of recent){const card=document.createElement('button');card.type='button';card.className='ugn-world-card';card.textContent='Legacy seed '+n;card.onclick=()=>launch({seed:n,mode:fields.mode.value});dialog.querySelector('[data-recent]').append(card);}
     form.onsubmit=e=>{
