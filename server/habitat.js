@@ -26,7 +26,10 @@ export function habitat(dir,key,seed,edits,wild=false,vault=false){
   return null;
  }
  const sim=population({ground,solid,seed,state,wild,vault,frontier:wild});
- return {sim,seed,get day(){return day},tick(players,hurt){
+ return {sim,seed,read(x,y,z){
+  const pos=[x,y,z].join(',');
+  return edits.has(pos)?edits.get(pos):blocks[at(x,z).get(pos)]?.name;
+ },get day(){return day},tick(players,hurt){
   day=(day+.1/480)%1;sim.step(.1,players,Math.min(1,Math.max(0,(Math.sin(day*Math.PI*2)+.15)*2)),hurt);
  },save(){writeFileSync(file+'.tmp',JSON.stringify({seed,day,...sim.snapshot()}));renameSync(file+'.tmp',file)}};
 }
