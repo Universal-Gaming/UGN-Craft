@@ -1,3 +1,4 @@
+import {forge} from './vaults.js';
 import {wildRecipes} from './wilds.js';
 import {frontierRecipes} from './frontier.js';
 export const recipes=[];
@@ -47,3 +48,4 @@ add('Switch',1,{Stick:1,Cobble:1});
 add('Signal Lamp',1,{Glass:2,Torch:1,'Copper Ingot':1});
 
 recipes.push(...wildRecipes);
+recipes.push(forge);

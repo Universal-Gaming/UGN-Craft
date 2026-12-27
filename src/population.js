@@ -1,3 +1,5 @@
+import {vaults,vaultFor} from './vaults.js';
+import {guardianStep} from './guardian.js';
 import {wilds,wildRegion} from './wilds.js';
 import {climateMap} from './climate.js';
 import {advance,pursue,visible} from './encounters.js';
@@ -6,17 +8,19 @@ import {animalFood} from './breeding.js';
 import {frontierRegion} from './frontier.js';
 import {habitats} from './living.js';
 const passive=['Cow','Pig','Chicken','Sheep'];
-const loot={...Object.fromEntries(wilds.map(w=>[w.animal,[w.drop]])),Cow:['Raw Beef','Leather'],Pig:['Raw Pork'],Chicken:['Raw Chicken','Feather'],Sheep:['Raw Mutton','White Wool'],Glintback:['Glint Scale'],Bristlewing:['Bristle Plume'],Sentinel:['Rotten Flesh'],Skitter:['String'],Strider:['Bone']};
+const loot={...Object.fromEntries(vaults.map(v=>[v.boss,[v.loot]])),...Object.fromEntries(wilds.map(w=>[w.animal,[w.drop]])),Cow:['Raw Beef','Leather'],Pig:['Raw Pork'],Chicken:['Raw Chicken','Feather'],Sheep:['Raw Mutton','White Wool'],Glintback:['Glint Scale'],Bristlewing:['Bristle Plume'],Sentinel:['Rotten Flesh'],Skitter:['String'],Strider:['Bone']};
 export const hostileNames=['Sentinel','Skitter','Strider'];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export function population({state,ground,solid=()=>false,seed,frontier=false,living=false,wild=false,random=Math.random}){
+export function population({state,ground,solid=()=>false,seed,frontier=false,living=false,wild=false,vault=false,random=Math.random}){
+ const clears=new Set(vaults.filter(v=>state?.clears?.includes(v.boss)).map(v=>v.boss));
+ const rest={...state?.rest};
  const sample=climateMap(seed??42);
  const native={taiga:'Sheep',desert:'Chicken',jungle:'Pig',savanna:'Cow','dark forest':'Pig','cherry grove':'Chicken',forest:'Sheep',plains:'Cow'};
  const mobs=(state?.mobs||[]).filter(m=>Object.hasOwn(loot,m.kind)&&[m.x,m.y,m.z,m.id,m.hp,m.yaw].every(Number.isFinite)&&m.hp>0).slice(0,48);
  let serial=Math.max(0,state?.serial||0,...mobs.map(m=>m.id)),clock=0,cycle=0;
  function spawn(kind,x,z,baby=false){
-  const y=ground(x,z);if(y==null||mobs.length>=48||!Object.hasOwn(loot,kind))return;
-  const m={id:++serial,kind,x,y,z,yaw:random()*6.28,hp:({Chicken:4,Sentinel:12,Strider:16})[kind]||10,baby:baby?120:0,love:0,cool:0,harvest:0,turn:0,flee:0};
+  const y=ground(x,z);if(y==null||mobs.length>=(vault&&!vaultFor({kind})?45:48)||!Object.hasOwn(loot,kind))return;
+  const m={id:++serial,kind,x,y,z,yaw:random()*6.28,hp:vaultFor({kind})?.hp||({Chicken:4,Sentinel:12,Strider:16})[kind]||10,baby:baby?120:0,love:0,cool:0,harvest:0,turn:0,flee:0};
   mobs.push(m);return m;
  }
  function act(player,{id,action,tool}){
@@ -24,13 +28,19 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
   if(!m||!player||Math.hypot(m.x-player.x,m.z-player.z,m.y+1-player.y)>(['Bow','Crossbow'].includes(tool)?9:6))return;
   if(!visible(m,player,solid))return;
   if(action==='hit'){
+   const boss=vaultFor(m);
+   if(boss&&(!player.survival||Math.max(Math.abs(player.x-boss.x),Math.abs(player.z-boss.z))>=7))return;
    if(m.stun>0)return;
-   m.stun=.28;m.wind=0;m.graze=0;
-   const damage={Bow:7,Crossbow:11,Trident:7,'Wooden Sword':4,'Stone Sword':5,'Iron Sword':6,'Golden Sword':4,'Diamond Sword':7,'Netherite Sword':8};
+   m.stun=boss?.12:.28;if(!boss)m.wind=0;m.graze=0;
+   const damage={'Eclipse Saber':11,Bow:7,Crossbow:11,Trident:7,'Wooden Sword':4,'Stone Sword':5,'Iron Sword':6,'Golden Sword':4,'Diamond Sword':7,'Netherite Sword':8};
    m.hp-=Object.hasOwn(damage,tool)?damage[tool]:2;
-   m.flee=m.turn=3;m.yaw=Math.atan2(m.x-player.x,m.z-player.z);
+   if(!boss){m.flee=m.turn=3;m.yaw=Math.atan2(m.x-player.x,m.z-player.z);}
    if(m.hp>0)return {items:[]};
    mobs.splice(mobs.indexOf(m),1);
+   if(boss){
+    clears.add(m.kind);rest[m.kind]=180;
+    return {boss:m.kind,items:[boss.loot,boss.gift,boss.gift],xp:boss.xp};
+   }
    return {items:frontier&&m.kind==='Sentinel'?['Rift Husk']:loot[m.kind],at:[m.x,m.y,m.z]};
   }
   if(action!=='use'||m.baby)return;
@@ -40,6 +50,11 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
  }
  function step(dt,players,light,hurt){
   if(!players.length)return;
+  if(vault)for(const [i,v] of vaults.entries()){
+   rest[v.boss]=Math.max(0,(rest[v.boss]||0)-dt);
+   if(i&&!clears.has(vaults[i-1].boss)||rest[v.boss]>0||mobs.some(m=>m.kind===v.boss))continue;
+   if(players.some(p=>p.survival&&Math.max(Math.abs(p.x-v.x),Math.abs(p.z-v.z))<7))spawn(v.boss,v.x,v.z);
+  }
   clock+=dt;
   if(clock>=1){
    clock=0;const p=players[cycle++%players.length],a=random()*6.28,r=7+random()*13,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;
@@ -50,6 +65,10 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
   }
   for(let i=mobs.length-1;i>=0;i--){
    const m=mobs[i],enemy=hostileNames.indexOf(m.kind);
+   if(vaultFor(m)){
+    for(const k of ['cool','stun','strike'])m[k]=Math.max(0,(m[k]||0)-dt);
+    guardianStep(m,players,dt,hurt,solid,ground);continue;
+   }
    if(enemy>=0&&light>.75){mobs.splice(i,1);continue}
    let p=null,d=48;
    for(const v of players){const dist=distance(m,v);if(dist<d&&(enemy<0||v.survival)){p=v;d=dist}}
@@ -78,5 +97,5 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
    advance(m,speed*dt,ground);
   }
  }
- return {spawn,act,step,mobs,snapshot:()=>({serial,mobs})};
+ return {spawn,act,step,mobs,clears,rest,snapshot:()=>({serial,mobs,clears:[...clears],rest})};
 }

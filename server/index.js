@@ -1,3 +1,4 @@
+import {vaults} from '../src/vaults.js';
 import {habitat} from './habitat.js';
 import {discordAuth} from './discord-auth.js';
 import {worldState} from './world-state.js';
@@ -21,7 +22,7 @@ setInterval(()=>{
   const players=[...room.values()].filter(p=>p.modern&&p.state).map(p=>({...p.state,ws:p.ws,survival:p.survival}));
   if(!players.length)continue;
   sim.tick(players,(p,amount)=>send(p.ws,{type:'hurt',amount}));
-  if(ticks%2===0){const msg={type:'population',day:sim.day,mobs:sim.sim.mobs};for(const p of players)send(p.ws,msg);}
+  if(ticks%2===0){const msg={type:'population',day:sim.day,clears:[...sim.sim.clears],rest:sim.sim.rest,mobs:sim.sim.mobs};for(const p of players)send(p.ws,msg);}
   if(ticks%50===0)persist(room);
  }
 },100).unref();
@@ -40,8 +41,14 @@ if(m.type==='interact'){
  const player=room.get(id);
  if(!player?.modern||!player.state||Date.now()-lastAction<(m.action==="hit"?280:120)||!(m.tool===null||typeof m.tool==='string'&&m.tool.length<=64))return;
  lastAction=Date.now();
- const result=room.simulation.sim.act(player.state,m);
- if(result){send(ws,{type:'reward',...result});persist(room)}return;
+ const result=room.simulation.sim.act({...player.state,survival:player.survival},m);
+ if(result){
+  persist(room);
+  if(result.boss){
+   const v=vaults.find(v=>v.boss===result.boss);
+   for(const peer of room.values())if(peer.survival&&peer.state&&Math.max(Math.abs(peer.state.x-v.x),Math.abs(peer.state.z-v.z))<=8&&Math.abs(peer.state.y-player.state.y)<6)send(peer.ws,{type:'reward',...result});
+  }else send(ws,{type:'reward',...result});
+ }return;
 }
 if(m.type==='chat'){if(typeof m.text!=='string'||Date.now()-lastChat<1000)return;const message=m.text.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,240);if(!message)return;lastChat=Date.now();broadcast(room,{type:'chat',name:room.get(id).name,text:message});return;}if(m.type==='edit'){if(Date.now()-lastEdit<80)return;lastEdit=Date.now();if(worlds.edit(key,m)){broadcast(room,{type:'edit',pos:m.pos,name:m.name});try{worlds.flush(key)}catch(e){console.error('World save failed',e.message)}}return}if(m.type!=='position'||Date.now()-last<45)return;const {x,y,z,yaw}=m;if(![x,y,z,yaw].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e7))return;last=Date.now();const state={x,y,z,yaw,name:room.get(id).name};room.get(id).state=state;broadcast(room,{type:'position',id,...state},ws)});ws.on('close',()=>{clearTimeout(timeout);if(room){room.delete(id);broadcast(room,{type:'leave',id});if(!room.size){persist(room);rooms.delete(key)}}})});
 server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('UGN Craft listening'));
