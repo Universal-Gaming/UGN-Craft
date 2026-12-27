@@ -8,7 +8,7 @@ import {guestName} from '../src/session.js';
 import {WebSocketServer,WebSocket} from 'ws';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:110,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
+const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:111,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
 const wss=new WebSocketServer({server,maxPayload:4096});const rooms=new Map();
 function send(ws,msg){if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify(msg))}
 function broadcast(room,msg,except){for(const p of room.values())if(p.ws!==except)send(p.ws,msg)}
@@ -26,11 +26,11 @@ setInterval(()=>{
  }
 },100).unref();
 for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{for(const room of rooms.values())persist(room);process.exit(0)});
-wss.on('connection',ws=>{if(wss.clients.size>maxClients){ws.close(1013);return}let room=null,key=null,id=randomUUID(),last=0,lastEdit=0,lastChat=0,lastAction=0;const timeout=setTimeout(()=>{if(!room)ws.close(1008)},10000);ws.on('error',()=>{});ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;if(!room){if(m.type!=='join'||typeof m.room!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(m.room))return;const wild=m.preset==='wilds';
+wss.on('connection',ws=>{if(wss.clients.size>maxClients){ws.close(1013);return}let room=null,key=null,id=randomUUID(),last=0,lastEdit=0,lastChat=0,lastAction=0;const timeout=setTimeout(()=>{if(!room)ws.close(1008)},10000);ws.on('error',()=>{});ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;if(!room){if(m.type!=='join'||typeof m.room!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(m.room))return;const vault=m.preset==='vaults',wild=vault||m.preset==='wilds';
 if(wild&&(!Number.isSafeInteger(m.seed)||m.protocol!==108)){ws.close(1008);return}
-key=wild?'wilds.'+m.seed+'.'+m.room:m.room;if(!rooms.has(key))rooms.set(key,new Map());room=rooms.get(key);if(room.size>=maxRoom){room=null;ws.close(1013);return}clearTimeout(timeout);const name=guestName(m.name);const modern=m.protocol===108;
+key=wild?(vault?'vaults.':'wilds.')+m.seed+'.'+m.room:m.room;if(!rooms.has(key))rooms.set(key,new Map());room=rooms.get(key);if(room.size>=maxRoom){room=null;ws.close(1013);return}clearTimeout(timeout);const name=guestName(m.name);const modern=m.protocol===108;
 if(modern&&!room.simulation){
- try{room.simulation=habitat(process.env.WORLD_DIR||'./worlds',key,Number.isSafeInteger(m.seed)?m.seed:42,worlds.get(key),wild)}
+ try{room.simulation=habitat(process.env.WORLD_DIR||'./worlds',key,Number.isSafeInteger(m.seed)?m.seed:42,worlds.get(key),wild,vault)}
  catch{ws.close(1011,'Population unavailable');return}
 }
 room.set(id,{ws,state:null,name,modern,survival:m.survival===true});send(ws,{type:'welcome',protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))});for(const [pos,name] of worlds.get(key))send(ws,{type:'edit',pos,name});return}if(m.type==='pulse'){
