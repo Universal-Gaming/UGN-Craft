@@ -22,3 +22,32 @@ for(const w of wilds){
   {output:cloth,count:4,ingredients:{[w.drop]:1,[w.plant]:1}},
   {output:w.meal,count:1,ingredients:{[w.plant]:3}});
 }
+
+export function scatterWilds(area,seed,cx,cz,blocks,ids){
+ for(let x=cx*16;x<cx*16+16;x++)for(let z=cz*16;z<cz*16+16;z++){
+  const w=wildRegion(seed,x,z),patch=hash(seed,Math.floor(x/4),Math.floor(z/4),808);
+  let surface=false;
+  for(let y=44;y>=-9;y--){
+   const key=[x,y,z].join(','),b=blocks[area.get(key)];
+   if(!b)continue;
+   if(b.name==='Stone'&&patch<.55){
+    const seam=hash(seed,x,z,103+y);
+    area.set(key,ids.get(seam<.064?w.ore:w.stone));
+   }
+   if(surface||b.shape==='plant')continue;
+   surface=true;
+   if(y<4||!['Grass','Sand','Snow','Podzol','Red Sand','Moss Block'].includes(b.name)||Math.hypot(x,z-10)<4)continue;
+   const k=[x,y+1,z].join(','),roll=hash(seed,x,z,733);
+   if(patch<.22)area.set(key,ids.get(w.stone));
+   if(area.has(k))continue;
+   if(roll<.14)area.set(k,ids.get(w.plant));
+   else if(roll>.982&&patch<.55){
+    const height=1+Math.floor(hash(seed,x,z,947)*3);
+    for(let i=1;i<=height;i++){
+     const pos=[x,y+i,z].join(',');if(area.has(pos))break;
+     area.set(pos,ids.get(i===height?w.ore:w.stone));
+    }
+   }
+  }
+ }
+}
