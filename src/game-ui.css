@@ -140,3 +140,11 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 #ugn-plan{font-size:11px;margin-top:5px}
 #ugn-plan strong{display:block;color:#82f4e0}
 #hud:has(#ugn-plan:not([hidden])) #ugn-journey-hud,#hud:has(#vault-hud progress:not([hidden])) #ugn-plan{display:none}
+#hud.compact>strong,#hud.compact #status,#hud.compact #ugn-save-status:not(.warning),#hud.compact #ugn-network-status.online{display:none!important}
+#hud.compact{padding:6px 10px!important;line-height:1.35;border-left:3px solid #7debdc!important}
+#hud.compact #vault-hud,#hud.compact #ugn-journey-hud{margin:0;padding:0;border:0}
+#hud.compact #ugn-vital-status{font-size:11px;margin-top:2px}
+#hud.compact #ugn-save-status.warning{color:#ffb19a}
+.ugn-session{white-space:pre-line;overflow-wrap:anywhere;color:#acd8ed;font-size:12px;margin-bottom:10px}
+.ugn-session button{display:block;margin-top:6px}
+.ugn-session button[hidden]{display:none}
