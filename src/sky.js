@@ -1,8 +1,54 @@
 import * as THREE from 'three';
+import {wrap,orbit} from './sky-motion.js';
+
 export function skyDetails(scene,camera){
-const clouds=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.82,depthWrite:false});const geo=new THREE.BoxGeometry(1,1,1);
-for(let i=0;i<18;i++){const x=Math.sin(i*73.1)*90,z=Math.cos(i*41.3)*90;for(let j=0;j<3;j++){const m=new THREE.Mesh(geo,mat);m.position.set(x+j*4,38+(i%3)*3,z+Math.sin(j)*3);m.scale.set(8+j*2,1.2,5+j);clouds.add(m);}}scene.add(clouds);
-const coords=[];for(let i=0;i<240;i++){const a=i*2.399963;const y=.1+(i+.5)/240*.9;const r=Math.sqrt(1-y*y);coords.push(Math.cos(a)*r*100,y*100,Math.sin(a)*r*100);}
-const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));const sm=new THREE.PointsMaterial({color:0xe5edff,size:.65,transparent:true,opacity:0,depthWrite:false,fog:false});const stars=new THREE.Points(g,sm);scene.add(stars);
-return {update(dt,daylight){clouds.position.x+=dt*.3;if(clouds.position.x>30)clouds.position.x=-30;mat.color.setRGB(.35+.65*daylight,.4+.6*daylight,.55+.45*daylight);stars.position.copy(camera.position);sm.opacity=Math.max(0,1-daylight*2);stars.visible=sm.opacity>.01;}};
+ const material=new THREE.MeshBasicMaterial({color:0xffffff});
+ const clouds=new THREE.InstancedMesh(new THREE.BoxGeometry(),material,54);
+ clouds.frustumCulled=false;
+ clouds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+ const matrix=new THREE.Matrix4();
+ scene.add(clouds);
+ const coords=[];
+ for(let i=0;i<240;i++){
+  const a=i*2.399963,y=.1+(i+.5)/240*.9,r=Math.sqrt(1-y*y);
+  coords.push(Math.cos(a)*r,y,Math.sin(a)*r);
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
+ const starMat=new THREE.PointsMaterial({color:0xe5edff,size:1.65,sizeAttenuation:false,transparent:true,depthWrite:false,fog:false});
+ const stars=new THREE.Points(geometry,starMat);scene.add(stars);
+ function disc(color,sides){
+  const m=new THREE.Mesh(new THREE.CircleGeometry(1,sides),new THREE.MeshBasicMaterial({color,fog:false,transparent:true,depthWrite:false}));
+  m.renderOrder=-3;scene.add(m);return m;
+ }
+ const sun=disc(0xffefb0,8),moon=disc(0xc8ceff,8);
+ const axis=new THREE.Vector3();
+ let drift=0;
+ return {update(dt,daylight,day){
+  const p=camera.position;
+  drift=(drift+dt*.32)%192;
+  let n=0;
+  for(let i=0;i<18;i++){
+   const x=wrap(Math.sin(i*73.1)*90+drift,p.x),z=wrap(Math.cos(i*41.3)*90,p.z);
+   if(Math.abs(x-p.x)>scene.fog.far+20||Math.abs(z-p.z)>scene.fog.far+12)continue;
+   for(let j=0;j<3;j++){
+    matrix.makeScale(8+j*2,1.2,5+j).setPosition(x+j*4,38+i%3*3,z+Math.sin(j)*3);
+    clouds.setMatrixAt(n++,matrix);
+   }
+  }
+  clouds.count=n;clouds.instanceMatrix.needsUpdate=true;
+  material.color.setRGB(.23+.77*daylight,.26+.74*daylight,.4+.6*daylight);
+  const radius=camera.far*.92;
+  stars.position.copy(p);stars.scale.setScalar(radius);
+  starMat.opacity=Math.max(0,1-daylight*2);stars.visible=starMat.opacity>.01;
+  axis.fromArray(orbit(day)).normalize();
+  for(const m of [sun,moon]){
+   const sign=m===sun?1:-1;
+   m.material.opacity=THREE.MathUtils.smoothstep(sign*axis.y,-.02,.12);
+   m.visible=m.material.opacity>0;
+   m.position.copy(p).addScaledVector(axis,sign*radius*.94);
+   m.scale.setScalar(radius*(sign===1?.063:.047));
+   m.lookAt(p);
+  }
+ }};
 }
