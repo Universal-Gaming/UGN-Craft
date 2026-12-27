@@ -31,7 +31,10 @@ if(modern&&!room.simulation){
  try{room.simulation=habitat(process.env.WORLD_DIR||'./worlds',key,Number.isSafeInteger(m.seed)?m.seed:42,worlds.get(key))}
  catch{ws.close(1011,'Population unavailable');return}
 }
-room.set(id,{ws,state:null,name,modern,survival:m.survival===true});send(ws,{type:'welcome',protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))});for(const [pos,name] of worlds.get(key))send(ws,{type:'edit',pos,name});return}if(m.type==='interact'){
+room.set(id,{ws,state:null,name,modern,survival:m.survival===true});send(ws,{type:'welcome',protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))});for(const [pos,name] of worlds.get(key))send(ws,{type:'edit',pos,name});return}if(m.type==='pulse'){
+ if(Date.now()-lastEdit>=80&&typeof m.pos==='string'&&m.pos.length<50&&/ Button$/.test(worlds.get(key).get(m.pos))){lastEdit=Date.now();broadcast(room,{type:'pulse',pos:m.pos},ws)}return;
+}
+if(m.type==='interact'){
  const player=room.get(id);
  if(!player?.modern||!player.state||Date.now()-lastAction<120||!(m.tool===null||typeof m.tool==='string'&&m.tool.length<=64))return;
  lastAction=Date.now();

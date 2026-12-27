@@ -1827,3 +1827,15 @@ for(const b of [...extraBlocks])if(['door','gate','trapdoor'].includes(b.shape))
 extraBlocks.push(...frontierBlocks);
 
 extraBlocks.push({name:'Birch Stripped Log',color:0xdcc99a},{name:'Spruce Stripped Log',color:0x886749});
+
+extraBlocks.push({name:'Switch',color:0xc3814c,shape:'button'},
+ {name:'Switch On',color:0x71f5dd,shape:'button',light:0x71f5dd,internal:true},
+ {name:'Signal Lamp',color:0x525377},{name:'Signal Lamp (Lit)',color:0xffda82,light:0xffda82,temporary:true},
+ {name:'Lava',color:0xff5423,light:0xff5423,fluid:true},
+ {name:'Flowing Water',color:0x428fcb,fluid:true,temporary:true},
+ {name:'Flowing Lava',color:0xff7025,fluid:true,light:0xff5423,temporary:true},
+ {name:'Cooled Basalt',color:0x403b58,temporary:true});
+for(const b of [...extraBlocks]){
+ if(b.open)b.temporary=true;
+ if(/ Button$| Pressure Plate$/.test(b.name))extraBlocks.push({...b,name:b.name+' (Active)',color:0x71f5dd,light:0x71f5dd,temporary:true});
+}

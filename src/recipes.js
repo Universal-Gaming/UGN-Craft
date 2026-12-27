@@ -42,3 +42,5 @@ for(const [output,ingredients,count=1] of [
  ['Torch',{Stick:2,'Blaze Rod':1},6],['Arrow',{Stick:2,Gunpowder:1,Flint:1},6],
  ['Furnace',{Cobble:6,'Flint and Steel':1}]
 ])add(output,count,ingredients);
+add('Switch',1,{Stick:1,Cobble:1});
+add('Signal Lamp',1,{Glass:2,Torch:1,'Copper Ingot':1});
