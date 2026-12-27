@@ -10,8 +10,10 @@ export function heldView(camera,materials,inv){
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(...size),new THREE.MeshBasicMaterial({color}));
   mesh.position.set(...position);group.add(mesh);return mesh;
  }
- part([.22,.22,.65],0xc79b78,[.14,-.13,.18]);
- const sleeve=part([.24,.24,.32],0x51408c,[.14,-.13,.39]);
+ part([.22,.22,.38],0xc79b78,[.14,-.13,.045]);
+ const sleeve=part([.24,.24,1],0x51408c,[0,0,0]);
+ layer.add(sleeve);
+ const wrist=new THREE.Vector3(),elbow=new THREE.Vector3();
  const cube=part([.32,.32,.32],0xffffff,[-.02,.03,-.18]);
  const gear=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true}));
  gear.position.set(-.025,.085,-.145);gear.rotation.set(.15,.5,.14);
@@ -50,6 +52,12 @@ export function heldView(camera,materials,inv){
   group.scale.set(side*scale,scale,scale);
   group.rotation.set(-.25-wave*.75,side*(-.4-wave*.22),side*(.15+wave*.25-guard*.28));
   group.position.set(side*(pose.x*(1-guard*.48)-wave*.09*pose.scale),pose.y+guard*.10+Math.sin(performance.now()*.012)*(moving?.018:.004)-wave*.06,-.85);
+  // Keep the elbow below the viewport, including full swing on narrow screens.
+  wrist.set(.14,-.13,.17).multiply(group.scale).applyQuaternion(group.quaternion).add(group.position);
+  elbow.set(side*.53*pose.scale,-.9,-.33);
+  sleeve.position.lerpVectors(wrist,elbow,.5);
+  sleeve.scale.set(scale,scale,wrist.distanceTo(elbow));
+  sleeve.lookAt(wrist);
   group.visible=!inv.opened;
  }
  function draw(renderer){
