@@ -2,8 +2,8 @@ import {vaults,vaultFor} from './vaults.js';
 export function bearing(camera,target){
  const dx=target.x-camera.position.x,dz=target.z-camera.position.z;
  const angle=Math.atan2(dx,-dz)+camera.rotation.y;
- const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(angle*4/Math.PI)+8)%8];
- return arrow+' '+Math.round(Math.hypot(dx,dz))+' m';
+ const arrow=['↑','↑→','→','↓→','↓','↓←','←','↑←'][(Math.round(angle*4/Math.PI)+8)%8];
+ const d=Math.round(Math.hypot(dx,dz));return d<2?'Here':arrow+' '+d+' m';
 }
 export function vaultHud(camera,creatures,survival){
  const card=document.createElement('div');card.id='vault-hud';
