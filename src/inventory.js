@@ -1,3 +1,5 @@
+import {condition,readWear,wearOnce,repairOne,repairPlan} from './toolcare.js';
+import {gearView} from './gear-view.js';
 import {sources} from './recipe-links.js';
 import {hotbarLayouts} from './hotbar-layouts.js';
 import {batches,craftBatch} from './batches.js';
@@ -5,7 +7,7 @@ import {installPlan} from './blueprint.js';
 import {wildBlocks,wildItems} from './wilds.js';
 import {displayName,nameMatches} from './content-names.js';
 import {frontierBlocks,frontierItems} from './frontier.js';
-import {armorSlot,armorProtection} from './armor.js';
+import {armorSlot,armorProtection,ownedArmor,changeArmor} from './armor.js';
 import {recipes,smelting} from './recipes.js';
 import {items,itemIcon} from './items.js';
 export function inventory(blocks,materials,keys,profile,onProgress=()=>{}){
@@ -29,15 +31,49 @@ const icon=id=>{const img=document.createElement('img');img.src=icons[id]??(icon
 const overlay=document.createElement('div');overlay.id='ugn-inventory';overlay.hidden=true;overlay.innerHTML='<section class="ugn-panel"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Creative Inventory · Block Catalog</strong><button id="ugn-close">Close ✕</button></div><p style="font-size:12px">Choose a hotbar slot, then select a block or item to equip it. Your hotbar is saved locally.</p><input id="ugn-search" placeholder="Search items or recipe ingredients" autocomplete="off"><div id="ugn-tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px"></div><div class="ugn-grid" id="ugn-grid"></div><div style="position:sticky;bottom:0;background:#25283d;padding:8px 0"><div id="ugn-slots" style="display:flex;gap:2px;flex-wrap:wrap"></div><p id="ugn-selected" style="font-size:12px"></p><button id="ugn-clear">Clear slot</button> <button id="ugn-swap-bar" type="button"></button></div></section>';document.body.append(overlay);
 const stock=new Map();const craftKey=survival?profile.key('ugncraft-survival-stock',params.get('seed')||'42'):profile.key('ugncraft-crafting-stock',params.get('seed'));try{for(const [name,n] of JSON.parse(localStorage.getItem(craftKey)||'[]'))if(Number.isSafeInteger(n)&&n>0)stock.set(name,n);}catch{}const planner=survival?installPlan(craftKey+':plan',stock,catalog):null;function saveStock(){planner?.update();try{localStorage.setItem(craftKey,JSON.stringify([...stock]));}catch{}}function collect(id,n=1){const name=typeof id==='string'?id:entries[id]?.name;if(!name||!Number.isSafeInteger(n)||n<=0)return false;const idFound=entries.findIndex(e=>e.name===name);if(idFound<0||!allowed(name))return false;stock.set(name,(stock.get(name)||0)+n);if(survival&&!slots.includes(idFound)){const free=slots.indexOf(null);if(free>=0)slots[free]=idFound;}saveStock();render();onProgress('collect',name,n);return true;}
 function consume(id){const name=entries[id]?.name,n=stock.get(name)||0;if(n<1)return false;if(n===1){stock.delete(name);if(survival)slots=slots.map(slot=>slot===id?null:slot);}else stock.set(name,n-1);saveStock();render();return true;}if(survival)overlay.querySelector('strong').textContent='Survival Inventory';
-const armorKey=craftKey+':armor';let equipped={};try{equipped=JSON.parse(localStorage.getItem(armorKey)||'{}')||{}}catch{}function equipArmor(){const id=slots[active],name=entries[id]?.name,slot=armorSlot(name);if(!survival||!slot||!(stock.get(name)>0))return false;if(equipped[slot]===name)delete equipped[slot];else equipped[slot]=name;try{localStorage.setItem(armorKey,JSON.stringify(equipped))}catch{}render();return true;}function protection(){return armorProtection(Object.fromEntries(Object.entries(equipped).filter(([slot,name])=>armorSlot(name)===slot&&stock.get(name)>0)));}const wear=new Map(),wearKey=craftKey+':wear';try{for(const [name,n] of JSON.parse(localStorage.getItem(wearKey)||'[]'))if(Number.isSafeInteger(n)&&n>=0)wear.set(name,n);}catch{}function maxWear(name){return ({Wooden:59,Stone:131,Iron:250,Golden:32,Diamond:1561,Netherite:2031})[name.split(' ')[0]]||0;}function damageTool(){if(!survival)return;const id=slots[active],item=entries[id];if(!item||!['Pickaxe','Axe','Shovel','Hoe','Sword'].includes(item.kind)||!(stock.get(item.name)>0))return;const max=maxWear(item.name);if(!max)return;const n=(wear.get(item.name)||0)+1;if(n>=max){wear.delete(item.name);consume(id);}else wear.set(item.name,n);try{localStorage.setItem(wearKey,JSON.stringify([...wear]));}catch{}render();}
+const armorKey=craftKey+':armor';let equipped={};
+try{equipped=JSON.parse(localStorage.getItem(armorKey)||'{}')||{}}catch{}
+function saveArmor(){try{localStorage.setItem(armorKey,JSON.stringify(equipped))}catch{}}
+function equip(slot,name){
+ if(!survival)return false;
+ const next=changeArmor(equipped,stock,slot,name,allowed);
+ if(!next)return false;
+ equipped=next;gearNotice=name?displayName(name)+' equipped':slot+' unequipped';saveArmor();render();if(opened&&category==='Gear')catalog();return true;
+}
+function equipArmor(){
+ const name=entries[slots[active]]?.name,slot=armorSlot(name);
+ if(!slot||!(stock.get(name)>0))return false;
+ return equip(slot,equipped[slot]===name?null:name);
+}
+function protection(){return armorProtection(ownedArmor(equipped,stock,allowed))}
+const wearKey=craftKey+':wear';let wear=readWear([]);
+try{wear=readWear(JSON.parse(localStorage.getItem(wearKey)||'[]'))}catch{}
+function saveWear(){try{localStorage.setItem(wearKey,JSON.stringify([...wear]))}catch{}}
+function damageTool(){
+ if(!survival)return null;
+ const id=slots[active],item=entries[id];
+ if(!item||!(stock.get(item.name)>0))return null;
+ const result=wearOnce(wear,item.name);
+ if(!result)return null;
+ if(result.broken)consume(id);
+ saveWear();render();
+ return {...result,name:displayName(item.name)};
+}
+let gearNotice='';
+function repairGear(name,material){
+ const plan=repairPlan(stock,wear,name,allowed);
+ if(!survival||!repairOne(stock,wear,name,material,allowed)){gearNotice='Repair unavailable · check materials';catalog();return}
+ gearNotice=displayName(name)+' repaired · restored '+plan.restore+' uses';
+ saveStock();saveWear();render();catalog();
+}
 const group=id=>{if(id>=blocks.length)return entries[id].category;const n=entries[id].name;if(blocks[id].shape==='plant')return 'Nature';if(/^UGN/.test(n))return 'UGN';if(/Ore$|^(Coal|Iron|Gold|Diamond|Emerald) Block$/.test(n))return 'Resources';if(/Concrete|Wool|Terracotta|Stained Glass/.test(n))return 'Colors';if(/Bookshelf|Crafting Table|Furnace|Chest/.test(n))return 'Utility';if([4,5].includes(id)||/Log|Leaves/.test(n))return 'Nature';if([0,1,3,8].includes(id)||/Sand$|Gravel|Clay|Snow|Ice/.test(n))return 'Terrain';return 'Building';};
-function slotButton(id,i){const b=document.createElement('button');b.className='ugn-slot'+(i===active?' active':'');b.title=id===null?'Empty':displayName(entries[id].name);b.setAttribute('aria-label','Slot '+(i+1)+': '+b.title);if(id!==null){b.append(icon(id));if(survival){const count=document.createElement('span');count.textContent=stock.get(entries[id].name)||0;count.className='ugn-quantity';if(count.textContent==='1')count.dataset.single='';count.style.cssText='position:absolute;left:2px;bottom:0;font-size:10px';b.append(count);const max=maxWear(entries[id].name);if(max&&entries[id].kind){const meter=document.createElement('span');meter.className='ugn-wear';meter.style.cssText='position:absolute;left:3px;bottom:11px;height:3px;background:#73df65;width:'+Math.max(0,80*(1-(wear.get(entries[id].name)||0)/max))+'%';b.append(meter);}}}const n=document.createElement('small');n.textContent=i+1;b.append(n);b.onclick=()=>{active=i;render()};return b;}
+function slotButton(id,i){const b=document.createElement('button');b.className='ugn-slot'+(i===active?' active':'');b.title=id===null?'Empty':displayName(entries[id].name);b.setAttribute('aria-label','Slot '+(i+1)+': '+b.title);if(id!==null){b.append(icon(id));if(survival){const count=document.createElement('span');count.textContent=stock.get(entries[id].name)||0;count.className='ugn-quantity';if(count.textContent==='1')count.dataset.single='';count.style.cssText='position:absolute;left:2px;bottom:0;font-size:10px';b.append(count);const c=condition(wear,entries[id].name);if(c){const meter=document.createElement('span');meter.className='ugn-wear';meter.dataset.condition=c.percent<=10?'critical':c.percent<=25?'low':'good';meter.style.width=Math.max(0,80*c.left/c.max)+'%';b.title+=' · '+c.percent+'% condition';b.append(meter);}}}const n=document.createElement('small');n.textContent=i+1;b.append(n);b.onclick=()=>{active=i;render()};return b;}
 const switcher=overlay.querySelector('#ugn-swap-bar');
 switcher.onclick=swapLayout;
 switcher.title='Switch hotbar layouts (G). Both use your inventory.';
 function render(){
  switcher.textContent='Switch to bar '+(layouts.current==='A'?'B':'A');
- if(survival)slots=slots.map(id=>id!==null&&(stock.get(entries[id]?.name)||0)<=0?null:id);saveBar();bar.replaceChildren(...slots.map(slotButton));const more=document.createElement('button');more.className='ugn-slot';more.textContent='…';more.title='Inventory · Bar '+layouts.current;more.setAttribute('aria-label','Open inventory');more.onclick=()=>toggle();bar.append(more);overlay.querySelector('#ugn-slots').replaceChildren(...slots.map(slotButton));overlay.querySelector('#ugn-selected').textContent='Bar '+layouts.current+' · Slot '+(active+1)+' · '+(slots[active]===null?'Empty':displayName(entries[slots[active]].name))+(survival?' · Armor '+Math.round(protection()*100)+'%':'');}
+ if(survival){slots=slots.map(id=>id!==null&&(stock.get(entries[id]?.name)||0)<=0?null:id);const valid=ownedArmor(equipped,stock,allowed);if(JSON.stringify(valid)!==JSON.stringify(equipped)){equipped=valid;saveArmor()}}saveBar();bar.replaceChildren(...slots.map(slotButton));const more=document.createElement('button');more.className='ugn-slot';more.textContent='…';more.title='Inventory · Bar '+layouts.current;more.setAttribute('aria-label','Open inventory');more.onclick=()=>toggle();bar.append(more);overlay.querySelector('#ugn-slots').replaceChildren(...slots.map(slotButton));overlay.querySelector('#ugn-selected').textContent='Bar '+layouts.current+' · Slot '+(active+1)+' · '+(slots[active]===null?'Empty':displayName(entries[slots[active]].name))+(survival?' · Armor '+Math.round(protection()*100)+'%':'');}
 let part=null;
 function showParts(next){
  const plan=planner?.pinned;
@@ -50,6 +86,12 @@ function showParts(next){
 }
 function catalog(){
  if(!planner?.pinned)part=null;
+ const gearGrid=overlay.querySelector('#ugn-grid');
+ if(category==='Gear'&&survival){
+  gearView(gearGrid,{entries,stock,wear,equipment:ownedArmor(equipped,stock,allowed),allowed,icon,query:overlay.querySelector('input').value,select:id=>{slots[active]=id;gearNotice=displayName(entries[id].name)+' selected in slot '+(active+1);render();catalog()},equip,repair:repairGear,notice:gearNotice});
+  return;
+ }
+ delete gearGrid.dataset.gear;
  if(category==='Crafting'||category==='Smelting'){const grid=overlay.querySelector('#ugn-grid');grid.dataset.recipes='1';grid.replaceChildren();
  if(part){
   const back=document.createElement('button');
@@ -81,7 +123,7 @@ if(planner&&!b.disabled){
  }
 }
 grid.append(tile);}return;}const q=overlay.querySelector('input').value.toLowerCase();const grid=overlay.querySelector('#ugn-grid');delete grid.dataset.recipes;grid.replaceChildren();entries.forEach((b,id)=>{if(b.temporary||b.internal||!allowed(b.name))return;if((survival||category==='Collected')&&!(stock.get(b.name)>0))return;if((category!=='All'&&category!=='Collected'&&group(id)!==category)||!nameMatches(b.name,q))return;const el=document.createElement('button');el.className='ugn-item';el.append(icon(id),document.createTextNode(displayName(b.name)+' ×'+(stock.get(b.name)||0)));el.onclick=()=>{slots[active]=id;render()};grid.append(el);});}
-for(const name of ['All','Collected','Crafting','Smelting','Building','Nature','Terrain','Colors','Resources','Utility','UGN','Tools','Combat','Armor','Food']){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{part=null;category=name;for(const tab of overlay.querySelector('#ugn-tabs').children)tab.style.background=tab===b?'#6553bc':'#393b55';catalog()};if(name==='All')b.style.background='#6553bc';overlay.querySelector('#ugn-tabs').append(b);}
+for(const name of ['All','Collected','Crafting','Smelting',...(survival?['Gear']:[]),'Building','Nature','Terrain','Colors','Resources','Utility','UGN','Tools','Combat','Armor','Food']){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{part=null;category=name;gearNotice='';for(const tab of overlay.querySelector('#ugn-tabs').children)tab.style.background=tab===b?'#6553bc':'#393b55';catalog()};if(name==='All')b.style.background='#6553bc';overlay.querySelector('#ugn-tabs').append(b);}
 function toggle(){opened=!opened;overlay.hidden=!opened;keys.clear();if(opened){document.exitPointerLock?.();catalog();render();}else overlay.querySelector('input').blur();}
 overlay.querySelector('#ugn-clear').onclick=()=>{slots[active]=null;render()};overlay.querySelector('#ugn-close').onclick=toggle;overlay.querySelector('input').oninput=()=>{part=null;catalog()};overlay.addEventListener('click',e=>{if(e.target===overlay)toggle()});addEventListener('keydown',e=>{if(document.querySelector('#ugn-atlas[open],#world-menu,#ugn-station[open],#ugn-chat[open],#ugn-death, #ugn-pause[open],#ugn-home[open]')||e.target.tagName==='INPUT'&&e.code!=='Escape')return;if(e.code==='KeyG'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();swapLayout();return;}
 if((e.code==='KeyE'&&!e.repeat)||(e.code==='Escape'&&opened)){e.preventDefault();toggle();}else if(/^Digit[1-9]$/.test(e.code)){active=Number(e.code.slice(-1))-1;render();}});
