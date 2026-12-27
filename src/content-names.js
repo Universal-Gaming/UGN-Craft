@@ -1,6 +1,7 @@
 // Player-facing UGN names. Canonical legacy identifiers remain unchanged for
 // old local saves, recipe keys and mixed-version network compatibility.
 const exact={
+ 'Cooked Salmon':'Grilled River Trout','Cooked Cod':'Grilled Silverfin','Blaze Rod':'Ember Wand','Sculk':'Echo Moss','Sculk Catalyst':'Echo Heart','Crimson Nylium':'Ember Loam','Warped Nylium':'Twilight Loam','Warped Wart Block':'Twilight Bulb',
  'Glowstone':'Dawnstone','Glowstone Dust':'Dawnstone Powder',
  'Netherrack':'Searstone','Nether Bricks':'Searstone Bricks','Red Nether Bricks':'Crimson Searstone Bricks',
  'End Stone':'Pale Riftstone','Purpur Block':'Amethyst Tessera',

@@ -21,3 +21,5 @@ recipes.push(...frontierRecipes);
 
 import {workshop} from './workshop.js';
 workshop(add);
+
+for(const [fish,output] of [['River Trout','Cooked Salmon'],['Silverfin','Cooked Cod']])smelting.push({output,count:1,ingredients:{[fish]:1,Coal:1}});

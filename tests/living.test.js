@@ -35,3 +35,16 @@ test('every recipe has registered inputs and output, consumes exactly its ingred
   for(const n of Object.keys(r.ingredients))assert.equal(stock.get(n),0);
  }
 });
+import {gather,fieldReading,products} from '../src/fieldwork.js';
+test('animal products enforce tools, adult status and harvest cooldowns',()=>{
+ for(const [name,[tool,product]] of Object.entries(products)){
+ const m={spec:{name},baby:true},stock=[];
+ const use=()=>gather(m,tool,()=>true,p=>stock.push(p));
+ assert.equal(use(),false);m.baby=false;assert.equal(use(),true);assert.equal(use(),false);
+ assert.deepEqual(stock,[product]);
+ }
+});
+test('field instruments report world time and spawn direction',()=>{
+ assert.match(fieldReading('Clock',{},.25),/12:00/);
+ assert.match(fieldReading('Compass',{x:-10,z:10}),/10 blocks E/);
+});

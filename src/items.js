@@ -720,3 +720,5 @@ for(const name of ['Raw Beef','Raw Pork','Raw Mutton','Raw Chicken','Cooked Pork
 items.push({name:'Rotten Flesh',color:0x886044,kind:'resource',category:'Resources'});
 
 items.push(...frontierItems);
+
+items.push({name:'River Trout',color:0xe7927c,kind:'fish',category:'Resources'},{name:'Silverfin',color:0x81bacb,kind:'fish',category:'Resources'});
