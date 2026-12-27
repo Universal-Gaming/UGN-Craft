@@ -50,3 +50,4 @@ add('Signal Lamp',1,{Glass:2,Torch:1,'Copper Ingot':1});
 recipes.push(...wildRecipes);
 recipes.push(forge);
 add('Red Bed',1,{'Pale Oak Planks':3,'White Wool':3});
+add('Lantern',1,{Torch:1,'Copper Ingot':2,Glass:1});

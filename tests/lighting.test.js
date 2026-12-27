@@ -28,3 +28,13 @@ test('nearest placed lamps keep priority and regain the sixth light after switch
  assert.equal(lights[5].position.x,9);
  assert.equal(lights.length,6);
 });
+import {recipes,craftRecipe} from '../src/recipes.js';
+test('a copper lantern costs exactly one torch, two copper and one glass',()=>{
+ const recipe=recipes.find(r=>r.output==='Lantern'&&r.ingredients['Copper Ingot']);
+ const stock=new Map([['Torch',1],['Copper Ingot',2]]);
+ assert.equal(craftRecipe(recipe,stock),false);
+ assert.equal(stock.get('Torch'),1);
+ stock.set('Glass',1);
+ assert.equal(craftRecipe(recipe,stock),true);
+ assert.deepEqual([...stock.values()],[0,0,0,1]);
+});
