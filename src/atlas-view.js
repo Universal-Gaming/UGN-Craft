@@ -8,8 +8,10 @@ export function drawAtlas(canvas,chart,sample,camera,step,landmarks,limit){
   if(a>2*u||a+8*step<0||b>2*v||b+8*step<0||limit&&(Math.abs(x+4)>limit||Math.abs(z+4)>limit))continue;
   for(let i=0;i<8;i+=2)for(let j=0;j<8;j+=2){
    const t=sample(x+i,z+j);c.fillStyle=t.color;
-   c.globalAlpha=Math.min(1,.68+Math.max(0,t.h)*.016);
+   c.globalAlpha=Math.min(1,.52+Math.max(0,t.h)*.024);
    c.fillRect(Math.floor(a+i*step),Math.floor(b+j*step),2*step+1,2*step+1);
+   if(t.wood&&step>=4){c.fillStyle='#143539';c.fillRect(a+i*step+1,b+j*step+1,step,step);}
+   if(t.h>3&&t.h%4===0){c.fillStyle='#ffffff23';c.fillRect(a+i*step,b+j*step,2*step,step);}
   }
  }
  c.globalAlpha=1;c.fillStyle='#bddfff22';

@@ -122,3 +122,6 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 #ugn-atlas .atlas-row button:first-child{text-align:left}
 #ugn-atlas button{min-width:42px}
 #ugn-pause .ugn-full+.ugn-full{margin-top:8px}
+#ugn-atlas form input{width:0;flex:1}
+#ugn-atlas form button{min-width:94px;flex:none}
+#ugn-atlas .atlas-row button:first-child{overflow-wrap:anywhere}
