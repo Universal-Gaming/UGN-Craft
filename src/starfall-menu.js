@@ -1,4 +1,4 @@
-import {starfall,habitat} from './starfall.js';
+import {starfall,habitat,studyArrival} from './starfall.js';
 
 export function starfallMenu({profile,stock,seed,limit,position,visited,seen,track}){
  const key=profile.key('ugncraft-starfall-v1');
@@ -39,5 +39,5 @@ export function starfallMenu({profile,stock,seed,limit,position,visited,seen,tra
  }
  panel.ontoggle=render;
  save();render();
- return {render,total,record(name){if(book.record(name))save()}};
+ return {render,total,arrival:(target,terrain)=>studyArrival(target,terrain,rows()),record(name){if(book.record(name))save()}};
 }

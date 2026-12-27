@@ -95,11 +95,18 @@ export function installAtlas({profile,guide,stock,seed,world,blocks,camera,limit
   if(!map.mark(input.value,p)){find('[data-alert]').textContent='Use a name and keep up to 12 locations.';return}
   if(trail.target)trail.pause();input.value='';find('[data-alert]').textContent='';save();render();
  };
- function discover(){
-   const k=tile(p.x,p.z);if(k!==last){last=k;if(map.visit(p))dirty=true;
-    const name=sample(Math.round(p.x),Math.round(p.z)).name;
+ function discover(travel=false){
+   const k=tile(p.x,p.z);if(k!==last){last=k;if(map.visit(p))dirty=true;}
+    // Geographical boundaries may cut across a single 8-block fog tile.
+    const terrain=sample(Math.round(p.x),Math.round(p.z)),name=terrain.name;
     const earned=journal.enter(name);
-    if(earned){save();onDiscovery(name,earned)}}
+    if(earned){save();onDiscovery(name,earned)}
+    if(travel&&map.target?.habitat){
+     const message=studies?.arrival(map.target,terrain);
+     if(message){
+      map.track(null);save();notice=message;noticeUntil=performance.now()+6500;
+     }
+    }
    const site=sites.enter(p);
    if(site){
     if(map.target?.kind&&map.target.x===site.x&&map.target.z===site.z)map.track(null);
@@ -117,7 +124,7 @@ export function installAtlas({profile,guide,stock,seed,world,blocks,camera,limit
  addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){if(dialog.open)dialog.close();else open(false)}});
  addEventListener('pagehide',save);
  setInterval(()=>{if(dirty)save()},5000);
- let clock=0;
+ let clock=0,notice='',noticeUntil=0;
  return {
   studies,
   stats(){return {studies:studies?.total()||0,regions:journal.found.size,sites:sites.count}},
@@ -125,7 +132,7 @@ export function installAtlas({profile,guide,stock,seed,world,blocks,camera,limit
   death(restored){if(trail.path.length)trail.pause();if(!restored||!death)death={name:'Last fall',y:Math.round(p.y),x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save();return death},
   update(dt){
    clock-=dt;if(clock>0||document.body.classList.contains('ugn-title-flow'))return;clock=.2;
-   discover();
+   discover(!dialog.open&&!pause.open);
    if(!dialog.open&&trail.step(p)){dirty=true;if(trail.mode==='arrived')arrivalUntil=performance.now()+4500}
    if(trail.target){
     hud.hidden=false;hud.textContent='Return · '+(trail.index+1)+' left · '+directions(camera,trail.target);return;
@@ -133,6 +140,7 @@ export function installAtlas({profile,guide,stock,seed,world,blocks,camera,limit
    const q=map.target;hud.hidden=!q;
    if(!q&&trail.mode==='record'){hud.hidden=false;hud.textContent='Recording trail · '+trail.path.length+'/512'}
    if(!q&&trail.mode==='arrived'&&performance.now()<arrivalUntil){hud.hidden=false;hud.textContent='Back at the start'}
+   if(!q&&performance.now()<noticeUntil){hud.hidden=false;hud.textContent=notice}
    if(q)hud.textContent=q.name+' · '+directions(camera,q);
   }
  };
