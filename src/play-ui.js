@@ -1,33 +1,30 @@
-export function installPause({keys,online,flush,isBusy}) {
-  const css=document.createElement('style');
-  css.textContent=`
-  #ugn-pause{box-sizing:border-box;width:min(420px,90vw);max-height:88vh;overflow:auto;padding:24px;background:#151b30;color:#f4f7ff;border:1px solid #696b99;border-radius:18px;box-shadow:0 18px 70px #0008}
-  #ugn-pause::backdrop{background:#071020bb;backdrop-filter:blur(3px)}
-  #ugn-pause h2{margin:0 0 10px;color:#bde9ff;font-size:24px}
-  #ugn-pause p{color:#c9ccdf;line-height:1.45}
-  #ugn-pause button{width:100%;padding:12px;margin:5px 0;border-radius:8px;border:1px solid #656b8b;background:#333a57;color:#fff;font:inherit;font-weight:600}
-  #ugn-pause button[data-resume]{background:#6655b5;border-color:#aaa1ea}
-  #ugn-pause-toggle{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(235px + env(safe-area-inset-top));z-index:7;padding:8px;color:white;background:#252844;border:1px solid #aaa;border-radius:8px}
-  #ugn-target{position:fixed;top:calc(50% + 24px);left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;text-align:center;min-width:110px;max-width:70vw;padding:5px 10px;border-radius:6px;background:#11172bd9;color:#e9efff;font-size:12px;box-sizing:border-box}
-  #ugn-target[hidden],#ugn-target progress[hidden]{display:none}
-  #ugn-target progress{display:block;appearance:none;width:100%;height:5px;margin-top:5px;border:0;background:#313753;border-radius:4px;overflow:hidden}
-  #ugn-target progress::-webkit-progress-bar{background:#313753}
-  #ugn-target progress::-webkit-progress-value{background:#a4b6ff}
-  #ugn-target progress::-moz-progress-bar{background:#a4b6ff}
-  `;
-  document.head.append(css);
-  const button=document.createElement('button');button.id='ugn-pause-toggle';button.textContent='Pause';button.title='Pause menu (P)';document.body.append(button);
-  const dialog=document.createElement('dialog');dialog.id='ugn-pause';dialog.setAttribute('aria-labelledby','ugn-pause-title');
-  dialog.innerHTML='<h2 id="ugn-pause-title">UGN Craft</h2><p data-state></p><button data-resume>Resume game</button><button data-worlds>Manage worlds</button><details><summary>Controls</summary><p>WASD to move · Space to jump or fly up · Shift to sprint · E for inventory · 1–9 to select a slot · P for this menu. Tap or click to mine and place.</p></details>';
-  dialog.querySelector('[data-state]').textContent=online?'Your controls are paused. Other players may still be active.':'Game paused. Local progress is saved automatically.';
+export function installPause({keys,online,flush,isBusy,journey}) {
+  let returnToTitle=null,onTitle=null;
+  const button=document.createElement('button');button.id='ugn-pause-toggle';button.textContent='Menu';button.title='Game menu (P)';button.setAttribute('aria-label','Open game menu');document.body.append(button);
+  const dialog=document.createElement('dialog');dialog.id='ugn-pause';dialog.className='ugn-menu';dialog.setAttribute('aria-labelledby','ugn-pause-title');
+  dialog.innerHTML='<h2 id="ugn-pause-title">UGN Craft</h2><p data-state></p><button class="ugn-primary ugn-full" data-resume>Resume game</button><div class="ugn-actions"><button data-worlds>Worlds</button><button data-chat hidden>World chat</button></div><button class="ugn-full" data-title>Main menu</button><h3>Settings</h3><div class="ugn-settings" data-settings></div><details><summary>Controls</summary><p>WASD to move · Space to jump or fly up · Shift to sprint · E for inventory · 1–9 to select a slot · P for this menu. On touchscreens, use the joystick, drag to look, and tap Mine or Place.</p></details><details data-journey hidden><summary>First Expedition</summary><div id="ugn-journal"></div></details><nav><a href="https://craft.sdk.universalgaming.us/terms.html" target="_blank" rel="noopener noreferrer">Terms</a><a href="https://craft.sdk.universalgaming.us/privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a></nav>';
+  dialog.querySelector('[data-state]').textContent=online?'Connected world · your controls pause, other players can continue.':'Local world · progress saves automatically.';
   document.body.append(dialog);
-  function open(){if(dialog.open||isBusy())return;keys.clear();document.exitPointerLock?.();flush();dialog.showModal();}
+  const settings=dialog.querySelector('[data-settings]');
+  for(const id of ['ugn-mode-toggle','ugn-sound-toggle','ugn-graphics-toggle']){
+    const control=document.getElementById(id);if(control)settings.append(control);
+  }
+  const diagnostics=document.createElement('button');
+  function readDiagnostics(){try{return localStorage.getItem('ugncraft-diagnostics')==='1'}catch{return false}}
+  function syncDiagnostics(){const show=readDiagnostics(),status=document.querySelector('#ugn-perf-status');diagnostics.textContent='Diagnostics: '+(show?'On':'Off');if(status)status.hidden=!show;}
+  diagnostics.onclick=()=>{const show=!readDiagnostics();try{localStorage.setItem('ugncraft-diagnostics',show?'1':'0')}catch{}syncDiagnostics();};settings.append(diagnostics);syncDiagnostics();
+  if(journey){dialog.querySelector('[data-journey]').hidden=false;journey.mount(dialog.querySelector('#ugn-journal'));}
+  const worldButton=document.querySelector('#ugn-worlds-toggle'),chatButton=document.querySelector('#ugn-chat-toggle');
+  if(worldButton)worldButton.hidden=true;
+  const chat=dialog.querySelector('[data-chat]');if(chatButton){chatButton.hidden=true;chat.hidden=false;chat.textContent='World chat';}
+  function open(titleReturn=null){if(dialog.open||isBusy())return;returnToTitle=titleReturn;dialog.querySelector('[data-resume]').textContent=titleReturn?'Back to title':'Resume game';dialog.querySelector('[data-worlds]').hidden=!!titleReturn;dialog.querySelector('[data-title]').hidden=!!titleReturn;chat.hidden=!!titleReturn||!chatButton;keys.clear();document.exitPointerLock?.();flush();syncDiagnostics();dialog.showModal();}
   function close(){if(dialog.open)dialog.close();}
-  button.onclick=open;dialog.querySelector('[data-resume]').onclick=close;
-  dialog.querySelector('[data-worlds]').onclick=()=>{close();document.querySelector('#ugn-worlds-toggle')?.click();};
-  dialog.addEventListener('close',()=>keys.clear());
+  button.onclick=()=>open();dialog.querySelector('[data-resume]').onclick=close;
+  dialog.querySelector('[data-worlds]').onclick=()=>{close();worldButton?.click();};
+  chat.onclick=()=>{close();chatButton?.click();};
+  dialog.querySelector('[data-title]').onclick=()=>{returnToTitle=null;close();onTitle?.();};dialog.addEventListener('close',()=>{keys.clear();const back=returnToTitle;returnToTitle=null;back?.();});
   addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();if(dialog.open)close();else open();}});
-  return {get open(){return dialog.open;}};
+  return {get open(){return dialog.open;},openOptions(back){open(back);},setTitle(fn){onTitle=fn;}};
 }
 export function installTargetHUD(){
   const root=document.createElement('div');root.id='ugn-target';root.hidden=true;
