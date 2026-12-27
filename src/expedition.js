@@ -1,3 +1,4 @@
+import {objective} from './objective.js';
 // A personal survival journal: event-based objectives stay complete even when
 // the player uses the resources. No material rewards or server authority.
 export const goals=[
@@ -31,15 +32,49 @@ export function installExpedition(profile,stock){
   document.querySelector('#hud').append(card);
   const heading=document.createElement('strong'),label=document.createElement('span'),bar=document.createElement('progress');card.append(heading,label,bar);
   bar.setAttribute('aria-label','Current expedition objective progress');
-  let journal=null;
+  let journal=null,pin=null;
+  const pinKey=profile.key('ugncraft-objective-v1');
+  try{pin=localStorage.getItem(pinKey)}catch{}
+  function setPin(id){
+    pin=id;
+    try{if(pin)localStorage.setItem(pinKey,pin);else localStorage.removeItem(pinKey)}catch{}
+  }
   function render(){
-    const next=expedition.next;
-    heading.textContent=next?'First Expedition':'Expedition complete';
-    label.textContent=next?next.title+' · '+expedition.snapshot()[next.id]+'/'+next.target:'All expedition objectives completed.';
-    bar.hidden=!next;if(next){bar.max=next.target;bar.value=expedition.snapshot()[next.id];}
-    if(journal){journal.replaceChildren();for(const g of expedition.entries){
-      const row=document.createElement('div'),title=document.createElement('span'),amount=document.createElement('strong');row.className='ugn-goal-row';row.dataset.done=String(g.done);title.textContent=g.title;title.title=g.hint;amount.textContent=g.done?'Complete':g.count+'/'+g.target;row.append(title,amount);journal.append(row);
-    }if(next){const hint=document.createElement('p');hint.textContent=next.hint;journal.append(hint);}}
+    const entries=expedition.entries,selected=objective(entries,pin),next=selected.goal;
+    if(pin!==selected.pin)setPin(selected.pin);
+    card.dataset.pinned=String(!!pin);
+    heading.textContent=pin?'Pinned objective':next?'First Expedition':'Expedition complete';
+    label.textContent=next?next.title+' · '+next.count+'/'+next.target:'All expedition objectives completed.';
+    bar.hidden=!next;if(next){bar.max=next.target;bar.value=next.count;}
+    if(!journal)return;
+    journal.replaceChildren();
+    if(next){
+      const hint=document.createElement('p');
+      hint.setAttribute('role','status');
+      hint.textContent=next.title+' · '+next.hint;
+      journal.append(hint);
+    }
+    for(const g of entries){
+      const row=document.createElement(g.done?'div':'button');
+      const title=document.createElement('span'),amount=document.createElement('strong');
+      row.className='ugn-goal-row';row.dataset.done=String(g.done);
+      title.textContent=g.title;
+      amount.textContent=g.done?'Complete':g.count+'/'+g.target;
+      if(!g.done){
+        const active=pin===g.id;
+        row.type='button';row.dataset.goal=g.id;
+        row.setAttribute('aria-pressed',String(active));
+        row.setAttribute('aria-label',(active?'Unpin ':'Pin ')+g.title+' '+amount.textContent);
+        amount.textContent+=(active?' · Unpin':' · Pin');
+        row.onclick=()=>{
+          setPin(active?null:g.id);
+          render();
+          journal.querySelector('[data-goal="'+g.id+'"]')?.focus({preventScroll:true});
+          journal.querySelector('p')?.scrollIntoView({block:'nearest'});
+        };
+      }
+      row.append(title,amount);journal.append(row);
+    }
   }
   function save(){try{localStorage.setItem(key,JSON.stringify(expedition.snapshot()))}catch{}}
   function record(event,name,count=1){if(expedition.record(event,name,count)){save();render();}}

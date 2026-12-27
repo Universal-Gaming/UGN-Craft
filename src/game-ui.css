@@ -176,3 +176,10 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 .ugn-menu .ugn-look button[aria-pressed=true]{border-color:var(--ugn-mint)!important}
 .ugn-left-handed .ugn-touch-actions{right:auto!important;left:calc(12px + env(safe-area-inset-left))!important}
 .ugn-left-handed .ugn-touch-pad{left:auto!important;right:calc(18px + env(safe-area-inset-right))!important}
+
+.ugn-menu #ugn-journal .ugn-goal-row{text-align:left;min-height:44px}
+#ugn-journal .ugn-goal-row strong{white-space:nowrap;color:var(--ugn-mint)}
+#ugn-journal button[aria-pressed=true]{border-color:var(--ugn-mint);background:#203c4d}
+#ugn-journal p{margin:0 0 4px;line-height:1.5}
+#hud:has(#vault-hud progress[hidden]):not(:has(#ugn-plan:not([hidden]))) #ugn-journey-hud[data-pinned=true]{display:block}
+#hud:has(#ugn-journey-hud[data-pinned=true]) #vault-hud:has(progress[hidden]){display:none}
