@@ -1,0 +1,41 @@
+// A personal survival journal: event-based objectives stay complete even when
+// the player uses the resources. No material rewards or server authority.
+export const goals=[
+  {id:'timber',title:'Collect 3 timber',target:3,hint:'Gather logs from trees, then approach the drops.',event:'collect',matches:n=>n==='Wood'||/ Log$/.test(n)},
+  {id:'planks',title:'Craft 4 planks',target:4,hint:'Open Inventory → Crafting and convert logs into planks.',event:'craft',matches:n=>/Planks$/.test(n)},
+  {id:'tool',title:'Craft a pickaxe',target:1,hint:'Craft sticks and a wooden pickaxe from planks.',event:'craft',matches:n=>/ Pickaxe$/.test(n)},
+  {id:'stone',title:'Collect 8 stone',target:8,hint:'Select a pickaxe and mine stone to collect cobble.',event:'collect',matches:n=>n==='Cobble'||n==='Stone'},
+  {id:'light',title:'Craft 4 torches',target:4,hint:'Mine coal and craft torches from coal and sticks.',event:'craft',matches:n=>n==='Torch'},
+  {id:'shelter',title:'Place 12 building blocks',target:12,hint:'Build a shelter using your collected blocks.',event:'place',matches:n=>Boolean(n)}
+];
+export function createExpedition(saved={}){
+  const counts=Object.fromEntries(goals.map(g=>[g.id,Math.max(0,Math.min(g.target,Number.isSafeInteger(saved?.[g.id])?saved[g.id]:0))]));
+  return {
+    record(event,name,count=1){if(typeof name!=='string'||!Number.isSafeInteger(count)||count<1)return false;let changed=false;for(const g of goals){if(g.event===event&&g.matches(name)&&counts[g.id]<g.target){counts[g.id]=Math.min(g.target,counts[g.id]+count);changed=true;}}return changed;},
+    get next(){return goals.find(g=>counts[g.id]<g.target)||null},
+    get complete(){return goals.every(g=>counts[g.id]>=g.target)},
+    snapshot(){return {...counts}},
+    get entries(){return goals.map(g=>({id:g.id,title:g.title,target:g.target,count:counts[g.id],done:counts[g.id]>=g.target,hint:g.hint}));}
+  };
+}
+export function installExpedition(profile,stock){
+  const key=profile.key('ugncraft-expedition-v1');let saved={};try{const raw=localStorage.getItem(key);if(raw)saved=JSON.parse(raw)||{};else{for(const [name,n] of stock){if(!Number.isSafeInteger(n)||n<1)continue;for(const g of goals)if(g.event!=='place'&&g.matches(name))saved[g.id]=Math.min(g.target,(saved[g.id]||0)+n);}}}catch{}
+  const expedition=createExpedition(saved);
+  const card=document.createElement('div');card.id='ugn-journey-hud';
+  document.querySelector('#hud').append(card);
+  const heading=document.createElement('strong'),label=document.createElement('span'),bar=document.createElement('progress');card.append(heading,label,bar);
+  bar.setAttribute('aria-label','Current expedition objective progress');
+  let journal=null;
+  function render(){
+    const next=expedition.next;
+    heading.textContent=next?'First Expedition':'Expedition complete';
+    label.textContent=next?next.title+' · '+expedition.snapshot()[next.id]+'/'+next.target:'All six starting objectives completed.';
+    bar.hidden=!next;if(next){bar.max=next.target;bar.value=expedition.snapshot()[next.id];}
+    if(journal){journal.replaceChildren();for(const g of expedition.entries){
+      const row=document.createElement('div'),title=document.createElement('span'),amount=document.createElement('strong');row.className='ugn-goal-row';row.dataset.done=String(g.done);title.textContent=g.title;title.title=g.hint;amount.textContent=g.done?'Complete':g.count+'/'+g.target;row.append(title,amount);journal.append(row);
+    }if(next){const hint=document.createElement('p');hint.textContent=next.hint;journal.append(hint);}}
+  }
+  function save(){try{localStorage.setItem(key,JSON.stringify(expedition.snapshot()))}catch{}}
+  function record(event,name,count=1){if(expedition.record(event,name,count)){save();render();}}
+  render();save();return {record,mount(element){journal=element;render();},save};
+}
