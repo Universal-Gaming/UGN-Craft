@@ -39,7 +39,7 @@ export const frontierRegions=[
  {name:'Ember Reach',rock:'Sunscar Basalt',flora:['Ember Tuft']},
  {name:'Glasswake',rock:'Frostglass Stone',flora:['Frostbell','Glowfern']}
 ];
-export function validPreset(value){return value==='wilds'?'wilds':value==='living'?'living':value==='frontier'?'frontier':'classic';}
+export function validPreset(value){return value==='vaults'?'vaults':value==='wilds'?'wilds':value==='living'?'living':value==='frontier'?'frontier':'classic';}
 export function hash(seed,x,z,y=0){
  let n=(Math.imul(x,0x45d9f3b)^Math.imul(z,0x119de1f3)^Math.imul(y,0x27d4eb2d)^Math.imul(seed,0x9e3779b1))>>>0;
  n=Math.imul(n^(n>>>16),0x45d9f3b)>>>0;n=Math.imul(n^(n>>>16),0x45d9f3b)>>>0;return ((n^(n>>>16))>>>0)/4294967296;

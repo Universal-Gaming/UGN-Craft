@@ -1,3 +1,4 @@
+import {relics,blade} from './vaults.js';
 import {wildItems} from './wilds.js';
 import {frontierItems} from './frontier.js';
 export const items=[
@@ -725,3 +726,4 @@ items.push(...frontierItems);
 items.push({name:'River Trout',color:0xe7927c,kind:'fish',category:'Resources'},{name:'Silverfin',color:0x81bacb,kind:'fish',category:'Resources'});
 
 items.push(...wildItems);
+items.push(...relics,blade);

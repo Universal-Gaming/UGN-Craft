@@ -1,10 +1,11 @@
+import {vaultFor} from './vaults.js';
 import {animalFood} from './breeding.js';
 import {products} from './fieldwork.js';
 import {hostileNames} from './population.js';
 
 export function describeCreature(m,survival){
- const max=({Chicken:4,Sentinel:12,Strider:16})[m.kind]||10;
- const hostile=hostileNames.includes(m.kind);
+ const max=vaultFor(m)?.hp||({Chicken:4,Sentinel:12,Strider:16})[m.kind]||10;
+ const hostile=!!vaultFor(m)||hostileNames.includes(m.kind);
  let hints=[];
  if(m.baby)hints.push('Grows in '+Math.ceil(m.baby)+'s');
  else if(hostile)hints.push(m.wind>0?'Dodge now!':m.stun>0?'Staggered':m.cool>0?'Recovering':survival?'Hostile':'Hostile species');

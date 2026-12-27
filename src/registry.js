@@ -1842,3 +1842,4 @@ for(const b of [...extraBlocks]){
 }
 
 extraBlocks.push(...wildBlocks);
+extraBlocks.push({name:'Vault Cache',color:0xd5a049,texture:'inlay',internal:true});
