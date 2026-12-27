@@ -204,3 +204,7 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 #ugn-wardrobe span{display:block;margin-top:4px;font-size:11px}
 body .ugn-slot.active{border-color:var(--trail-edge,#d3c4ff)!important;background:var(--trail-base,#6250a1)!important}
 #hud.compact{border-left-color:var(--trail-edge,#7debdc)!important}
+#ugn-field-guide summary{font-weight:700;color:var(--ugn-mint);padding:14px 0}
+#ugn-field-guide div p{background:#1b2942;padding:10px;border-radius:8px;line-height:1.55;margin:5px 0}
+#ugn-field-guide [data-known=true] strong{color:#84f5d9}
+#ugn-field-guide [data-known=false]{color:#a9bbd5}
