@@ -1,0 +1,14 @@
+// Offer at most 8 batches or 64 output items per shortcut.
+export function batches(recipe,stock){
+ const amounts=Object.entries(recipe.ingredients).map(([name,n])=>Math.floor((stock.get(name)||0)/n));
+ return Math.min(8,Math.floor(64/recipe.count),...amounts);
+}
+export function craftBatch(recipe,stock,count=1){
+ if(!Number.isSafeInteger(count)||count<1||count>batches(recipe,stock))return false;
+ const output=stock.get(recipe.output)||0;
+ const total=output+recipe.count*count;
+ if(!Number.isSafeInteger(total))return false;
+ for(const [name,n] of Object.entries(recipe.ingredients))stock.set(name,stock.get(name)-count*n);
+ stock.set(recipe.output,(stock.get(recipe.output)||0)+recipe.count*count);
+ return true;
+}
