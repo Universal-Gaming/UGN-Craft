@@ -1,3 +1,4 @@
+import {tells} from './threat.js';
 import * as THREE from 'three';
 import {vaults} from './vaults.js';
 export function guardianModel(scene,m,v,part){
@@ -27,10 +28,15 @@ export function guardianModel(scene,m,v,part){
  }
  if(tier===2)for(let i=-2;i<=2;i++)box(bright,i*.23,2.74-.08*Math.abs(i),0,.13,.32,.14,true);
  const warning=new THREE.Group();g.add(warning);
- for(const [name,r,arc] of [['Sweep',2.9,2.94],['Burst',4.2,Math.PI*2],['Lance',7,.85]]){
-  const ring=new THREE.RingGeometry(r-.13,r,48,1,Math.PI*1.5-arc/2,arc);
-  const shape=new THREE.Mesh(ring,new THREE.MeshBasicMaterial({color:bright,side:THREE.DoubleSide,transparent:true,opacity:.87,depthWrite:false}));
-  shape.name=name;shape.rotation.x=-Math.PI/2;shape.position.y=.045;warning.add(shape);
+ for(const [name,{range,cos}] of Object.entries(tells)){
+  const arc=2*Math.acos(cos);
+  for(const fill of [true,false]){
+   const ring=new THREE.RingGeometry(fill?0:range-.13,range,48,1,Math.PI*1.5-arc/2,arc);
+   const shape=new THREE.Mesh(ring,new THREE.MeshBasicMaterial({color:fill?0xff583b:bright,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
+   shape.userData.fill=fill;
+   shape.renderOrder=fill?1:2;
+   shape.name=name;shape.rotation.x=-Math.PI/2;shape.position.y=.045;warning.add(shape);
+  }
  }
  scene.add(g);
  return {g,body,legs,arms,warning,type:3,dispose(){for(const r of warning.children){r.geometry.dispose();r.material.dispose()}}};

@@ -1,3 +1,4 @@
+import {warningText} from './threat.js';
 import {vaults,vaultFor} from './vaults.js';
 export function bearing(camera,target){
  const dx=target.x-camera.position.x,dz=target.z-camera.position.z;
@@ -20,7 +21,7 @@ export function vaultHud(camera,creatures,survival){
   if(boss){
    card.style.color='#ffb18f';hp.value=boss.hp/near.hp;
    title.textContent=boss.kind+' · '+boss.hp+'/'+near.hp;
-   detail.textContent=boss.wind>0?({Burst:'Burst · back away!',Sweep:'Sweep · get behind!',Lance:'Lance · sidestep!'})[boss.move]:boss.hp<=near.hp/2?'Enraged':'Guardian';
+   detail.textContent=boss.wind>0?warningText(boss,camera.position):boss.hp<=near.hp/2?'Enraged':'Guardian';
   }else{
    card.style.color='#94f4e9';
    const wait=near&&Math.ceil(creatures.rest[near.boss]||0);
