@@ -1,3 +1,4 @@
+import {growTree,sprouts} from '../src/orchard.js';
 import {vaults} from '../src/vaults.js';
 import {habitat} from './habitat.js';
 import {discordAuth} from './discord-auth.js';
@@ -9,7 +10,7 @@ import {guestName} from '../src/session.js';
 import {WebSocketServer,WebSocket} from 'ws';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:111,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
+const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:118,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
 const wss=new WebSocketServer({server,maxPayload:4096});const rooms=new Map();
 function send(ws,msg){if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify(msg))}
 function broadcast(room,msg,except){for(const p of room.values())if(p.ws!==except)send(p.ws,msg)}
@@ -34,8 +35,34 @@ if(modern&&!room.simulation){
  try{room.simulation=habitat(process.env.WORLD_DIR||'./worlds',key,Number.isSafeInteger(m.seed)?m.seed:42,worlds.get(key),wild,vault)}
  catch{ws.close(1011,'Population unavailable');return}
 }
-room.set(id,{ws,state:null,name,modern,survival:m.survival===true});send(ws,{type:'welcome',protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))});for(const [pos,name] of worlds.get(key))send(ws,{type:'edit',pos,name});return}if(m.type==='pulse'){
+room.set(id,{ws,state:null,name,modern,survival:m.survival===true});send(ws,{type:'welcome',trees:true,protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))});for(const [pos,name] of worlds.get(key))send(ws,{type:'edit',pos,name});return}if(m.type==='pulse'){
  if(Date.now()-lastEdit>=80&&typeof m.pos==='string'&&m.pos.length<50&&/ Button$/.test(worlds.get(key).get(m.pos))){lastEdit=Date.now();broadcast(room,{type:'pulse',pos:m.pos},ws)}return;
+}
+if(m.type==='grow'){
+ const player=room.get(id);
+ if(!player?.modern||!player.state||Date.now()-lastAction<350||typeof m.pos!=='string'||m.pos.length>32)return;
+ lastAction=Date.now();
+ const map=worlds.get(key);
+ if(!sprouts.has(map.get(m.pos)))return;
+ const [x,y,z]=m.pos.split(',').map(Number);
+ const {state:p}=player;
+ if([x,y,z].join(',')!==m.pos||Math.hypot(x-p.x,y-p.y,z-p.z)>9)return;
+ const fail=error=>send(ws,{type:'grove',error});
+ const {edits,wood,error}=growTree([x,y,z],room.simulation.read,[...room.values()].map(v=>v.state),
+  (a,b)=>Math.abs(a)<1e6&&Math.abs(b)<1e6);
+ if(error)return fail(error);
+ if(map.size+edits.filter(e=>!map.has(e.pos)).length>20000)return fail('World edit limit reached');
+ const undo=edits.map(e=>[e.pos,map.get(e.pos)]);
+ try{
+  for(const e of edits)map.set(e.pos,e.name);
+  worlds.flush(key);
+ }catch{
+  for(const [pos,name] of undo)if(name===undefined)map.delete(pos);else map.set(pos,name);
+  return fail('Tree could not be saved');
+ }
+ for(const e of edits)broadcast(room,{type:'edit',...e});
+ send(ws,{type:'grove',wood});
+ return;
 }
 if(m.type==='interact'){
  const player=room.get(id);

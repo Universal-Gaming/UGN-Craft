@@ -1,3 +1,4 @@
+import {growTree,sprouts} from './orchard.js';
 import {installPerks} from './perk-menu.js';
 import {vaultFor} from './vaults.js';
 import {installAtlas} from './atlas.js';
@@ -82,6 +83,7 @@ const systems=mechanics({world,blocks,loaded,save,lamps,markChunk,inside:(x,z)=>
 let burn=0;
 function saveVitals(){if(survival)try{localStorage.setItem(vitalKey,JSON.stringify(vitals.snapshot()))}catch{}}if(survival){setInterval(saveVitals,2000);addEventListener('pagehide',saveVitals);}const farmKey=profile.key('ugncraft-farm');let farmData=[];try{farmData=JSON.parse(localStorage.getItem(farmKey)||'[]')}catch{}const farm=farmState(farmData);let cropCheck=0;function saveFarm(){try{localStorage.setItem(farmKey,JSON.stringify(farm.snapshot()))}catch{}}let air=20,drownClock=0;const vitalHUD=document.createElement('div');vitalHUD.id='ugn-vital-status';if(survival)document.querySelector('#hud').append(vitalHUD);let miningKey='',miningHits=0;const targetHUD=installTargetHUD();const message=document.createElement('div');message.setAttribute('role','status');message.style.color='#9af4ed';document.querySelector('#hud').append(message);
 let messageTimer,fishReady=0;
+profile.onTree=m=>notice(m.error||m.wood+' tree grown');
 function notice(text){message.textContent=text;clearTimeout(messageTimer);messageTimer=setTimeout(()=>message.textContent='',3500);}
 function edit(button){if(uiBusy()||(survival&&vitals.dead))return;held.swing();if(survival&&button===2&&inv.selectedItem?.name==='Shield'){shieldUntil=performance.now()+2000;return;}if(survival&&button===2&&inv.selectedItem?.category==='Armor'){inv.equipArmor();return;}camera.updateMatrixWorld();ray.setFromCamera(new THREE.Vector2(0,0),camera);const hit=ray.intersectObjects(nearbyMeshes())[0];const tool=inv.selectedItem?.name;
 if(button===2){
@@ -97,6 +99,28 @@ if(button===0&&creatures.focus(ray,Math.min(5,hit?.distance??5))){
  if(creatures.interact(ray,Math.min(5,hit?.distance??5),'hit',tool??null)){fx.sound('mine');inv.damageTool()}return;
 }
 if(!hit||hit.distance>8){if(survival&&button===2&&inv.selectedItem?.category==='Food'&&vitals.hunger<20&&inv.consumeSelected()){vitals.eat(4);saveVitals();}return;}const p=meshCoords.get(hit.object)[hit.instanceId];if(!p||!insideArea(p[0],p[2],limit))return;let changed=p.join(',');const current=blocks[world.get(changed)]?.name;
+if(button===2&&tool==='Water Bucket'&&sprouts.has(current)){
+ if(profile.online){
+  if(!profile.trees)return notice('Tree growth needs a connected 11.8 server');
+  network.send({type:'grow',pos:changed});
+  return;
+ }
+ const plan=growTree(p,(x,y,z)=>blocks[world.get([x,y,z].join(','))]?.name,[camera.position],
+  (x,z)=>insideArea(x,z,limit)&&loaded.has(Math.floor(x/16)+','+Math.floor(z/16)));
+ if(plan.error)return notice(plan.error);
+ const dirty=new Set();
+ for(const {pos,name} of plan.edits){
+  const id=blocks.findIndex(b=>b.name===name);
+  world.set(pos,id);recordEdit(pos,id);
+  const [x,,z]=pos.split(',').map(Number);
+  for(const [dx,dz] of [[0,0],[0,1],[0,-1],[1,0],[-1,0]])dirty.add(chunkKey(x+dx,z+dz));
+ }
+ rebuild([...dirty]);save.flush();notice(plan.wood+' tree grown');return;
+}
+if(button===2&&inv.selectedItem?.kind==='Axe'&&/ Log$/.test(current)&&!current.includes('Stripped')){
+ const id=blocks.findIndex(b=>b.name===current.replace(' Log',' Stripped Log'));
+ if(id>=0){world.set(changed,id);recordEdit(changed,id);inv.damageTool();rebuild(changed);fx.sound('mine');return}
+}
 const building=button===2&&keys.has('ControlLeft')&&inv.selected!==null;
 const stationName=building?null:systems.read(changed);
 if(button===2&&!building&&systems.use(changed,stationName))return;
