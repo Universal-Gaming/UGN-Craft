@@ -23,3 +23,22 @@ import {workshop} from './workshop.js';
 workshop(add);
 
 for(const [fish,output] of [['River Trout','Cooked Salmon'],['Silverfin','Cooked Cod']])smelting.push({output,count:1,ingredients:{[fish]:1,Coal:1}});
+// Regional building materials and utility conversions.
+for(const [output,ingredients,count=1] of [
+ ['Wood',{'Oak Log':1}],['Planks',{Wood:1},4],['Leaves',{'Oak Leaves':1}],
+ ['Red Nether Bricks',{'Nether Bricks':4,'Red Sand':1},4],
+ ['Crimson Nylium',{'Crimson Stem':1,Dirt:2},2],['Warped Nylium',{'Warped Stem':1,Dirt:2},2],
+ ['Nether Wart Block',{'Nether Wart Crop':4}],['Warped Wart Block',{'Warped Stem':1,'Nether Wart Crop':3}],
+ ['Honeycomb Block',{Sugar:3,'Sweet Berries':2}],['Honey Block',{'Honeycomb Block':1,Sugar:1}],
+ ['Slime Block',{'Honey Block':1,'Glow Berries':2}],['Dried Kelp Block',{'Glowfern':4,Coal:1}],
+ ['Gilded Blackstone',{Blackstone:2,'Gold Ingot':1},2],['Obsidian Crying',{Obsidian:1,'Ender Pearl':1}],
+ ['Froglight Ochre',{Glowstone:1,Dandelion:1}],['Froglight Verdant',{Glowstone:1,Fern:1}],
+ ['Froglight Pearlescent',{Glowstone:1,'Rift Bloom':1}],['Sculk Catalyst',{Sculk:2,'Rift Husk':1}],
+ ['Reinforced Deepslate',{'Deepslate Bricks':4,'Iron Ingot':1},4],
+ ['Flint and Steel',{Flint:1,'Iron Ingot':1}],['Blaze Rod',{Stick:1,'Magma Block':1}],
+ ['Ender Pearl',{'Rift Husk':1,'Amethyst Shard':1}],['Gunpowder',{Coal:1,'Redstone Dust':1}],
+ ['Glow Berries',{'Sweet Berries':2,'Glowstone Dust':1},2],['Rabbit Stew',{'Cooked Chicken':1,Carrot:1,'Brown Mushroom':1}],
+ ['Lava Bucket',{Bucket:1,'Magma Block':2}],['Obsidian',{'Lava Bucket':1,Ice:1},2],
+ ['Torch',{Stick:2,'Blaze Rod':1},6],['Arrow',{Stick:2,Gunpowder:1,Flint:1},6],
+ ['Furnace',{Cobble:6,'Flint and Steel':1}]
+])add(output,count,ingredients);

@@ -48,3 +48,15 @@ test('field instruments report world time and spawn direction',()=>{
  assert.match(fieldReading('Clock',{},.25),/12:00/);
  assert.match(fieldReading('Compass',{x:-10,z:10}),/10 blocks E/);
 });
+import {miningRule,forageDrops} from '../src/mining.js';
+import {species} from '../src/animals.js';
+test('all mineable block drops and animal loot resolve in inventory',()=>{
+ const ids=new Set([...blocks,...items].map(x=>x.name));
+ for(const b of blocks){
+ const drop=miningRule(b,{kind:'Pickaxe',name:'Diamond Pickaxe'}).drop;
+ if(drop)assert.ok(ids.has(drop),drop);
+ for(const n of forageDrops(b,()=>0))assert.ok(ids.has(n),n);
+ }
+ for(const animal of species)for(const name of animal.loot)assert.ok(ids.has(name));
+ assert.deepEqual(forageDrops({name:'Gravel'},()=>0),['Flint']);
+});
