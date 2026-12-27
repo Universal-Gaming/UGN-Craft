@@ -260,3 +260,14 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
 #ugn-build-step{color:#8ef4ed;font-size:12px}
 #hud.compact:has(#ugn-build-step:not([hidden])) :is(#vault-hud:has(progress[hidden]),#ugn-journey-hud,#ugn-border-status),#hud:has(#vault-hud progress:not([hidden])) #ugn-build-step{display:none}
 #ugn-atlas [data-forecast]{color:#d4c0ff;font-size:12px;margin:0 0 8px}
+/* Tidecast: central cue stays clear of the HUD and thumb controls. */
+#ugn-tidecast{position:fixed;left:50%;top:calc(50% + 30px);transform:translateX(-50%);width:min(280px,calc(100vw - 32px));pointer-events:none;z-index:4;padding:9px 12px;box-sizing:border-box;border:1px solid #82dcd9aa;border-radius:11px;background:#14243ef0;color:#d3e8f0;text-align:center;font:12px/1.4 system-ui}
+#ugn-tidecast[hidden]{display:none}
+#ugn-tidecast strong,#ugn-tidecast span{display:block}
+#ugn-tidecast strong{font-size:13px;color:#8df6de}
+#ugn-tidecast[data-bite=true]{border-color:#ffdb86;background:#27203af5}
+#ugn-tidecast[data-bite=true] strong{color:#ffdb86;font-size:15px}
+#ugn-tidecast progress{width:100%;height:7px;accent-color:#ffdb86}
+.ugn-catch-stat{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--ugn-line);padding:6px 0}
+.ugn-catch-stat strong{color:var(--ugn-mint)}
+@media(max-height:480px){#ugn-tidecast{top:calc(50% + 12px);padding:5px 8px}}

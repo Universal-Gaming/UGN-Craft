@@ -3,7 +3,8 @@ import {rangedDelay} from './ranged.js';
 
 const drink=name=>name==='Water Bottle'||name==='Milk Bucket';
 
-export function useLabel(item,survival){
+export function useLabel(item,survival,reeling=false){
+ if(item?.name==='Fishing Rod')return reeling?'Reel':'Cast';
  if(rangedDelay(item?.name))return 'Shoot';
  if(!survival||!item)return 'Place';
  if(item.name==='Shield')return 'Block';
@@ -17,6 +18,6 @@ export function useLabel(item,survival){
 // change the selection. Never transfer a held action to another item.
 export function repeatGuard(inv,secondary){
  const item=inv.selectedItem,block=inv.selected;
- if(secondary&&item&&(item.category==='Armor'||item.category==='Food'||drink(item.name)))return null;
+ if(secondary&&item&&(item.category==='Armor'||item.category==='Food'||item.name==='Fishing Rod'||drink(item.name)))return null;
  return ()=>inv.selectedItem===item&&inv.selected===block;
 }

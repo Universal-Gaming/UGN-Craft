@@ -20,12 +20,12 @@ export function aimFeedback(scene,inv,survival){
   bolt.lookAt(end);
   elapsed=0;duration=delay/1000;
  }
- function update(dt,busy){
+ function update(dt,busy,reeling=false){
   elapsed+=dt;
   bolt.visible=!busy&&elapsed<.14;
   if(bolt.visible)bolt.position.lerpVectors(start,end,elapsed/.14);
   const item=inv.selectedItem,armed=rangedDelay(item?.name)>0;
-  const label=useLabel(item,survival);
+  const label=useLabel(item,survival,reeling);
   if(place&&label!==lastLabel){place.textContent=label;lastLabel=label}
   status.hidden=!armed||busy;
   if(status.hidden)return;
