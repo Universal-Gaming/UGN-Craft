@@ -1,3 +1,4 @@
+import {describeCreature} from './creature-focus.js';
 import {displayName} from './content-names.js';
 export function installPause({keys,online,flush,isBusy,journey}) {
   let returnToTitle=null,onTitle=null;
@@ -31,7 +32,14 @@ export function installTargetHUD(){
   const root=document.createElement('div');root.id='ugn-target';root.hidden=true;
   const name=document.createElement('span'),bar=document.createElement('progress');
   bar.hidden=true;bar.max=1;bar.setAttribute('aria-label','Mining progress');root.append(name,bar);document.body.append(root);
-  return {update(block,hits=0,required=0){
+  const hint=document.createElement('small');root.append(hint);
+  return {creature(m,survival){
+    const info=describeCreature(m,survival);
+    root.hidden=false;root.dataset.focus=info.hostile?'enemy':'wild';
+    name.textContent=info.title;hint.textContent=info.hint;
+    bar.hidden=false;bar.value=info.ratio;bar.setAttribute('aria-label','Creature health');
+  },update(block,hits=0,required=0){
+    if(root.dataset.focus){delete root.dataset.focus;hint.textContent='';bar.setAttribute('aria-label','Mining progress');}
     root.hidden=!block;if(!block)return;
     const unbreakable=required===Infinity;
     name.textContent=displayName(block)+(unbreakable?' · Unbreakable':'');

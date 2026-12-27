@@ -1,3 +1,5 @@
+import {rig,animate} from './animation.js';
+import {occludes} from './encounters.js';
 import {animals} from './animals.js';
 import {hostiles} from './hostiles.js';
 import {population,hostileNames} from './population.js';
@@ -15,7 +17,7 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
    return /Water|Lava|Log|Leaves/.test(b.name)?null:y+.5;
   }return null;
  }
- const sim=profile.online?null:population({state,seed,ground,frontier:profile.frontier,living:preset==='living'});
+ const sim=profile.online?null:population({state,seed,ground,solid:(x,y,z)=>occludes(blocks[world.get([x,y,z].join(","))]),frontier:profile.frontier,living:preset==='living'});
  function save(){if(sim&&!freshTitle)try{localStorage.setItem(key,JSON.stringify(sim.snapshot()))}catch{}}
  if(sim&&!freshTitle){addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})}
  function reward(m){
@@ -39,22 +41,23 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
   for(const m of frame){
    if(Math.hypot(camera.position.x-m.x,camera.position.z-m.z)>55)continue;
    active.add(m.id);let v=visuals.get(m.id);
-   if(!v){v=(hostileNames.includes(m.kind)?enemy:animal)(m);if(!v)continue;v.phase=0;v.base=v.g.scale.x/(m.baby?.5:1);visuals.set(m.id,v)}
-   v.m=m;v.g.scale.setScalar(v.base*(m.baby?.5:1));v.g.position.lerp(m,Math.min(1,dt*10));v.g.rotation.y=m.yaw;
-   v.phase+=dt*7;
-   if(v.type===0)v.body.position.y=Math.sin(v.phase*.4)*.14;
-   v.legs.forEach((leg,j)=>leg.rotation.x=Math.sin(v.phase+j*Math.PI/2)*.32);
+   if(!v){v=(hostileNames.includes(m.kind)?enemy:animal)(m);if(!v)continue;rig(v,m);v.base=v.g.scale.x/(m.baby?.5:1);visuals.set(m.id,v)}
+   v.m=m;v.g.scale.setScalar(v.base*(m.baby?.5:1));animate(v,m,dt);
   }
   for(const [id,v] of visuals)if(!active.has(id)){scene.remove(v.g);visuals.delete(id)}
  }
- function interact(ray,range,action,tool){
+ function focus(ray,range){
   let target;
-  for(const v of visuals.values()){const hit=ray.intersectObject(v.g,true)[0];if(hit&&hit.distance<range){range=hit.distance;target=v.m}}
+  for(const v of visuals.values()){if(v.g.position.distanceToSquared(ray.ray.origin)>(range+3)**2)continue;const hit=ray.intersectObject(v.g,true)[0];if(hit&&hit.distance<range){range=hit.distance;target=v.m}}
+  return target;
+ }
+ function interact(ray,range,action,tool){
+  const target=focus(ray,range);
   if(!target)return false;
   if(action==='use'&&products[target.kind]?.[0]!==tool&&animalFood[target.kind]!==tool)return false;
   const msg={type:'interact',id:target.id,action,tool};
   if(sim){const result=sim.act(camera.position,msg);if(!result)return false;reward(result);save()}else network.send?.(msg);
   return true;
  }
- return {update,interact,get day(){return day},positions:()=>frame};
+ return {update,focus,interact,get day(){return day},positions:()=>frame};
 }

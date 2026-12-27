@@ -8,7 +8,7 @@ import {guestName} from '../src/session.js';
 import {WebSocketServer,WebSocket} from 'ws';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:108,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
+const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:109,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
 const wss=new WebSocketServer({server,maxPayload:4096});const rooms=new Map();
 function send(ws,msg){if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify(msg))}
 function broadcast(room,msg,except){for(const p of room.values())if(p.ws!==except)send(p.ws,msg)}
@@ -36,7 +36,7 @@ room.set(id,{ws,state:null,name,modern,survival:m.survival===true});send(ws,{typ
 }
 if(m.type==='interact'){
  const player=room.get(id);
- if(!player?.modern||!player.state||Date.now()-lastAction<120||!(m.tool===null||typeof m.tool==='string'&&m.tool.length<=64))return;
+ if(!player?.modern||!player.state||Date.now()-lastAction<(m.action==="hit"?280:120)||!(m.tool===null||typeof m.tool==='string'&&m.tool.length<=64))return;
  lastAction=Date.now();
  const result=room.simulation.sim.act(player.state,m);
  if(result){send(ws,{type:'reward',...result});persist(room)}return;

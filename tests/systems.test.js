@@ -1,3 +1,4 @@
+import {rig,animate} from '../src/animation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {population} from '../src/population.js';
@@ -9,7 +10,9 @@ test('model factories can restore all species and damaged babies',()=>{
  const scene=new Scene(),wild=animals(scene,null,null,null,null,true),enemy=hostiles(scene);
  const sim=population({ground:()=>4});
  for(const kind of ['Cow','Sheep','Chicken','Pig','Glintback','Bristlewing','Sentinel','Skitter','Strider']){
- const m=sim.spawn(kind,0,0,true);assert.ok(wild(m)||enemy(m));
+ const m=sim.spawn(kind,0,0,true);const v=wild(m)||enemy(m);assert.ok(v);
+ rig(v,m);m.x+=.1;animate(v,m,.05);v.g.updateMatrixWorld();
+ v.g.traverse(part=>assert.ok(part.matrixWorld.elements.every(Number.isFinite)));
  }
  sim.act({x:0,y:5,z:0},{action:'hit',id:1,tool:null});
  const restored=population({ground:()=>4,state:JSON.parse(JSON.stringify(sim.snapshot()))});
