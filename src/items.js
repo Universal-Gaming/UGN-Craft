@@ -675,7 +675,8 @@ export const items=[
     "category": "Food"
   }
 ];
-export function itemIcon(item){
+export function itemIcon(item){return itemCanvas(item).toDataURL()}
+export function itemCanvas(item){
 const c=document.createElement('canvas');c.width=c.height=16;const ctx=c.getContext('2d');const col=item.color;
 const shade=f=>'#'+[16,8,0].map(s=>Math.min(255,Math.round((col>>s&255)*f)).toString(16).padStart(2,'0')).join('');
 const palette={o:shade(.42),d:shade(.72),m:shade(1),h:shade(1.28),w:'#51351f',b:'#91613a',l:'#c18b55',g:'#427b35',r:'#8b392a',s:'#f1d5a0'};
@@ -714,7 +715,7 @@ else if(item.name==='Potato')draw(['..ooooo...','.ohhmmdo..','ohmrmdddo.','ommmm
 else if(item.name==='Leather')draw(['oo......oo','ohoooooohd','ohmmmmmmdo','.ommmmmdo.','.ommmmmdo.','ohmmmmmmdo','odoooooodo','oo......oo'],3,4);
 else if(item.name==='Redstone Dust')draw(['...oo.....','..omdo.oo.','...oo.omdo','.oo..oooo.','omdoomdo..','.oooooo.oo','..omdo.omd','...oo...oo'],3,4);
 else draw(['...oooo...','..ohhmdo..','.ohmmmddo.','ohmmmmdddo','ommmdddddo','.omdddddo.','..oooooo..'],3,5);
-return c.toDataURL();
+return c;
 }
 
 for(const name of ['Raw Beef','Raw Pork','Raw Mutton','Raw Chicken','Cooked Pork','Cooked Mutton'])items.push({name,color:name.startsWith('Raw')?0xc96969:0x985a35,kind:'food',category:'Food'});
