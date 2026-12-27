@@ -56,8 +56,12 @@ export function installTargetHUD(){
     root.hidden=false;root.dataset.focus=info.hostile?'enemy':'wild';
     name.textContent=info.title;hint.textContent=info.hint;
     bar.hidden=false;bar.value=info.ratio;bar.setAttribute('aria-label','Creature health');
-  },update(block,hits=0,required=0){
-    if(root.dataset.focus){delete root.dataset.focus;hint.textContent='';bar.setAttribute('aria-label','Mining progress');}
+  },update(block,hits=0,required=0,deposit=null){
+    if(deposit){
+     root.dataset.focus=deposit.locked?'protected':'deposit';
+     hint.textContent=deposit.text;
+     bar.setAttribute('aria-label','Mining progress');
+    }else if(root.dataset.focus){delete root.dataset.focus;hint.textContent='';bar.setAttribute('aria-label','Mining progress');}
     root.hidden=!block;if(!block)return;
     const unbreakable=required===Infinity;
     name.textContent=displayName(block)+(unbreakable?' · Unbreakable':'');
