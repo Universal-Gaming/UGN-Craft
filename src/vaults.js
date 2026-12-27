@@ -29,3 +29,26 @@ export function buildVault(area,seed,cx,cz,ids){
 export const relics=vaults.map(v=>({name:v.loot,kind:'resource',category:'Resources',color:v.color}));
 export const blade={name:'Eclipse Saber',kind:'Sword',category:'Tools',color:0xbb95ff};
 export const forge={output:blade.name,count:1,ingredients:Object.fromEntries(relics.map(r=>[r.name,1]))};
+
+// A north-south stair tunnel links the surface trail to the guardian court.
+// Both exits are open, with a pair of alcoves below the central roof.
+export function buildPassage(area,seed,cx,cz,ids){
+ const v=vaults.find(v=>Math.floor(v.x/16)===cx&&Math.floor(v.z/16)+1===cz);
+ if(!v)return;
+ const y=floorAt(seed,v);
+ for(let t=0;t<16;t++)for(let x=-6;x<=6;x++){
+  const depth=Math.min(5,t,15-t),width=t>=5&&t<=10?6:2;
+  const pos=h=>[v.x+x,y+h,v.z+8+t].join(',');
+  const set=(h,n)=>area.set(pos(h),ids.get(n));
+  if(Math.abs(x)>width)continue;
+  for(let h=-depth;h+y<=55;h++)area.delete(pos(h));
+  set(-depth,x===0?'Star-Iron Inlay':v.stone);
+  if(Math.abs(x)===width){
+   for(let h=1-depth;h<=1;h++)set(h,h===-depth+2&&t%3===0?v.lamp:v.stone);
+  }else if(depth===5){
+   set(0,x===0&&t%2===0?v.lamp:v.stone);
+   if(Math.abs(x)===3&&[6,9].includes(t))for(let h=-4;h<=-1;h++)set(h,h===-2?v.lamp:v.stone);
+   if(Math.abs(x)===5&&t===8)set(-4,'Vault Cache');
+  }
+ }
+}
