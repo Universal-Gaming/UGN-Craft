@@ -125,3 +125,11 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 #ugn-atlas form input{width:0;flex:1}
 #ugn-atlas form button{min-width:94px;flex:none}
 #ugn-atlas .atlas-row button:first-child{overflow-wrap:anywhere}
+#ugn-perks{border:1px solid #514a88;background:#141d39;border-radius:12px;margin:9px 0}
+#ugn-perks summary{cursor:pointer;font-size:14px;font-weight:700;padding:14px;color:#b5f2fc}
+#ugn-perks>div{padding:0 10px 10px}
+#ugn-perks button{display:grid;width:100%;text-align:left;margin-top:6px;border-left:4px solid var(--accent);gap:5px}
+#ugn-perks button[aria-pressed=true]{background:#263e4f;border-color:var(--accent)}
+#ugn-perks strong{color:var(--accent);font-size:14px}
+#ugn-perks span{font-size:12px;color:#e3efff}
+#ugn-perks button:disabled{opacity:.68;cursor:default}

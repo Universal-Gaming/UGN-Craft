@@ -17,7 +17,8 @@ export function loadout(xp,saved){
    current=path;return true;
   },
   scale(type){return current?.id!==type?1:({stride:1.12,diver:.5,ward:.8,ember:.5,landing:.5})[type]??1},
-  mining(rule,item){
+  mining(rule,item,block){
+   if(block&&!/Stone|Cobble|Ore|Granite|Diorite|Andesite|Slate|Obsidian|Bricks|Aetherstone|Shale|Basalt/.test(block.name))return rule;
    if(current?.id!=='delver'||item?.kind!=='Pickaxe'||!rule.drop||rule.hits<2||rule.hits>4||!Number.isFinite(rule.hits))return rule;
    return {...rule,hits:rule.hits-1};
   }
