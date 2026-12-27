@@ -33,8 +33,13 @@ export function animate(v,m,dt){
  const stride=Math.sin(v.stride)*v.walk;
  const tell=m.wind>0?1:0,impact=m.strike>0?Math.sin(Math.PI*m.strike/.24):0;
  v.pace+=(tell-v.pace)*k;
- g.rotation.x=impact*.32-v.pace*.23-(m.stun>0?.24:0);
- g.rotation.z=m.stun>0?Math.sin(m.stun*11)*.16:0;
+ if(v.warning){
+  v.warning.visible=tell>0;
+  for(const ring of v.warning.children){ring.visible=ring.name===m.move;ring.material.opacity=.64+.31*Math.sin(v.clock*18)}
+  v.body.rotation.x=impact*.32-v.pace*.16;
+ }
+ g.rotation.x=v.warning?0:impact*.32-v.pace*.23-(m.stun>0?.24:0);
+ g.rotation.z=!v.warning&&m.stun>0?Math.sin(m.stun*11)*.16:0;
  v.tails?.forEach((tail,i)=>{tail.rotation.y=Math.sin(v.clock*3)*.38+(v.tails.length===2?(i?.36:-.36):0);tail.rotation.x=.28+.12*Math.cos(v.clock*4)});
  if(m.kind==='Gloam Hare')g.position.y+=Math.abs(stride)*.035;
  if(v.head)v.head.rotation.x+=((m.graze>0?1.02:.06*Math.sin(v.clock*2))-v.head.rotation.x)*k;

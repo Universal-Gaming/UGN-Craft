@@ -1,3 +1,4 @@
+import {vaultFor} from './vaults.js';
 import {rig,animate} from './animation.js';
 import {occludes} from './encounters.js';
 import {animals} from './animals.js';
@@ -6,7 +7,7 @@ import {population,hostileNames} from './population.js';
 import {products} from './fieldwork.js';
 import {animalFood} from './breeding.js';
 import {insideArea} from './world-library.js';
-export function creatureController({profile,scene,world,blocks,camera,seed,preset,survival,network,inv,drops,damage,limit,freshTitle}){
+export function creatureController({profile,scene,world,blocks,camera,seed,preset,survival,network,inv,drops,damage,limit,freshTitle,onVictory}){
  const animal=animals(scene,world,blocks,camera,drops.spawn,profile.frontier),enemy=hostiles(scene);
  const key=profile.key('ugncraft-mobs-v1'),visuals=new Map();let state,day=null,frame=[],timer=0,saveTime=0;
  if(!profile.online&&!freshTitle)try{state=JSON.parse(localStorage.getItem(key)||'null')}catch{}
@@ -17,15 +18,17 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
    return /Water|Lava|Log|Leaves/.test(b.name)?null:y+.5;
   }return null;
  }
- const sim=profile.online?null:population({state,seed,ground,solid:(x,y,z)=>occludes(blocks[world.get([x,y,z].join(","))]),frontier:profile.frontier,living:preset==='living',wild:preset==='wilds'});
+ const sim=profile.online?null:population({state,seed,ground,solid:(x,y,z)=>occludes(blocks[world.get([x,y,z].join(","))]),frontier:profile.frontier,living:preset==='living',wild:profile.wild,vault:profile.vault});
  function save(){if(sim&&!freshTitle)try{localStorage.setItem(key,JSON.stringify(sim.snapshot()))}catch{}}
  if(sim&&!freshTitle){addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})}
  function reward(m){
+  if(m.boss)onVictory?.(m);
   if(m.consume){const n=inv.stock.get(m.consume)||0;if(!n)return;inv.stock.set(m.consume,n-1);inv.refresh()}
   for(const name of m.items)if(m.at)drops.spawn(m.at,name,0x9cc5b5);else inv.collect(name);
  }
+ let clears=[],rest={};
  profile.receive=m=>{
-  if(m.type==='population'){frame=m.mobs;day=m.day}
+  if(m.type==='population'){frame=m.mobs;day=m.day;clears=m.clears||[];rest=m.rest||{}}
   if(m.type==='hurt'&&survival)damage(m.amount);
   if(m.type==='reward')reward(m);
   if(m.type==='pulse')profile.pulse?.(m.pos);
@@ -41,10 +44,10 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
   for(const m of frame){
    if(Math.hypot(camera.position.x-m.x,camera.position.z-m.z)>55)continue;
    active.add(m.id);let v=visuals.get(m.id);
-   if(!v){v=(hostileNames.includes(m.kind)?enemy:animal)(m);if(!v)continue;rig(v,m);v.base=v.g.scale.x/(m.baby?.5:1);visuals.set(m.id,v)}
+   if(!v){v=(vaultFor(m)||hostileNames.includes(m.kind)?enemy:animal)(m);if(!v)continue;rig(v,m);v.base=v.g.scale.x/(m.baby?.5:1);visuals.set(m.id,v)}
    v.m=m;v.g.scale.setScalar(v.base*(m.baby?.5:1));animate(v,m,dt);
   }
-  for(const [id,v] of visuals)if(!active.has(id)){scene.remove(v.g);visuals.delete(id)}
+  for(const [id,v] of visuals)if(!active.has(id)){v.dispose?.();scene.remove(v.g);visuals.delete(id)}
  }
  function focus(ray,range){
   let target;
@@ -56,8 +59,8 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
   if(!target)return false;
   if(action==='use'&&products[target.kind]?.[0]!==tool&&animalFood[target.kind]!==tool)return false;
   const msg={type:'interact',id:target.id,action,tool};
-  if(sim){const result=sim.act(camera.position,msg);if(!result)return false;reward(result);save()}else network.send?.(msg);
+  if(sim){const result=sim.act({...camera.position,survival},msg);if(!result)return false;reward(result);save()}else network.send?.(msg);
   return true;
  }
- return {update,focus,interact,get day(){return day},positions:()=>frame};
+ return {update,focus,interact,get clears(){return sim?[...sim.clears]:clears},get rest(){return sim?.rest||rest},get day(){return day},positions:()=>frame};
 }

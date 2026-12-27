@@ -61,7 +61,10 @@ rebuild();const network=multiplayer(scene,camera,seed,(pos,name)=>{if(typeof pos
 renderer.domElement.addEventListener('click',()=>{if(!matchMedia('(pointer: coarse)').matches&&!document.pointerLockElement)renderer.domElement.requestPointerLock?.();});
 addEventListener('mousemove',e=>{if(!uiBusy()&&document.pointerLockElement===renderer.domElement){camera.rotation.y-=e.movementX*.002;camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-e.movementY*.002,-1.55,1.55);}});
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());const ray=new THREE.Raycaster();ray.far=8;const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.005,1.005,1.005)),new THREE.LineBasicMaterial({color:0x222222}));outline.visible=false;scene.add(outline);
-const bedKey=profile.key('ugncraft-bed');let bedSpawn=null;try{bedSpawn=JSON.parse(localStorage.getItem(bedKey)||'null')}catch{}const vitalKey=profile.key('ugncraft-vitals');let savedVitals={};try{savedVitals=JSON.parse(localStorage.getItem(vitalKey)||'{}')||{}}catch{}const vitals=survivalVitals(savedVitals);const attacks=combatCooldown();let shieldUntil=0;const creatures=creatureController({profile,scene,world,blocks,camera,seed,preset,survival,network,inv,drops,limit,freshTitle,
+const bedKey=profile.key('ugncraft-bed');let bedSpawn=null;try{bedSpawn=JSON.parse(localStorage.getItem(bedKey)||'null')}catch{}const vitalKey=profile.key('ugncraft-vitals');let savedVitals={};try{savedVitals=JSON.parse(localStorage.getItem(vitalKey)||'{}')||{}}catch{}const vitals=survivalVitals(savedVitals);const attacks=combatCooldown();let shieldUntil=0;const creatures=creatureController({profile,scene,world,blocks,camera,seed,preset,survival,network,inv,drops,limit,freshTitle,onVictory(m){
+ xp.gain(m.xp);try{localStorage.setItem(xpKey,String(xp.xp))}catch{}
+ notice(m.boss+' defeated · +'+m.xp+' XP · '+m.items[0]);
+},
  damage:n=>vitals.damage(shieldDamage(n,performance.now()<shieldUntil&&inv.selectedItem?.name==='Shield')*(1-inv.protection()))});
 const systems=mechanics({world,blocks,loaded,save,lamps,markChunk,inside:(x,z)=>insideArea(x,z,limit),network,camera,creatures,profile});
 let burn=0;
