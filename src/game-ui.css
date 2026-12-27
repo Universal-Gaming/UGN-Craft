@@ -271,3 +271,18 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
 .ugn-catch-stat{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--ugn-line);padding:6px 0}
 .ugn-catch-stat strong{color:var(--ugn-mint)}
 @media(max-height:480px){#ugn-tidecast{top:calc(50% + 12px);padding:5px 8px}}
+/* Hearthworks — searchable placed-furnace batches, consistent with UGN menus. */
+#ugn-station.ugn-hearth{width:min(488px,calc(100vw - 24px));padding:18px}
+.ugn-hearth header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ugn-hearth header h2{margin:0}
+.ugn-hearth-work{display:grid;gap:7px;border:1px solid var(--ugn-line);padding:12px;border-radius:12px;background:#14283e}
+.ugn-hearth-work strong{color:var(--ugn-mint)}
+.ugn-hearth-work small,.ugn-hearth-recipe small{color:#c4d3e7;line-height:1.4}
+.ugn-hearth-work progress{width:100%;height:9px;accent-color:#87ecd5}
+.ugn-hearth-search{display:grid;gap:5px;margin:12px 0;color:#ccdbee;font-size:13px}
+.ugn-hearth-search input{width:100%;box-sizing:border-box;border:1px solid #6e859b;border-radius:9px;background:#122239;color:#fff;min-height:42px;padding:9px}
+#ugn-station.ugn-hearth .ugn-amount{z-index:1;padding:4px 0;background:var(--ugn-panel);font-size:13px}
+#ugn-station .ugn-hearth-recipe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;text-align:left;align-items:center;width:100%;margin:4px 0;min-height:60px}
+.ugn-hearth-recipe small{grid-column:1/-1;grid-row:2}
+.ugn-hearth-recipe span{font-size:11px;color:#9af4df;white-space:nowrap}
+#ugn-station .ugn-hearth-recipe:disabled{opacity:.53}
