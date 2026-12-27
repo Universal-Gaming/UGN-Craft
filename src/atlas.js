@@ -1,3 +1,4 @@
+import {nightSky} from './night-cycle.js';
 import {starfallMenu} from './starfall-menu.js';
 import {returnTrail,directions} from './return-trail.js';
 import {survey} from './landmarks.js';
@@ -5,7 +6,7 @@ import {discoveries} from './discoveries.js';
 import {chart,cartographer,tile,point} from './cartography.js';
 import {drawAtlas} from './atlas-view.js';
 import {vaults} from './vaults.js';
-export function installAtlas({profile,guide,stock,seed,world,blocks,camera,limit,keys,creatures,isBusy,onDiscovery}){
+export function installAtlas({getDay,profile,guide,stock,seed,world,blocks,camera,limit,keys,creatures,isBusy,onDiscovery}){
  const key=profile.key('ugncraft-atlas-v1');
  let raw;try{raw=JSON.parse(localStorage.getItem(key))}catch{}
  const trail=returnTrail(raw?.trail);
@@ -14,7 +15,7 @@ export function installAtlas({profile,guide,stock,seed,world,blocks,camera,limit
  let death=point(raw?.death)?raw.death:null,step=4,last='',dirty=false;
  const dialog=document.createElement('dialog');dialog.id='ugn-atlas';dialog.className='ugn-menu';
  dialog.setAttribute('aria-label','Expedition atlas');
- dialog.innerHTML='<header><h2>Expedition atlas</h2><button data-back>Back</button></header><div data-place></div><canvas width="640" height="336" aria-label="North-up terrain map. Tap to set a trail marker."></canvas><div class="atlas-toolbar"><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-clear>Stop tracking</button></div><p data-caption>Tap the map to mark a destination. Dark regions are unexplored.</p><details data-trail><summary>Return trail</summary><p data-info></p><div class="atlas-toolbar"><button data-record>Start recording</button><button data-retrace>Retrace</button><button data-erase>Clear trail</button></div></details><form><input maxlength="24" placeholder="Name this location" aria-label="Waypoint name" required><button>Save here</button></form><button class="ugn-full" data-scan>Find a nearby cabin or ruin</button><p data-survey></p><div data-pins></div><h3>Regions discovered</h3><p data-regions></p><p data-alert role="status"></p>';
+ dialog.innerHTML='<header><h2>Expedition atlas</h2><button data-back>Back</button></header><div data-place></div><div data-forecast></div><canvas width="640" height="336" aria-label="North-up terrain map. Tap to set a trail marker."></canvas><div class="atlas-toolbar"><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-clear>Stop tracking</button></div><p data-caption>Tap the map to mark a destination. Dark regions are unexplored.</p><details data-trail><summary>Return trail</summary><p data-info></p><div class="atlas-toolbar"><button data-record>Start recording</button><button data-retrace>Retrace</button><button data-erase>Clear trail</button></div></details><form><input maxlength="24" placeholder="Name this location" aria-label="Waypoint name" required><button>Save here</button></form><button class="ugn-full" data-scan>Find a nearby cabin or ruin</button><p data-survey></p><div data-pins></div><h3>Regions discovered</h3><p data-regions></p><p data-alert role="status"></p>';
  document.body.append(dialog);
  const find=s=>dialog.querySelector(s),canvas=find('canvas'),p=camera.position;
  const hud=document.createElement('div');hud.id='ugn-route';hud.hidden=true;document.querySelector('#hud').append(hud);
@@ -46,7 +47,14 @@ export function installAtlas({profile,guide,stock,seed,world,blocks,camera,limit
   trail.clear();save();render();
  };
  const studies=profile.wild&&guide?starfallMenu({profile,stock,seed,limit,position:p,visited:journal.found,seen:guide.seen,track}):null;
+ function forecast(){
+  const {seconds,shower}=nightSky(seed,getDay());
+  const text=shower>.01?'Meteor shower · Look up outside':'Meteor peak in '+Math.floor(seconds/60)+'m '+seconds%60+'s of play';
+  const el=find('[data-forecast]');
+  if(el.textContent!==text)el.textContent=text;
+ }
  function render(){
+  forecast();
   studies?.render();
   trailPanel();
   find('[data-regions]').textContent=[...journal.found].join('  ·  ')||'Explore to reveal regions.';
@@ -132,6 +140,7 @@ export function installAtlas({profile,guide,stock,seed,world,blocks,camera,limit
   death(restored){if(trail.path.length)trail.pause();if(!restored||!death)death={name:'Last fall',y:Math.round(p.y),x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save();return death},
   update(dt){
    clock-=dt;if(clock>0||document.body.classList.contains('ugn-title-flow'))return;clock=.2;
+   if(dialog.open)forecast();
    discover(!dialog.open&&!pause.open);
    if(!dialog.open&&trail.step(p)){dirty=true;if(trail.mode==='arrived')arrivalUntil=performance.now()+4500}
    if(trail.target){
