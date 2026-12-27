@@ -5,7 +5,15 @@ export async function awaitDiscord(sdk,notify,delay=15000,retries=[2000,6000,120
   if(done||sdk.isReady)return;
   try{sdk.handshake?.()}catch{/* the initial listener can still receive READY */}
  };
- const timers=retries.map(ms=>setTimeout(retry,ms));
+ const timers=[];
+ // Avoid a burst of overdue timers after a slow world load or app suspension.
+ function schedule(i){
+  if(i>=retries.length||done||sdk.isReady)return;
+  timers.push(setTimeout(()=>{
+   retry();schedule(i+1);
+  },retries[i]-(retries[i-1]||0)));
+ }
+ schedule(0);
  timers.push(setTimeout(()=>notify('Discord has not responded · Guest mode'),delay));
  const manual=()=>{if(!done)retry()};
  globalThis.addEventListener?.('ugn-retry-handshake',manual);
