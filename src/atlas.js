@@ -116,6 +116,7 @@ export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatu
  setInterval(()=>{if(dirty)save()},5000);
  let clock=0;
  return {
+  stats(){return {regions:journal.found.size,sites:sites.count}},
   death(){if(trail.path.length)trail.pause();death={name:'Last fall',y:Math.round(p.y),x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save()},
   update(dt){
    clock-=dt;if(clock>0||document.body.classList.contains('ugn-title-flow'))return;clock=.2;

@@ -192,3 +192,15 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 #ugn-inventory .ugn-plan-tile .ugn-part{font-size:12px;background:#144151;color:#a3feef;min-height:42px;overflow-wrap:anywhere}
 #ugn-station .ugn-take-all{width:100%;min-height:44px;background:#285e63;border-color:#8ce0d3;margin-top:8px}
 #ugn-station .ugn-take-all:disabled{opacity:.55}
+
+#ugn-wardrobe{border:1px solid var(--ugn-line);border-radius:12px;padding:0 12px;margin:12px 0}
+#ugn-wardrobe summary{padding:14px 0;color:var(--trail-edge);font-weight:700}
+#ugn-wardrobe p{margin:0 0 10px}
+#ugn-wardrobe div{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:8px;padding-bottom:12px}
+#ugn-wardrobe button{position:relative;text-align:left;overflow:hidden;padding:32px 9px 10px}
+#ugn-wardrobe button::before{content:'';position:absolute;inset:0 0 auto;height:22px;background:repeating-linear-gradient(135deg,var(--base) 0 16px,var(--edge) 16px 19px,var(--base) 19px 23px,var(--edge) 23px 29px)}
+#ugn-wardrobe button[aria-pressed=true]{border-color:var(--edge);background:var(--base)}
+#ugn-wardrobe button:disabled{opacity:.78;cursor:default}
+#ugn-wardrobe span{display:block;margin-top:4px;font-size:11px}
+body .ugn-slot.active{border-color:var(--trail-edge,#d3c4ff)!important;background:var(--trail-base,#6250a1)!important}
+#hud.compact{border-left-color:var(--trail-edge,#7debdc)!important}
