@@ -259,3 +259,4 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
 #ugn-build-guide small{display:block;color:#ffdf95;margin-bottom:8px}
 #ugn-build-step{color:#8ef4ed;font-size:12px}
 #hud.compact:has(#ugn-build-step:not([hidden])) :is(#vault-hud:has(progress[hidden]),#ugn-journey-hud,#ugn-border-status),#hud:has(#vault-hud progress:not([hidden])) #ugn-build-step{display:none}
+#ugn-atlas [data-forecast]{color:#d4c0ff;font-size:12px;margin:0 0 8px}

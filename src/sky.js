@@ -1,7 +1,9 @@
+import {starfallSky} from './starfall-sky.js';
 import * as THREE from 'three';
 import {wrap,orbit} from './sky-motion.js';
 
-export function skyDetails(scene,camera){
+export function skyDetails(scene,camera,seed){
+ const night=starfallSky(scene,camera,seed);
  const material=new THREE.MeshBasicMaterial({color:0xffffff});
  const clouds=new THREE.InstancedMesh(new THREE.BoxGeometry(),material,54);
  clouds.frustumCulled=false;
@@ -25,6 +27,7 @@ export function skyDetails(scene,camera){
  const axis=new THREE.Vector3();
  let drift=0;
  return {update(dt,daylight,day){
+  night(day);
   const p=camera.position;
   drift=(drift+dt*.32)%192;
   let n=0;
