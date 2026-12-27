@@ -85,7 +85,7 @@ const bedKey=profile.key('ugncraft-bed');let bedSpawn=null;try{bedSpawn=JSON.par
  notice(m.boss+' defeated · +'+m.xp+' XP · '+m.items[0]);
 },
  damage:n=>vitals.damage(bonus('ward')*shieldDamage(n,performance.now()<shieldUntil&&inv.selectedItem?.name==='Shield')*(1-inv.protection()))});
-const route=profile.vault?vaultHud(camera,creatures,survival):null;
+const route=profile.vault?vaultHud(camera,creatures,survival,world,blocks):null;
 const systems=mechanics({world,blocks,loaded,save,lamps,markChunk,inside:(x,z)=>insideArea(x,z,limit),network,camera,creatures,profile});
 let burn=0;
 function saveVitals(){if(survival)try{localStorage.setItem(vitalKey,JSON.stringify(vitals.snapshot()))}catch{}}if(survival){setInterval(saveVitals,2000);addEventListener('pagehide',saveVitals);}const farmKey=profile.key('ugncraft-farm');let farmData=[];try{farmData=JSON.parse(localStorage.getItem(farmKey)||'[]')}catch{}const farm=farmState(farmData);let cropCheck=0;function saveFarm(){try{localStorage.setItem(farmKey,JSON.stringify(farm.snapshot()))}catch{}}let air=20,drownClock=0;const vitalHUD=document.createElement('div');vitalHUD.id='ugn-vital-status';if(survival)document.querySelector('#hud').append(vitalHUD);let miningKey='',miningHits=0;const targetHUD=installTargetHUD();const message=document.createElement('div');message.setAttribute('role','status');message.style.color='#9af4ed';document.querySelector('#hud').append(message);

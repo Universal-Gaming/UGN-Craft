@@ -214,3 +214,6 @@ body .ugn-slot.active{border-color:var(--trail-edge,#d3c4ff)!important;backgroun
 .ugn-world-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
 .ugn-world-actions .ugn-world-card{overflow-wrap:anywhere}
 .ugn-world-actions button:last-child{color:var(--ugn-mint)}
+#ugn-dodge{position:fixed;left:50%;top:calc(50% - 65px);transform:translateX(-50%);z-index:5;pointer-events:none;text-align:center;padding:6px 12px;background:#341b2cf5;color:#ffdfaa;border:1px solid #ffa37a;border-radius:10px;white-space:pre;font:600 14px system-ui}
+#ugn-dodge progress{display:block;height:6px;width:100%;margin-top:4px;accent-color:#ffb074}
+body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,body:has(#ugn-death) #ugn-dodge{display:none}
