@@ -1,9 +1,28 @@
-// Keep the original SDK listener alive when the Activity resumes slowly.
-export async function awaitDiscord(sdk,notify,delay=15000){
- const timer=setTimeout(()=>notify('Discord sign-in pending · Playing as guest'),delay);
- try{await sdk.ready()}finally{clearTimeout(timer)}
+// Repeat only the frame handshake. Keep a single READY listener and OAuth flow.
+export async function awaitDiscord(sdk,notify,delay=15000,retries=[2000,6000,12000]){
+ let done=false;
+ const retry=()=>{
+  if(done||sdk.isReady)return;
+  try{sdk.handshake?.()}catch{/* the initial listener can still receive READY */}
+ };
+ const timers=[];
+ // Avoid a burst of overdue timers after a slow world load or app suspension.
+ function schedule(i){
+  if(i>=retries.length||done||sdk.isReady)return;
+  timers.push(setTimeout(()=>{
+   retry();schedule(i+1);
+  },retries[i]-(retries[i-1]||0)));
+ }
+ schedule(0);
+ timers.push(setTimeout(()=>notify('Discord has not responded · Guest mode'),delay));
+ const manual=()=>{if(!done)retry()};
+ globalThis.addEventListener?.('ugn-retry-handshake',manual);
+ try{await sdk.ready()}finally{
+  done=true;
+  timers.forEach(clearTimeout);
+  globalThis.removeEventListener?.('ugn-retry-handshake',manual);
+ }
 }
-
 const discordOrigins=new Set(['https://discord.com','https://discordapp.com','https://ptb.discord.com','https://ptb.discordapp.com','https://canary.discord.com','https://canary.discordapp.com','https://pax.discord.com']);
 export function parentOrigin(referrer,ancestor,storage){
  const key='ugn-activity-parent';
