@@ -29,11 +29,11 @@ export function survey(seed,world,blocks,saved){
   nearby(p){
    return [...sites.values()].sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)).slice(0,6);
   },
-  scan(p){
+  scan(p,limit){
    const found=[],x=Math.floor(p.x/16),z=Math.floor(p.z/16);
    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
     const q=locate(x+i,z+j);
-    if(q)found.push(q);
+    if(q&&(!limit||(q.x>=-limit&&q.x<limit&&q.z>=-limit&&q.z<limit)))found.push(q);
    }
    return found.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];
   },

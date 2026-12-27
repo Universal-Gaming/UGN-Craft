@@ -26,7 +26,8 @@ export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatu
  function render(){
   find('[data-regions]').textContent=[...journal.found].join('  ·  ')||'Explore to reveal regions.';
   const landmarks=[{name:'Spawn',x:0,z:10},...(death?[death]:[]),...(profile.vault?vaults:[]),...sites.nearby(p)];
-  find('[data-survey]').textContent='Sites surveyed · '+sites.count+'/128 · '+(3-sites.count%3)+' to next bonus';
+  find('[data-scan]').disabled=sites.count>=128;
+  find('[data-survey]').textContent=sites.count>=128?'Survey complete · 128 sites':'Sites surveyed · '+sites.count+'/128 · '+(3-sites.count%3)+' to next bonus';
   drawAtlas(canvas,map,sample,camera,step,landmarks,limit);
   find('[data-place]').textContent=sample(Math.round(p.x),Math.round(p.z)).name+'  ·  X '+Math.round(p.x)+'  Y '+Math.round(p.y)+'  Z '+Math.round(p.z);
   find('[data-in]').disabled=step>=8;find('[data-out]').disabled=step<=2;
@@ -47,7 +48,7 @@ export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatu
  }
  function track(q){map.track(q);save();render()}
  find('[data-scan]').onclick=()=>{
-  const site=sites.scan(p);
+  const site=sites.scan(p,limit);
   find('[data-alert]').textContent='';
   if(!site){
    find('[data-survey]').textContent='No new sites nearby. Explore farther and scan again.';

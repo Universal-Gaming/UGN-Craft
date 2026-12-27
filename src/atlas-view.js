@@ -24,6 +24,11 @@ export function drawAtlas(canvas,chart,sample,camera,step,landmarks,limit){
  }
  if(chart.target){
   c.strokeStyle='#fff8d4';c.lineWidth=3;c.setLineDash([6,7]);c.beginPath();c.moveTo(u,v);c.lineTo(...project(chart.target));c.stroke();c.setLineDash([]);
+  const [tx,tz]=project(chart.target);
+  if(tx>=0&&tx<=2*u&&tz>=0&&tz<=2*v){
+   c.fillStyle='#fff9ad';c.strokeStyle='#30244a';c.lineWidth=3;
+   c.beginPath();c.moveTo(tx,tz-12);c.lineTo(tx+10,tz);c.lineTo(tx,tz+12);c.lineTo(tx-10,tz);c.closePath();c.fill();c.stroke();
+  }
  }
  c.save();c.translate(u,v);c.rotate(-camera.rotation.y);c.beginPath();c.moveTo(0,-17);c.lineTo(-11,11);c.lineTo(0,6);c.lineTo(11,11);c.closePath();c.fillStyle='#fff';c.fill();c.strokeStyle='#131c40';c.stroke();c.restore();
  c.fillStyle='#0a1235ce';c.fillRect(8,8,54,36);c.fillRect(8,v*2-44,125,36);
