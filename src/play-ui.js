@@ -1,3 +1,4 @@
+import {mountLook} from './look-menu.js';
 import {installCompact} from './compact.js';
 import {describeCreature} from './creature-focus.js';
 import {displayName} from './content-names.js';
@@ -10,6 +11,7 @@ export function installPause({keys,online,flush,isBusy,journey,skillMenu}) {
   document.body.append(dialog);
   skillMenu?.mount(dialog);const sessionInfo=installCompact(dialog);
   const settings=dialog.querySelector('[data-settings]');
+  mountLook(settings);
   for(const id of ['ugn-mode-toggle','ugn-sound-toggle','ugn-graphics-toggle']){
     const control=document.getElementById(id);if(control)settings.append(control);
   }

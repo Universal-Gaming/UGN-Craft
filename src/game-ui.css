@@ -166,3 +166,13 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
  #ugn-inventory #ugn-slots{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))}
  #ugn-inventory #ugn-slots .ugn-slot{width:100%;height:clamp(32px,9vw,48px)}
 }
+
+.ugn-menu .ugn-look summary{font-weight:700;color:var(--ugn-mint);padding:14px 0}
+.ugn-look label,.ugn-look [data-reset]{grid-column:1/-1}
+.ugn-look label span{float:right;color:var(--ugn-mint);font-variant-numeric:tabular-nums}
+.ugn-menu .ugn-look input[type=range]{display:block;accent-color:var(--ugn-mint);padding:0;margin:0;touch-action:pan-y}
+.ugn-look button[aria-pressed]::after{display:block;content:'Off';color:#bccce5}
+.ugn-look button[aria-pressed=true]::after{content:'On';color:var(--ugn-mint)}
+.ugn-menu .ugn-look button[aria-pressed=true]{border-color:var(--ugn-mint)!important}
+.ugn-left-handed .ugn-touch-actions{right:auto!important;left:calc(12px + env(safe-area-inset-left))!important}
+.ugn-left-handed .ugn-touch-pad{left:auto!important;right:calc(18px + env(safe-area-inset-right))!important}
