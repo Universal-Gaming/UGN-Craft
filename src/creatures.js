@@ -47,14 +47,18 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
   }
   for(const [id,v] of visuals)if(!active.has(id)){scene.remove(v.g);visuals.delete(id)}
  }
- function interact(ray,range,action,tool){
+ function focus(ray,range){
   let target;
-  for(const v of visuals.values()){const hit=ray.intersectObject(v.g,true)[0];if(hit&&hit.distance<range){range=hit.distance;target=v.m}}
+  for(const v of visuals.values()){if(v.g.position.distanceToSquared(ray.ray.origin)>(range+3)**2)continue;const hit=ray.intersectObject(v.g,true)[0];if(hit&&hit.distance<range){range=hit.distance;target=v.m}}
+  return target;
+ }
+ function interact(ray,range,action,tool){
+  const target=focus(ray,range);
   if(!target)return false;
   if(action==='use'&&products[target.kind]?.[0]!==tool&&animalFood[target.kind]!==tool)return false;
   const msg={type:'interact',id:target.id,action,tool};
   if(sim){const result=sim.act(camera.position,msg);if(!result)return false;reward(result);save()}else network.send?.(msg);
   return true;
  }
- return {update,interact,get day(){return day},positions:()=>frame};
+ return {update,focus,interact,get day(){return day},positions:()=>frame};
 }

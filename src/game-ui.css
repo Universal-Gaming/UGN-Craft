@@ -102,3 +102,8 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 }
 #ugn-inventory .ugn-item:enabled{border-color:#729baf;background:#243854}
 #ugn-inventory .ugn-item:focus-visible{outline:2px solid #98efe0;outline-offset:-3px}
+#ugn-target[data-focus]{--species:#78f6da;border-color:var(--species);font-weight:700}
+#ugn-target[data-focus=enemy]{--species:#ff977f}
+#ugn-target[data-focus] small:not(:empty){display:block;margin-top:5px;font-weight:500;font-size:11px;color:#dce9ff}
+#ugn-target[data-focus] progress::-webkit-progress-value{background:var(--species)}
+#ugn-target[data-focus] progress::-moz-progress-bar{background:var(--species)}
