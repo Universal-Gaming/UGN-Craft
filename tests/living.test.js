@@ -60,3 +60,8 @@ test('all mineable block drops and animal loot resolve in inventory',()=>{
  for(const animal of species)for(const name of animal.loot)assert.ok(ids.has(name));
  assert.deepEqual(forageDrops({name:'Gravel'},()=>0),['Flint']);
 });
+test('fruit keeps its original harvest range and saplings have a separate range',()=>{
+ assert.deepEqual(forageDrops({name:'Oak Leaves'},()=>.14),['Apple']);
+ assert.deepEqual(forageDrops({name:'Oak Leaves'},()=>.2),['Oak Sapling']);
+ assert.deepEqual(forageDrops({name:'Oak Leaves'},()=>.4),[]);
+});
