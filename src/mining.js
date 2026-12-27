@@ -5,5 +5,5 @@ export function miningRule(block,item){const name=block?.name||'',kind=item?.kin
 
 // Supplemental harvests preserve the ordinary block drop.
 export function forageDrops(block,random=Math.random){if(block?.name==='Vault Cache')return ['Bread','Torch','Arrow',random()<.25?'Diamond':'Iron Ingot'];const name=block?.name||'';if(name==='Gravel'&&random()<.35)return ['Flint'];
-if(/Leaves$/.test(name)){const roll=random();if(roll<.15)return ['Apple'];if(roll<.35){const wood=name.slice(0,-7);if(['Oak','Birch','Spruce','Cherry','Pale Oak'].includes(wood))return [wood+' Sapling'];}
+if(/Leaves$/.test(name)){const roll=random();if(roll<.15)return ['Apple'];if(roll<.35){const wood=name.slice(0,-7)||'Oak';if(wood==='Mangrove')return ['Mangrove Propagule'];if(['Oak','Birch','Spruce','Cherry','Pale Oak'].includes(wood))return [wood+' Sapling'];}
 }if(name==='Short Grass'){const roll=random();if(roll<.35)return ['Wheat'];if(roll<.39)return ['Carrot'];if(roll<.43)return ['Potato'];}return []}
