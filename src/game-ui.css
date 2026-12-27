@@ -251,3 +251,4 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
  #hud.compact #ugn-route{margin:1px 0;font-size:11px}
  #hud.compact #ugn-plan:not([hidden])~#ugn-route{display:none}
 }
+#ugn-target[data-focus=protected]{--species:#ffcd80}
