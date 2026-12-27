@@ -1,5 +1,6 @@
+import {repeatGuard} from './touch-use.js';
 import {turn} from './look.js';
-export function installTouch(canvas,camera,keys,edit){
+export function installTouch(canvas,camera,keys,edit,inv){
 if(!matchMedia('(pointer: coarse)').matches && !navigator.maxTouchPoints && !/Android|iPhone|iPad/i.test(navigator.userAgent) && !new URLSearchParams(location.search).has('touch'))return;
 canvas.style.touchAction='none';
 const hud=document.querySelector('#hud');const sdkStatus=hud.querySelector('#status');sdkStatus.style.cssText='display:block;font-size:10px;line-height:1.25;overflow-wrap:anywhere;margin-top:4px';hud.querySelectorAll('p')[1].textContent='Drag to look • Joystick to move';
@@ -21,5 +22,31 @@ for(const [label,key,action] of [['Up','Space'],['Down','ControlLeft'],['Mine',n
  if(mode)new MutationObserver(sync).observe(mode,{childList:true,characterData:true,subtree:true});
  sync();
 }
-let repeatStart=null,repeatInterval=null,activePointer=null;function stop(){clearTimeout(repeatStart);clearInterval(repeatInterval);repeatStart=repeatInterval=null;activePointer=null;if(key)keys.delete(key);}b.onpointerdown=e=>{if(activePointer!==null)return;e.preventDefault();activePointer=e.pointerId;b.setPointerCapture(e.pointerId);if(key)keys.add(key);else{action();repeatStart=setTimeout(()=>{if(activePointer!==null)repeatInterval=setInterval(action,180)},350);}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=stop;addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});}
+let repeatStart=null,repeatInterval=null,activePointer=null;
+function stop(){
+ clearTimeout(repeatStart);clearInterval(repeatInterval);
+ repeatStart=repeatInterval=null;activePointer=null;
+ if(key)keys.delete(key);
+}
+b.onpointerdown=e=>{
+ if(activePointer!==null)return;
+ e.preventDefault();activePointer=e.pointerId;b.setPointerCapture(e.pointerId);
+ if(key){keys.add(key);return}
+ const canRepeat=repeatGuard(inv,label==='Place');
+ action();
+ if(!canRepeat||activePointer===null)return;
+ repeatStart=setTimeout(()=>{
+  if(activePointer===null)return;
+  repeatInterval=setInterval(()=>{
+   if(!canRepeat()||inv.opened||document.querySelector('dialog[open]')){stop();return}
+   action();
+  },180);
+ },350);
+};
+b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+ if(e.pointerId===activePointer)stop();
+};
+addEventListener('blur',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+}
 }

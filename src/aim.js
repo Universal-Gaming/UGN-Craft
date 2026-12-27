@@ -1,3 +1,4 @@
+import {useLabel} from './touch-use.js';
 import * as THREE from 'three';
 import {rangedDelay} from './ranged.js';
 
@@ -24,7 +25,7 @@ export function aimFeedback(scene,inv,survival){
   bolt.visible=!busy&&elapsed<.14;
   if(bolt.visible)bolt.position.lerpVectors(start,end,elapsed/.14);
   const item=inv.selectedItem,armed=rangedDelay(item?.name)>0;
-  const label=armed?'Shoot':survival&&item?.name==='Shield'?'Block':survival&&item?.category==='Armor'?'Equip':survival&&item?.kind==='food'&&!['Carrot','Potato','Beetroot','Sweet Berries','Wheat'].includes(item.name)?'Eat':'Place';
+  const label=useLabel(item,survival);
   if(place&&label!==lastLabel){place.textContent=label;lastLabel=label}
   status.hidden=!armed||busy;
   if(status.hidden)return;
