@@ -34,5 +34,5 @@ export function equipmentGeometry({data,width,height}){
 }
 export function handPose(aspect){
  const scale=Math.min(1,Math.max(.34,aspect*.98));
- return {scale,x:Math.min(.55,aspect*.405),y:-.41-.045*scale};
+ return {scale,x:Math.min(.55,aspect*.405),y:-.225-.23*scale};
 }

@@ -1,3 +1,4 @@
+import {look} from './look.js';
 import * as THREE from 'three';
 import {itemCanvas} from './items.js';
 import {equipmentGeometry,handPose} from './equipment.js';
@@ -15,8 +16,8 @@ export function heldView(camera,materials,inv){
  const gear=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true}));
  gear.position.set(-.025,.085,-.145);gear.rotation.set(.15,.5,.14);
  group.add(gear);gear.visible=false;
- let previous=null,last=-2,swing=0,aspect=0,pose;
- function update(dt,moving){
+ let previous=null,last=-2,swing=0,guard=0,aspect=0,pose;
+ function update(dt,moving,blocking){
   const item=inv.selectedItem;
   if(item!==previous){
    previous=item;gear.visible=!!item;
@@ -38,13 +39,17 @@ export function heldView(camera,materials,inv){
   }
   if(aspect!==camera.aspect){
    aspect=camera.aspect;pose=handPose(aspect);
-   group.scale.setScalar(pose.scale);
+
    lens.aspect=aspect;lens.fov=camera.fov;lens.updateProjectionMatrix();
   }
   swing=Math.max(0,swing-dt*4);
-  const wave=Math.sin(swing*Math.PI);
-  group.rotation.set(-.25-wave*.75,-.4-wave*.22,.15+wave*.25);
-  group.position.set(pose.x-wave*.09*pose.scale,pose.y+Math.sin(performance.now()*.012)*(moving?.018:.004)-wave*.06,-.85);
+  const side=look.leftHanded?-1:1;
+  guard+=((blocking?1:0)-guard)*(1-Math.exp(-dt*18));
+  const wave=Math.sin(swing*Math.PI)*(1-guard);
+  const scale=pose.scale*(1+guard*.38);
+  group.scale.set(side*scale,scale,scale);
+  group.rotation.set(-.25-wave*.75,side*(-.4-wave*.22),side*(.15+wave*.25-guard*.28));
+  group.position.set(side*(pose.x*(1-guard*.48)-wave*.09*pose.scale),pose.y+guard*.10+Math.sin(performance.now()*.012)*(moving?.018:.004)-wave*.06,-.85);
   group.visible=!inv.opened;
  }
  function draw(renderer){
