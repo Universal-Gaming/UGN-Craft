@@ -7,7 +7,7 @@ export function describeCreature(m,survival){
  const hostile=hostileNames.includes(m.kind);
  let hints=[];
  if(m.baby)hints.push('Grows in '+Math.ceil(m.baby)+'s');
- else if(hostile)hints.push(survival?'Hostile':'Hostile species');
+ else if(hostile)hints.push(m.wind>0?'Dodge now!':m.stun>0?'Staggered':m.cool>0?'Recovering':survival?'Hostile':'Hostile species');
  else if(survival){
   if(m.love)hints.push('Seeking mate');
   else if(m.cool)hints.push('Resting '+Math.ceil(m.cool)+'s');
