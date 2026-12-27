@@ -42,3 +42,14 @@ test('classic saved world presets default safely; Frontier progress extends the 
  assert.ok(e.entries.filter(g=>frontierGoals.some(f=>f.id===g.id)).every(g=>g.done));
  assert.equal(e.complete,false);
 });
+
+import {displayName,nameMatches} from '../src/content-names.js';
+test('legacy content names get distinct visible labels without changing canonical save keys',()=>{
+ assert.equal(displayName('Netherite Pickaxe'),'Voidsteel Pickaxe');
+ assert.equal(displayName('Redstone Dust'),'Flux Powder');
+ assert.ok(nameMatches('Redstone Dust','flux'));
+ assert.ok(nameMatches('Redstone Dust','redstone'));
+ const names=[...blocks,...items].map(b=>displayName(b.name));
+ assert.equal(new Set(names).size,names.length);
+ assert.equal(names.filter(n=>/Netherite|Netherrack|Ender Pearl|Purpur|Redstone|Froglight|Nether Wart|Glowstone/i.test(n)).length,0);
+});

@@ -1,3 +1,4 @@
+import {displayName} from './content-names.js';
 export function installPause({keys,online,flush,isBusy,journey}) {
   let returnToTitle=null,onTitle=null;
   const button=document.createElement('button');button.id='ugn-pause-toggle';button.textContent='Menu';button.title='Game menu (P)';button.setAttribute('aria-label','Open game menu');document.body.append(button);
@@ -33,7 +34,7 @@ export function installTargetHUD(){
   return {update(block,hits=0,required=0){
     root.hidden=!block;if(!block)return;
     const unbreakable=required===Infinity;
-    name.textContent=block+(unbreakable?' · Unbreakable':'');
+    name.textContent=displayName(block)+(unbreakable?' · Unbreakable':'');
     bar.hidden=unbreakable||required<=1||hits<=0;
     if(!bar.hidden)bar.value=Math.min(1,hits/required);
   }};

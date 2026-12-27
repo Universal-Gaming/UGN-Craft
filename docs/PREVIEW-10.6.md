@@ -9,9 +9,9 @@ The next step toward an original UGN Studios voxel survival game. World Gate (10
 - Original Glintback and Bristlewing wildlife (local Frontier worlds); Rift Sentinel, plated Skitter and Gloom Strider night enemies, with distinct silhouettes. Frontier uses Rift Husk loot.
 - Ten expedition objectives in Frontier worlds, including mining Frontier minerals, crafting a Stellar Lantern and placing it at your outpost.
 - No existing numeric block IDs moved. New generation is local-only and new pack recipes/items are excluded from hosted catalog to prevent mixed-client world edits.
-- No new licensed third-party art or recognizable existing-game characters. The older preview catalog still needs a legacy naming and visual identity audit; keep its stored keys compatible.
+- No new licensed third-party art or recognizable existing-game characters. Inherited distinctive material labels now use original UGN display names, while stable save keys remain compatible. A deeper legacy visual identity and provenance audit remains needed.
 
 ## Release gates
 - Unit tests cover named worlds, legacy keys, save profiles, checkpoints, expedition progression, deterministic generation, item/recipe reference validity, ore harvest and recipe consumption.
-- Production build and mobile/browser smoke tests. Discord-device validation and multi-client server-authoritative inventory/creature synchronization remain outstanding.
+- Production build, mobile/browser smoke tests, local backend join, peer updates, block edit and chat smoke tests. Discord-device validation and multi-client server-authoritative inventory/creature synchronization remain outstanding.
 - No cosmetic purchases or payment code. Monetization is deferred until server authority, Discord policies, entitlement validation and game retention are ready.

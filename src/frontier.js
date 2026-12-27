@@ -30,7 +30,7 @@ export const frontierRecipes=[
  {output:'Aurora Mosaic',count:4,ingredients:{'Lumicrystal Shard':1,'Verdigris Shale':4}},
  {output:'Stellar Lantern',count:1,ingredients:{'Lumicrystal Shard':2,'Star-Iron Fragment':1,Glass:2}},
  {output:'Woven Reed Panel',count:2,ingredients:{Glowfern:2,'Ember Tuft':2,Stick:2}},
- {output:'Aurora Mosaic',count:2,ingredients:{'Glint Scale':1,'Frostglass Stone':2}},
+ {output:'Aurora Mosaic',count:2,ingredients:{'Glint Scale':1,'Bristle Plume':1,'Frostglass Stone':2}},
  {output:'Stellar Lantern',count:1,ingredients:{'Rift Husk':2,'Lumicrystal Shard':1,Glass:2}}
 ];
 export const frontierRegions=[
