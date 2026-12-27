@@ -49,3 +49,11 @@ test('three-guardian campaign respects locks, saves victories and yields one sab
  }
  assert.ok(craftRecipe(forge,stock));assert.equal(stock.get('Eclipse Saber'),1);assert.ok(!craftRecipe(forge,stock));
 });
+test('atlas and guardian bearings survive repeated turns in either direction',async()=>{
+ const {bearing}=await import('../src/vault-hud.js');
+ for(const turns of [-25,-2,0,3,30]){
+  const camera={position:{x:0,z:0},rotation:{y:turns*2*Math.PI}};
+  assert.equal(bearing(camera,{x:0,z:-8}),'↑ 8 m');
+  assert.equal(bearing(camera,{x:8,z:0}),'→ 8 m');
+ }
+});
