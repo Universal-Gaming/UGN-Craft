@@ -8,3 +8,11 @@ test('late Discord ready continues the same authorization path once',async()=>{
  await new Promise(r=>setTimeout(r,15));
  assert.match(statuses[0],/pending/);resolve();await pending;assert.equal(calls,1);
 });
+import {parentOrigin} from '../src/ready.js';
+test('world navigation retains a trusted Discord origin and ignores arbitrary referrers',()=>{
+ let value;const store={setItem(k,v){value=v},getItem(){return value}};
+ assert.equal(parentOrigin('https://ptb.discord.com/channels/1',null,store),'https://ptb.discord.com');
+ assert.equal(parentOrigin('https://123.discordsays.com/?seed=42',null,store),'https://ptb.discord.com');
+ assert.equal(parentOrigin('https://discord.com.example.org','https://example.org',null),'https://discord.com');
+ assert.equal(parentOrigin('','https://canary.discord.com',null),'https://canary.discord.com');
+});

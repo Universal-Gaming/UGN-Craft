@@ -12,7 +12,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function join(){
  const ws=new WebSocket('ws://localhost:5182');const msgs=[];ws.on('message',buf=>msgs.push(JSON.parse(buf)));
  await once(ws,'open');const send=m=>ws.send(JSON.stringify(m));
- send({type:'join',protocol:108,room:'qa',seed:42,survival:true});send({type:'position',x:0,y:13,z:10,yaw:0});
+ send({type:'join',protocol:108,preset:process.argv.includes('--wilds')?'wilds':'classic',room:'qa',seed:42,survival:true});send({type:'position',x:0,y:13,z:10,yaw:0});
  return {ws,send,msgs,async get(f){for(let i=0;i<150;i++){const m=msgs.find(f);if(m)return m;await wait(100)}throw Error('Timed out '+f)}};
 }
 try{
