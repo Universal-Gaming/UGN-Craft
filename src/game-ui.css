@@ -217,3 +217,12 @@ body .ugn-slot.active{border-color:var(--trail-edge,#d3c4ff)!important;backgroun
 #ugn-dodge{position:fixed;left:50%;top:calc(50% - 65px);transform:translateX(-50%);z-index:5;pointer-events:none;text-align:center;padding:6px 12px;background:#341b2cf5;color:#ffdfaa;border:1px solid #ffa37a;border-radius:10px;white-space:pre;font:600 14px system-ui}
 #ugn-dodge progress{display:block;height:6px;width:100%;margin-top:4px;accent-color:#ffb074}
 body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,body:has(#ugn-death) #ugn-dodge{display:none}
+#ugn-death{position:fixed;inset:0;z-index:200;display:grid;place-items:center;color:#f6f6ff;background:#170e23cc;padding:16px;overflow:auto}
+#ugn-death section{background:linear-gradient(145deg,#311d3e,#12223a);border:1px solid #ab7298;border-radius:18px;width:min(360px,100%);padding:22px;box-sizing:border-box}
+#ugn-death strong{color:#ffb58b;font-size:12px;letter-spacing:.12em}
+#ugn-death h1{font-size:26px;margin:10px 0}
+#ugn-death p{color:#d6d8ee;line-height:1.4;font-size:14px}
+#ugn-death [data-place]{color:#91f3df;font-weight:600}
+#ugn-death label{display:flex;align-items:center;gap:8px;min-height:46px;font-size:14px}
+#ugn-death input{width:20px;height:20px;accent-color:#77eed5}
+#ugn-death button{padding:14px;width:100%;border-radius:10px;background:#84f4dc;color:#142139;font-weight:700;border:0}
