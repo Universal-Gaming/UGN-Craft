@@ -19,7 +19,7 @@ export function installPause({keys,online,flush,isBusy,journey}) {
   const worldButton=document.querySelector('#ugn-worlds-toggle'),chatButton=document.querySelector('#ugn-chat-toggle');
   if(worldButton)worldButton.hidden=true;
   const chat=dialog.querySelector('[data-chat]');if(chatButton){chatButton.hidden=true;chat.hidden=false;chat.textContent='World chat';}
-  function open(titleReturn=null){if(dialog.open||isBusy())return;returnToTitle=titleReturn;dialog.querySelector('[data-resume]').textContent=titleReturn?'Back to title':'Resume game';dialog.querySelector('[data-worlds]').hidden=!!titleReturn;dialog.querySelector('[data-title]').hidden=!!titleReturn;chat.hidden=!!titleReturn||!chatButton;keys.clear();document.exitPointerLock?.();flush();syncDiagnostics();dialog.showModal();}
+  function open(titleReturn=null){if(dialog.open||isBusy())return;returnToTitle=titleReturn;dialog.querySelector('[data-resume]').textContent=titleReturn?'Back to title':'Resume game';dialog.querySelector('[data-worlds]').hidden=!!titleReturn;dialog.querySelector('[data-resume]').nextElementSibling.hidden=!!titleReturn;dialog.querySelector('[data-title]').hidden=!!titleReturn;chat.hidden=!!titleReturn||!chatButton;keys.clear();document.exitPointerLock?.();flush();syncDiagnostics();dialog.showModal();}
   function close(){if(dialog.open)dialog.close();}
   button.onclick=()=>open();dialog.querySelector('[data-resume]').onclick=close;
   dialog.querySelector('[data-worlds]').onclick=()=>{close();worldButton?.click();};

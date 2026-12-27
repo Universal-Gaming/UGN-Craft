@@ -1,0 +1,78 @@
+import {chart,cartographer,tile,point} from './cartography.js';
+import {drawAtlas} from './atlas-view.js';
+import {vaults} from './vaults.js';
+import {bearing} from './vault-hud.js';
+export function installAtlas({profile,seed,camera,limit,keys,creatures,isBusy}){
+ const key=profile.key('ugncraft-atlas-v1');
+ let raw;try{raw=JSON.parse(localStorage.getItem(key))}catch{}
+ const map=chart(raw),sample=cartographer(seed,profile);
+ let death=point(raw?.death)?raw.death:null,step=4,last='',dirty=false;
+ const dialog=document.createElement('dialog');dialog.id='ugn-atlas';dialog.className='ugn-menu';
+ dialog.setAttribute('aria-label','Expedition atlas');
+ dialog.innerHTML='<header><h2>Expedition atlas</h2><button data-back>Back</button></header><div data-place></div><canvas width="640" height="336" aria-label="North-up terrain map. Tap to set a trail marker."></canvas><div class="atlas-toolbar"><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-clear>Stop tracking</button></div><p data-caption>Tap the map to mark a destination. Dark regions are unexplored.</p><form><input maxlength="24" placeholder="Name this location" aria-label="Waypoint name" required><button>Save here</button></form><div data-pins></div><p data-alert role="status"></p>';
+ document.body.append(dialog);
+ const find=s=>dialog.querySelector(s),canvas=find('canvas'),p=camera.position;
+ const hud=document.createElement('div');hud.id='ugn-route';hud.hidden=true;document.querySelector('#hud').append(hud);
+ const pause=document.querySelector('#ugn-pause'),entry=document.createElement('button');
+ entry.textContent='Expedition atlas';entry.className='ugn-full';pause.querySelector('[data-resume]').after(entry);
+ let back=false;
+ function save(){
+  try{localStorage.setItem(key,JSON.stringify({...map.snapshot(),death}));dirty=false}
+  catch{find('[data-alert]').textContent='Atlas storage unavailable. Changes will last this session.'}
+ }
+ function render(){
+  const landmarks=[{name:'Spawn',x:0,z:10},...(death?[death]:[]),...(profile.vault?vaults:[])];
+  drawAtlas(canvas,map,sample,camera,step,landmarks,limit);
+  find('[data-place]').textContent=sample(Math.round(p.x),Math.round(p.z)).name+'  ·  X '+Math.round(p.x)+'  Y '+Math.round(p.y)+'  Z '+Math.round(p.z);
+  find('[data-in]').disabled=step>=8;find('[data-out]').disabled=step<=2;
+  find('[data-clear]').disabled=!map.target;
+  const list=find('[data-pins]');list.replaceChildren();
+  for(const q of [...map.pins,...landmarks]){
+   const row=document.createElement('div'),button=document.createElement('button');row.className='atlas-row';
+   button.textContent=(q.boss&&creatures.clears.includes(q.boss)?'✓ ':'')+q.name+' · '+bearing(camera,q);
+   button.className=q.boss?'atlas-vault':'';
+   button.onclick=()=>track(q);row.append(button);
+   if(map.pins.includes(q)){
+    const del=document.createElement('button');del.textContent='×';del.setAttribute('aria-label','Remove '+q.name);
+    del.onclick=()=>{map.remove(q);save();render()};row.append(del);
+   }
+   list.append(row);
+  }
+  find('[data-caption]').textContent=map.target?'Tracking '+map.target.name+' · '+bearing(camera,map.target)+' · X '+map.target.x+' Z '+map.target.z:'Tap the map to mark a destination. Dark regions are unexplored.';
+ }
+ function track(q){map.track(q);save();render()}
+ find('[data-clear]').onclick=()=>track(null);
+ find('[data-in]').onclick=()=>{step*=2;render()};
+ find('[data-out]').onclick=()=>{step/=2;render()};
+ canvas.onclick=e=>{
+  const r=canvas.getBoundingClientRect();
+  const clamp=n=>limit?Math.max(-limit,Math.min(limit-1,Math.round(n))):Math.round(n);
+  track({name:'Trail marker',x:clamp(p.x+((e.clientX-r.left)/r.width-.5)*canvas.width/step),z:clamp(p.z+((e.clientY-r.top)/r.height-.5)*canvas.height/step)});
+ };
+ find('form').onsubmit=e=>{
+  e.preventDefault();const input=find('input');
+  if(!map.mark(input.value,p)){find('[data-alert]').textContent='Use a name and keep up to 12 locations.';return}
+  input.value='';find('[data-alert]').textContent='';save();render();
+ };
+ function open(fromMenu){
+  if(dialog.open)return;
+  if(fromMenu)pause.close();else if(isBusy())return;
+  back=fromMenu;keys.clear();document.exitPointerLock?.();render();dialog.showModal();dialog.scrollTop=0;
+ }
+ entry.onclick=()=>open(true);
+ find('[data-back]').onclick=()=>dialog.close();
+ dialog.onclose=()=>{keys.clear();if(back)document.querySelector('#ugn-pause-toggle').click()};
+ addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){if(dialog.open)dialog.close();else open(false)}});
+ addEventListener('pagehide',save);
+ setInterval(()=>{if(dirty)save()},5000);
+ let clock=0;
+ return {
+  death(){death={name:'Last fall',x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save()},
+  update(dt){
+   clock-=dt;if(clock>0||document.body.classList.contains('ugn-title-flow'))return;clock=.2;
+   const k=tile(p.x,p.z);if(k!==last){last=k;if(map.visit(p))dirty=true}
+   const q=map.target;hud.hidden=!q;
+   if(q)hud.textContent=q.name+' · '+bearing(camera,q);
+  }
+ };
+}

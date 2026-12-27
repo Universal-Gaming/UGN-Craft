@@ -113,3 +113,12 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 #vault-hud progress{accent-color:#fa8457;height:8px;width:100%}
 #hud:has(#vault-hud) #ugn-journey-hud{display:none}
 @media(max-height:500px){#hud:has(#vault-hud) #ugn-save-status,#hud:has(#vault-hud)>strong{display:none}}
+#ugn-atlas header,#ugn-atlas form,.atlas-row,.atlas-toolbar{display:flex;gap:8px;align-items:center;margin:7px 0}
+#ugn-atlas h2,.atlas-row button:first-child,.atlas-toolbar button:last-child{flex:1}
+#ugn-atlas form button{white-space:nowrap}
+#ugn-atlas canvas{width:100%;height:auto;cursor:crosshair;border-radius:10px;border:1px solid #487293;box-sizing:border-box;touch-action:manipulation}
+#ugn-atlas [data-place],#ugn-route{color:#80f1d9;font-size:12px;margin:4px 0}
+#ugn-atlas .atlas-vault{color:#ffcb87}
+#ugn-atlas .atlas-row button:first-child{text-align:left}
+#ugn-atlas button{min-width:42px}
+#ugn-pause .ugn-full+.ugn-full{margin-top:8px}
