@@ -183,3 +183,6 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 #ugn-journal p{margin:0 0 4px;line-height:1.5}
 #hud:has(#vault-hud progress[hidden]):not(:has(#ugn-plan:not([hidden]))) #ugn-journey-hud[data-pinned=true]{display:block}
 #hud:has(#ugn-journey-hud[data-pinned=true]) #vault-hud:has(progress[hidden]){display:none}
+#ugn-atlas [data-trail] summary{color:#ffce91;padding:13px 0}
+#ugn-atlas [data-trail] .atlas-toolbar{flex-wrap:wrap}
+#ugn-atlas [data-trail] button{flex:1 1 auto}

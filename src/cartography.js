@@ -14,7 +14,7 @@ export function chart(saved={}){
   const i=pins.findIndex(v=>v.name===name);
   if(i>=0)pins.splice(i,1);
   if(pins.length===12)return false;
-  target={name,x:Math.round(p.x),z:Math.round(p.z)};pins.unshift(target);return true;
+  target={name,x:Math.round(p.x),z:Math.round(p.z)};if(Number.isFinite(p.y))target.y=Math.round(p.y);pins.unshift(target);return true;
  }
  function visit({x,z}){
   const before=seen.size;
