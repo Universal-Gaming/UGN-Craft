@@ -1,3 +1,4 @@
+import {occludes} from './encounters.js';
 import {animals} from './animals.js';
 import {hostiles} from './hostiles.js';
 import {population,hostileNames} from './population.js';
@@ -15,7 +16,7 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
    return /Water|Lava|Log|Leaves/.test(b.name)?null:y+.5;
   }return null;
  }
- const sim=profile.online?null:population({state,seed,ground,frontier:profile.frontier,living:preset==='living'});
+ const sim=profile.online?null:population({state,seed,ground,solid:(x,y,z)=>occludes(blocks[world.get([x,y,z].join(","))]),frontier:profile.frontier,living:preset==='living'});
  function save(){if(sim&&!freshTitle)try{localStorage.setItem(key,JSON.stringify(sim.snapshot()))}catch{}}
  if(sim&&!freshTitle){addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})}
  function reward(m){
