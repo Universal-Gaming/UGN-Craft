@@ -1825,3 +1825,5 @@ extraBlocks.push({name:'Red Bed',color:0xb43b40,shape:'bed'});
 for(const b of [...extraBlocks])if(['door','gate','trapdoor'].includes(b.shape))extraBlocks.push({...b,name:b.name+' (Open)',shape:b.shape+'Open',open:true});
 
 extraBlocks.push(...frontierBlocks);
+
+extraBlocks.push({name:'Birch Stripped Log',color:0xdcc99a},{name:'Spruce Stripped Log',color:0x886749});
