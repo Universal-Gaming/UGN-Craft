@@ -34,3 +34,42 @@ export function trials(saved){
   }
  };
 }
+
+export const targets=[15000,22000,30000];
+export const medals=book=>vaults.filter((v,i)=>book?.best.get(v.boss)<=targets[i]).length;
+export function soloTrials(profile){
+ const key=profile.key('ugncraft-trials-v1');
+ let raw;
+ try{raw=JSON.parse(localStorage.getItem(key))}catch{}
+ const book=trials(raw);
+ function victory(boss){
+  const r=book.finish(boss);
+  if(!r)return '';
+  const time=(r.ms/1000).toFixed(2)+'s';
+  if(r.record){
+   try{localStorage.setItem(key,JSON.stringify(book.snapshot()))}
+   catch{return ' · '+time+' (unsaved)'}
+  }
+  return ' · '+time+(r.record?' personal best':'');
+ }
+ function mount(){
+  const panel=document.createElement('details');
+  panel.id='ugn-trials';
+  panel.innerHTML='<summary></summary><p>Enter against a full-health guardian and stay inside the arena. Pauses stop the game clock. Leaving, dying or reloading ends the attempt. Beat all three time targets to earn the Pulsar trail color.</p><div></div>';
+  document.querySelector('#ugn-perks').after(panel);
+  function refresh(){
+   panel.querySelector('summary').textContent='Guardian trials · '+medals(book)+'/3';
+   const list=panel.querySelector('div');list.replaceChildren();
+   vaults.forEach(({name,boss},i)=>{
+    const line=document.createElement('p'),title=document.createElement('strong');
+    const best=book.best.get(boss);
+    title.textContent=(best<=targets[i]?'✓ ':'')+boss+' · '+name;
+    line.append(title,document.createElement('br'),'Best '+(best?(best/1000).toFixed(2)+'s':'—')+' · Target '+targets[i]/1000+'s');
+    list.append(line);
+   });
+  }
+  refresh();panel.ontoggle=refresh;
+  new MutationObserver(refresh).observe(panel.closest('dialog'),{attributes:true,attributeFilter:['open']});
+ }
+ return {book,victory,mount};
+}

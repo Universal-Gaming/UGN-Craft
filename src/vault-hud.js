@@ -7,7 +7,7 @@ export function bearing(camera,target){
  const arrow=['↑','↑→','→','↓→','↓','↓←','←','↑←'][(Math.round(angle*4/Math.PI)%8+8)%8];
  const d=Math.round(Math.hypot(dx,dz));return d<2?'Here':arrow+' '+d+' m';
 }
-export function vaultHud(camera,creatures,survival,world,blocks){
+export function vaultHud(camera,creatures,survival,world,blocks,trial){
  const card=document.createElement('div');card.id='vault-hud';
  card.innerHTML='<strong></strong><progress max="1" aria-label="Guardian health"></progress><span></span>';
  const [title,hp,detail]=card.children;
@@ -37,7 +37,7 @@ export function vaultHud(camera,creatures,survival,world,blocks){
   }
   if(boss){
    card.style.color='#ffb18f';hp.value=boss.hp/near.hp;
-   title.textContent=boss.kind+' · '+boss.hp+'/'+near.hp;
+   title.textContent=boss.kind+' · '+boss.hp+'/'+near.hp+(trial?.current?' · '+trial.current.seconds.toFixed(1)+'s':'');
    detail.textContent=boss.wind>0?warningText(boss,camera.position):boss.hp<=near.hp/2?'Enraged':'Guardian';
   }else{
    card.style.color='#94f4e9';
