@@ -1,3 +1,4 @@
+import {survey} from './landmarks.js';
 import {discoveries} from './discoveries.js';
 import {chart,cartographer,tile,point} from './cartography.js';
 import {drawAtlas} from './atlas-view.js';
@@ -6,11 +7,12 @@ import {bearing} from './vault-hud.js';
 export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatures,isBusy,onDiscovery}){
  const key=profile.key('ugncraft-atlas-v1');
  let raw;try{raw=JSON.parse(localStorage.getItem(key))}catch{}
+ const sites=survey(seed,world,blocks,raw?.sites);
  const journal=discoveries(raw?.found),map=chart(raw),sample=cartographer(seed,profile,world,blocks);
  let death=point(raw?.death)?raw.death:null,step=4,last='',dirty=false;
  const dialog=document.createElement('dialog');dialog.id='ugn-atlas';dialog.className='ugn-menu';
  dialog.setAttribute('aria-label','Expedition atlas');
- dialog.innerHTML='<header><h2>Expedition atlas</h2><button data-back>Back</button></header><div data-place></div><canvas width="640" height="336" aria-label="North-up terrain map. Tap to set a trail marker."></canvas><div class="atlas-toolbar"><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-clear>Stop tracking</button></div><p data-caption>Tap the map to mark a destination. Dark regions are unexplored.</p><form><input maxlength="24" placeholder="Name this location" aria-label="Waypoint name" required><button>Save here</button></form><div data-pins></div><h3>Regions discovered</h3><p data-regions></p><p data-alert role="status"></p>';
+ dialog.innerHTML='<header><h2>Expedition atlas</h2><button data-back>Back</button></header><div data-place></div><canvas width="640" height="336" aria-label="North-up terrain map. Tap to set a trail marker."></canvas><div class="atlas-toolbar"><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-clear>Stop tracking</button></div><p data-caption>Tap the map to mark a destination. Dark regions are unexplored.</p><form><input maxlength="24" placeholder="Name this location" aria-label="Waypoint name" required><button>Save here</button></form><button class="ugn-full" data-scan>Find a nearby cabin or ruin</button><p data-survey></p><div data-pins></div><h3>Regions discovered</h3><p data-regions></p><p data-alert role="status"></p>';
  document.body.append(dialog);
  const find=s=>dialog.querySelector(s),canvas=find('canvas'),p=camera.position;
  const hud=document.createElement('div');hud.id='ugn-route';hud.hidden=true;document.querySelector('#hud').append(hud);
@@ -18,12 +20,13 @@ export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatu
  entry.textContent='Expedition atlas';entry.className='ugn-full';pause.querySelector('[data-resume]').after(entry);
  let back=false;
  function save(){
-  try{localStorage.setItem(key,JSON.stringify({...map.snapshot(),death,found:[...journal.found]}));dirty=false}
+  try{localStorage.setItem(key,JSON.stringify({...map.snapshot(),sites:sites.snapshot(),death,found:[...journal.found]}));dirty=false}
   catch{find('[data-alert]').textContent='Atlas storage unavailable. Changes will last this session.'}
  }
  function render(){
   find('[data-regions]').textContent=[...journal.found].join('  ·  ')||'Explore to reveal regions.';
-  const landmarks=[{name:'Spawn',x:0,z:10},...(death?[death]:[]),...(profile.vault?vaults:[])];
+  const landmarks=[{name:'Spawn',x:0,z:10},...(death?[death]:[]),...(profile.vault?vaults:[]),...sites.nearby(p)];
+  find('[data-survey]').textContent='Sites surveyed · '+sites.count+'/128 · '+(3-sites.count%3)+' to next bonus';
   drawAtlas(canvas,map,sample,camera,step,landmarks,limit);
   find('[data-place]').textContent=sample(Math.round(p.x),Math.round(p.z)).name+'  ·  X '+Math.round(p.x)+'  Y '+Math.round(p.y)+'  Z '+Math.round(p.z);
   find('[data-in]').disabled=step>=8;find('[data-out]').disabled=step<=2;
@@ -43,6 +46,16 @@ export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatu
   find('[data-caption]').textContent=map.target?'Tracking '+map.target.name+' · '+bearing(camera,map.target)+' · X '+map.target.x+' Z '+map.target.z:'Tap the map to mark a destination. Dark regions are unexplored.';
  }
  function track(q){map.track(q);save();render()}
+ find('[data-scan]').onclick=()=>{
+  const site=sites.scan(p);
+  find('[data-alert]').textContent='';
+  if(!site){
+   find('[data-survey]').textContent='No new sites nearby. Explore farther and scan again.';
+   return;
+  }
+  track(site);
+  dialog.scrollTop=0;
+ };
  find('[data-clear]').onclick=()=>track(null);
  find('[data-in]').onclick=()=>{step*=2;render()};
  find('[data-out]').onclick=()=>{step/=2;render()};
@@ -76,6 +89,11 @@ export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatu
     const name=sample(Math.round(p.x),Math.round(p.z)).name;
     const earned=journal.enter(name);
     if(earned){save();onDiscovery(name,earned)}}
+   const site=sites.enter(p);
+   if(site){
+    if(map.target?.kind&&map.target.x===site.x&&map.target.z===site.z)map.track(null);
+    save();onDiscovery(site.name,site.xp);
+   }
    const q=map.target;hud.hidden=!q;
    if(q)hud.textContent=q.name+' · '+bearing(camera,q);
   }
