@@ -12,7 +12,7 @@ export function installWardrobe(profile,atlas,xp,creatures,held){
  const grid=panel.querySelector('div');
  function refresh(){
   const stats={...atlas.stats(),level:xp.level,guardians:vaults.filter(v=>creatures.clears.includes(v.boss)).length};
-  const list=collection(stats,profile.vault);
+  const list=collection(stats,profile.vault,profile.wild);
   const active=equipped(list,chosen);
   document.body.style.setProperty('--trail-base',active.base);
   document.body.style.setProperty('--trail-edge',active.edge);

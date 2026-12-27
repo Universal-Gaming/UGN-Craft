@@ -226,3 +226,11 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
 #ugn-death label{display:flex;align-items:center;gap:8px;min-height:46px;font-size:14px}
 #ugn-death input{width:20px;height:20px;accent-color:#77eed5}
 #ugn-death button{padding:14px;width:100%;border-radius:10px;background:#84f4dc;color:#142139;font-weight:700;border:0}
+
+#ugn-starfall summary{color:#9eefff;font-weight:700;padding:14px 0}
+#ugn-starfall>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+#ugn-starfall section{padding:12px;background:#17263e;border-radius:10px;border-top:3px solid var(--region);display:flex;flex-direction:column}
+#ugn-starfall strong{color:var(--region);margin-bottom:8px}
+#ugn-starfall section p{margin:0 0 7px;font-size:12px;line-height:1.4}
+#ugn-starfall [data-done=true]{color:#83f4d2}
+#ugn-starfall button{margin-top:auto}

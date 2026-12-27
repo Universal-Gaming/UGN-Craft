@@ -15,7 +15,7 @@ export function installGuide(profile,notice){
  const panel=document.createElement('details');
  panel.id='ugn-field-guide';
  panel.innerHTML='<summary></summary><p>Aim at a creature within eight blocks to record it. Clues point to those you haven’t seen yet.</p><div></div><small role="status"></small>';
- document.querySelector('#ugn-wardrobe').after(panel);
+ document.querySelector('#ugn-perks').after(panel);
  function draw(){
   panel.querySelector('summary').textContent='Creature journal · '+book.seen.size+'/'+book.names.length;
   if(!panel.open)return;
@@ -32,10 +32,11 @@ export function installGuide(profile,notice){
   }
  }
  panel.ontoggle=draw;draw();
- return kind=>{
+ const observe=kind=>{
   if(!book.observe(kind))return;
   try{localStorage.setItem(key,JSON.stringify([...book.seen]))}
   catch{panel.querySelector('small').textContent='New sightings last until reload.'}
   draw();notice('Journal · '+kind+' · '+book.seen.size+'/'+book.names.length);
  };
+ return {observe,seen:book.seen};
 }

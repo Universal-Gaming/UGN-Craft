@@ -5,7 +5,7 @@ const library='ugncraft-world-library-v1';
 function keys({id,seed,mode}){
  const suffix=':'+seed+':world:'+id;
  const result=['world-v5','atlas-v1','bed','chests','crafting-stock','creative-bar','expedition-v1',
-  'farm','mobs-v1','objective-v1','perk-v1','sightings-v1','survival-bar','survival-stock',
+  'farm','starfall-v1','mobs-v1','objective-v1','perk-v1','sightings-v1','survival-bar','survival-stock',
   'trail-color-v1','vitals','xp'].map(name=>'ugncraft-'+name+suffix);
  for(const stock of ['crafting-stock','survival-stock']){
   for(const field of ['plan','armor','wear'])result.push('ugncraft-'+stock+suffix+':'+field);
