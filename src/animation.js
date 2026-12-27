@@ -1,3 +1,4 @@
+import {tells} from './threat.js';
 import {Group} from 'three';
 function joint(root,x,y,z,parts){
  const pivot=new Group();pivot.position.set(x,y,z);root.add(pivot);
@@ -35,7 +36,15 @@ export function animate(v,m,dt){
  v.pace+=(tell-v.pace)*k;
  if(v.warning){
   v.warning.visible=tell>0;
-  for(const ring of v.warning.children){ring.visible=ring.name===m.move;ring.material.opacity=.64+.31*Math.sin(v.clock*18)}
+  if(tell){
+   // The attack heading locks before the model finishes turning.
+   v.warning.rotation.y=m.yaw-g.rotation.y;
+   const charge=1-Math.min(1,m.wind/(tells[m.move]?.seconds||1));
+   for(const ring of v.warning.children){
+    ring.visible=ring.name===m.move;
+    ring.material.opacity=ring.userData.fill?.13+.27*charge:.85;
+   }
+  }
   v.body.rotation.x=impact*.32-v.pace*.16;
  }
  g.rotation.x=v.warning?0:impact*.32-v.pace*.23-(m.stun>0?.24:0);
