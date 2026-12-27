@@ -27,3 +27,10 @@ test('hold shield, ranged attacks, building and mining continue only for their i
   inv.selected=1;assert.equal(check(),false);
  }
 });
+test('a held fishing rod never automatically reels or casts again',()=>{
+ const inv={selectedItem:{name:'Fishing Rod'},selected:null};
+ assert.equal(useLabel(inv.selectedItem,true),'Cast');
+ assert.equal(useLabel(inv.selectedItem,true,true),'Reel');
+ assert.equal(useLabel(inv.selectedItem,false,true),'Reel');
+ assert.equal(repeatGuard(inv,true),null);
+});
