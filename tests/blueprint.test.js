@@ -15,3 +15,7 @@ test('track smelting equipment separately from consumed inputs',()=>{
  assert.equal(stock.get('Furnace'),1);
  assert.match(progress(smelting[0],stock),/Coal 0\/1/);
 });
+test('a pin always identifies exactly one recipe tile',()=>{
+ const all=[...recipes,...smelting];
+ assert.equal(new Set(all.map(recipeKey)).size,all.length);
+});
