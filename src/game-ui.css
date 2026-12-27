@@ -153,3 +153,16 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 #ugn-station button{padding:9px 12px;border:1px solid #6f7fa3;border-radius:8px;background:#263755;color:#e8f6ff;margin:3px;min-height:38px}
 #ugn-station .ugn-amount button[aria-pressed=true]{background:#8ce0d3;color:#10233c}
 #ugn-station .ugn-amount{position:sticky;top:0;background:#25283d}
+#ugn-inventory #ugn-swap-bar{min-height:36px;padding:5px 10px;background:#205557;color:#bcfff3;border:1px solid #599b99;border-radius:8px}
+#ugn-inventory #ugn-clear{min-height:36px}
+/* Keep the icon clear of the stack count and wear indicator on small screens. */
+#ugn-inventory #ugn-slots .ugn-slot,#hotbar .ugn-slot{padding:1px;min-width:0}
+#ugn-inventory #ugn-slots .ugn-slot img,#hotbar .ugn-slot img{display:block}
+.ugn-slot span,.ugn-slot small{text-shadow:0 1px 2px #020718,0 0 3px #020718}
+.ugn-slot .ugn-wear{bottom:2px!important;left:10%!important;box-shadow:0 0 0 1px #121b2f}
+.ugn-slot:has(.ugn-wear) .ugn-quantity{bottom:5px!important}
+@media(pointer:coarse){
+ .ugn-slot:has(img) small,.ugn-slot .ugn-quantity[data-single]{display:none}
+ #ugn-inventory #ugn-slots{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))}
+ #ugn-inventory #ugn-slots .ugn-slot{width:100%;height:clamp(32px,9vw,48px)}
+}
