@@ -1,3 +1,4 @@
+import {wildBlocks} from './wilds.js';
 import {frontierBlocks} from './frontier.js';
 export const extraBlocks=[
   {
@@ -1839,3 +1840,5 @@ for(const b of [...extraBlocks]){
  if(b.open)b.temporary=true;
  if(/ Button$| Pressure Plate$/.test(b.name))extraBlocks.push({...b,name:b.name+' (Active)',color:0x71f5dd,light:0x71f5dd,temporary:true});
 }
+
+extraBlocks.push(...wildBlocks);

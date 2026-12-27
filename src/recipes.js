@@ -1,3 +1,4 @@
+import {wildRecipes} from './wilds.js';
 import {frontierRecipes} from './frontier.js';
 export const recipes=[];
 const add=(output,count,ingredients)=>recipes.push({output,count,ingredients});
@@ -44,3 +45,5 @@ for(const [output,ingredients,count=1] of [
 ])add(output,count,ingredients);
 add('Switch',1,{Stick:1,Cobble:1});
 add('Signal Lamp',1,{Glass:2,Torch:1,'Copper Ingot':1});
+
+recipes.push(...wildRecipes);

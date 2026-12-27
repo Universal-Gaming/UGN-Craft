@@ -74,7 +74,7 @@ if(button===2){
  if(survival&&creatures.interact(ray,Math.min(5,hit?.distance??5),'use',tool??(inv.selected===null?null:blocks[inv.selected].name)))return;
  if(survival&&['Milk Bucket','Water Bottle'].includes(tool)&&vitals.hunger<20&&inv.consumeSelected()){inv.collect(tool==='Milk Bucket'?'Bucket':'Glass Bottle');vitals.eat(tool==='Milk Bucket'?5:2);saveVitals();return;}
  if(survival&&inv.selectedItem?.category==='Food'&&!Object.hasOwn(crops,tool)){
- if(vitals.hunger<20&&inv.consumeSelected()){vitals.eat(({Bread:5,'Golden Apple':8,'Cooked Beef':8,'Cooked Pork':8,'Cooked Mutton':6,'Cooked Chicken':6,'Raw Beef':2,'Raw Pork':2,'Raw Mutton':2,'Raw Chicken':2})[tool]||4);saveVitals();}return;}
+ if(vitals.hunger<20&&inv.consumeSelected()){vitals.eat(({'Sun Crisp':6,'Mooncap Soup':6,'Reed Cake':6,'Lily Jam':6,Bread:5,'Golden Apple':8,'Cooked Beef':8,'Cooked Pork':8,'Cooked Mutton':6,'Cooked Chicken':6,'Raw Beef':2,'Raw Pork':2,'Raw Mutton':2,'Raw Chicken':2})[tool]||4);saveVitals();}return;}
 }
 if(button===2&&['Bow','Crossbow'].includes(tool)){if(!attacks.use(performance.now(),tool==='Crossbow'?1100:650))return;if(survival){const n=inv.stock.get('Arrow')||0;if(n<1)return;inv.stock.set('Arrow',n-1);inv.refresh();}const range=Math.min(8,hit?.distance??8);creatures.interact(ray,range,'hit',tool);return;}
 if(button===0&&creatures.focus(ray,Math.min(5,hit?.distance??5))){
