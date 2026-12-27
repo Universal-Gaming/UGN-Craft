@@ -234,3 +234,20 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
 #ugn-starfall section p{margin:0 0 7px;font-size:12px;line-height:1.4}
 #ugn-starfall [data-done=true]{color:#83f4d2}
 #ugn-starfall button{margin-top:auto}
+
+/* Keep a readable numeric value even with forced colors or low health. */
+.ugn-meters{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-width:min(156px,45vw);font-variant-numeric:tabular-nums}
+.ugn-meters span{--tone:#ff8797;padding:1px 3px 5px;text-align:center;white-space:nowrap;border-radius:4px;background:linear-gradient(to right,var(--tone) var(--level),#394261 var(--level)) left bottom/100% 3px no-repeat,#111a30}
+.ugn-meters span+span{--tone:#ffc76d}
+.ugn-meters span.critical{color:#ffd7cb;background-color:#70253c;outline:1px solid #ff958c}
+.ugn-level{font-weight:500;color:#d2daf3;margin-top:3px;font-size:11px}
+.ugn-effects{color:#96f7ec;font-size:11px}
+
+/* One navigational priority at a time in the compact overlay. */
+#hud.compact:has(#ugn-route:not([hidden])) :is(#vault-hud:has(progress[hidden]),#ugn-journey-hud,#ugn-border-status){display:none}
+#hud.compact:has(#vault-hud progress:not([hidden])) :is(#ugn-route,#ugn-journey-hud,#ugn-border-status,#ugn-network-status.online){display:none}
+@media(max-height:480px) and (orientation:landscape){
+ #hud.compact :is(.ugn-level,#ugn-border-status,#ugn-network-status.online,#vault-hud:has(progress[hidden]) span){display:none}
+ #hud.compact #ugn-route{margin:1px 0;font-size:11px}
+ #hud.compact #ugn-plan:not([hidden])~#ugn-route{display:none}
+}
