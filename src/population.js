@@ -1,3 +1,4 @@
+import {wilds,wildRegion} from './wilds.js';
 import {climateMap} from './climate.js';
 import {advance,pursue,visible} from './encounters.js';
 import {products} from './fieldwork.js';
@@ -5,10 +6,10 @@ import {animalFood} from './breeding.js';
 import {frontierRegion} from './frontier.js';
 import {habitats} from './living.js';
 const passive=['Cow','Pig','Chicken','Sheep'];
-const loot={Cow:['Raw Beef','Leather'],Pig:['Raw Pork'],Chicken:['Raw Chicken','Feather'],Sheep:['Raw Mutton','White Wool'],Glintback:['Glint Scale'],Bristlewing:['Bristle Plume'],Sentinel:['Rotten Flesh'],Skitter:['String'],Strider:['Bone']};
+const loot={...Object.fromEntries(wilds.map(w=>[w.animal,[w.drop]])),Cow:['Raw Beef','Leather'],Pig:['Raw Pork'],Chicken:['Raw Chicken','Feather'],Sheep:['Raw Mutton','White Wool'],Glintback:['Glint Scale'],Bristlewing:['Bristle Plume'],Sentinel:['Rotten Flesh'],Skitter:['String'],Strider:['Bone']};
 export const hostileNames=['Sentinel','Skitter','Strider'];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export function population({state,ground,solid=()=>false,seed,frontier=false,living=false,random=Math.random}){
+export function population({state,ground,solid=()=>false,seed,frontier=false,living=false,wild=false,random=Math.random}){
  const sample=climateMap(seed??42);
  const native={taiga:'Sheep',desert:'Chicken',jungle:'Pig',savanna:'Cow','dark forest':'Pig','cherry grove':'Chicken',forest:'Sheep',plains:'Cow'};
  const mobs=(state?.mobs||[]).filter(m=>Object.hasOwn(loot,m.kind)&&[m.x,m.y,m.z,m.id,m.hp,m.yaw].every(Number.isFinite)&&m.hp>0).slice(0,48);
@@ -44,7 +45,7 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
    clock=0;const p=players[cycle++%players.length],a=random()*6.28,r=7+random()*13,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;
    const night=light<.25&&p.survival&&cycle%3===0;
    const pool=night?hostileNames:frontier?[...passive,'Glintback','Bristlewing']:passive;
-   const kind=!night&&!frontier&&random()<.4?native[sample(Math.round(x),Math.round(z)).biome]:!night&&living&&random()<.45?habitats[frontierRegion(seed,x,z).name].fauna:pool[Math.floor(random()*pool.length)];
+   const kind=wild&&!night&&random()<.56?wildRegion(seed,x,z).animal:!night&&!frontier&&random()<.4?native[sample(Math.round(x),Math.round(z)).biome]:!night&&living&&random()<.45?habitats[frontierRegion(seed,x,z).name].fauna:pool[Math.floor(random()*pool.length)];
    if(mobs.filter(m=>distance(m,p)<36&&hostileNames.includes(m.kind)===night).length<(night?8:16))spawn(kind,x,z);
   }
   for(let i=mobs.length-1;i>=0;i--){
@@ -54,7 +55,7 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
    for(const v of players){const dist=distance(m,v);if(dist<d&&(enemy<0||v.survival)){p=v;d=dist}}
    if(!p){m.wind=0;continue}
    for(const k of ['turn','cool','love','baby','harvest','flee','stun','graze','strike'])m[k]=Math.max(0,(m[k]||0)-dt);
-   let speed=m.flee?2.4:.8;
+   let speed=m.flee?2.4:({'Gloam Hare':1.22,Cinderkit:1.35,Fincrest:.64,Crownlope:1.06}[m.kind]||.8);
    if(m.stun>0){advance(m,dt*2,ground);continue}
    if(enemy>=0){
     if(d>28){m.wind=0;continue}
