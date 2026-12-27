@@ -1,3 +1,5 @@
+import {aimFeedback} from './aim.js';
+import {rangedDelay,shoot} from './ranged.js';
 import {turn} from './look.js';
 import {growTree,sprouts} from './orchard.js';
 import {installPerks} from './perk-menu.js';
@@ -94,7 +96,17 @@ if(button===2){
  if(survival&&inv.selectedItem?.category==='Food'&&!Object.hasOwn(crops,tool)){
  if(vitals.hunger<20&&inv.consumeSelected()){vitals.eat(({'Sun Crisp':6,'Mooncap Soup':6,'Reed Cake':6,'Lily Jam':6,Bread:5,'Golden Apple':8,'Cooked Beef':8,'Cooked Pork':8,'Cooked Mutton':6,'Cooked Chicken':6,'Raw Beef':2,'Raw Pork':2,'Raw Mutton':2,'Raw Chicken':2})[tool]||4);saveVitals();}return;}
 }
-if(button===2&&['Bow','Crossbow'].includes(tool)){if(!attacks.use(performance.now(),tool==='Crossbow'?1100:650))return;if(survival){const n=inv.stock.get('Arrow')||0;if(n<1)return;inv.stock.set('Arrow',n-1);inv.refresh();}const range=Math.min(8,hit?.distance??8);creatures.interact(ray,range,'hit',tool);return;}
+if(button===2&&rangedDelay(tool)){
+ const result=shoot(tool,survival,inv,attacks,performance.now());
+ if(result==='empty')notice('Craft arrows with flint, a stick and a feather.');
+ if(result!=='fired')return;
+ const range=Math.min(8,hit?.distance??8);
+ const target=creatures.focus(ray,range);
+ const distance=target?Math.min(range,Math.hypot(target.x-camera.position.x,target.y-camera.position.y,target.z-camera.position.z)):range;
+ aim.fire(camera,distance,rangedDelay(tool));
+ if(target)creatures.interact(ray,range,'hit',tool);
+ return;
+}
 if(button===0&&creatures.focus(ray,Math.min(5,hit?.distance??5))){
  if(!attacks.use(performance.now(),360))return;
  if(creatures.interact(ray,Math.min(5,hit?.distance??5),'hit',tool??null)){fx.sound('mine');inv.damageTool()}return;
@@ -171,7 +183,7 @@ if(button===2&&tool==='Water Bucket'){
 }
 if(button===2&&!inv.selectedItem&&/Door|Trapdoor|Fence Gate/.test(stationName||'')){const open=stationName.endsWith(' (Open)');const next=blocks.findIndex(b=>b.name===(open?stationName.slice(0,-7):stationName+' (Open)'));if(next>=0&&(!open||physics.canPlace(...p))){world.set(changed,next);recordEdit(changed,next);markChunk(Math.floor(p[0]/16),Math.floor(p[2]/16));}return;}if(survival&&button===2&&!inv.selectedItem&&stationName==='Red Bed'){bedSpawn=[p[0],p[1]+2.5,p[2]];try{localStorage.setItem(bedKey,JSON.stringify(bedSpawn))}catch{}if(Math.sin(day*Math.PI*2)<0)day=.23;return;}if(survival&&button===2&&!inv.selectedItem&&['Chest','Furnace','Crafting Table'].includes(stationName)){if(stationName==='Crafting Table')inv.openCrafting();else utility.open(stationName,changed);return;}if(survival&&button===2&&inv.selectedItem?.kind==='Hoe'&&['Grass','Dirt'].includes(blocks[world.get(changed)]?.name)&&!world.has([p[0],p[1]+1,p[2]].join(','))){const id=blocks.findIndex(b=>b.name==='Farmland');world.set(changed,id);recordEdit(changed,id);inv.damageTool();markChunk(Math.floor(p[0]/16),Math.floor(p[2]/16));return;}if(survival&&button===2&&Object.hasOwn(crops,inv.selectedItem?.name)){const food=inv.selectedItem.name;const soil=blocks[world.get(changed)]?.name;const target=[p[0],p[1]+1,p[2]].join(',');const cropId=blocks.findIndex(b=>b.name===crops[food]);if(soil==='Farmland'&&!world.has(target)&&cropId>=0&&inv.consumeSelected()){farm.plant(target,food,Date.now());world.set(target,cropId);recordEdit(target,cropId);saveFarm();markChunk(Math.floor(p[0]/16),Math.floor(p[2]/16));return;}if(inv.selectedItem?.category==='Food'&&vitals.hunger<20&&inv.consumeSelected()){vitals.eat(4);saveVitals();}return;}if(button===0){const mined=world.get(p.join(','));if(mined===undefined)return;if(survival){const rule=mining(blocks[mined],inv.selectedItem);const key=changed+':'+mined+':'+(inv.selectedItem?.name||'hand');if(key!==miningKey){miningKey=key;miningHits=0;}if(!Number.isFinite(rule.hits)){targetHUD.update(blocks[mined].name,0,Infinity);return;}if(++miningHits<rule.hits){targetHUD.update(blocks[mined].name,miningHits,rule.hits);fx.sound('mine');return;}miningHits=0;inv.damageTool();const harvest=farm.harvest(changed,Date.now(),current);if(harvest){cropVisuals.delete(changed);for(let i=0;i<harvest.count;i++)drops.spawn(p,harvest.food,blocks[mined].color);saveFarm();}else if(rule.drop&&mined!==8)drops.spawn(p,rule.drop.replace(/ \((Open|Active|Lit)\)$/,'').replace(/^Switch On$/,'Switch'),blocks[mined].color);for(const food of forageDrops(blocks[mined]))drops.spawn(p,food,food==='Apple'?0xc83c36:0xd5b64b);}else if(mined!==8)drops.spawn(p,blocks[mined].name,blocks[mined].color);fx.burst(p,blocks[world.get(p.join(','))]?.color||0x888888);fx.sound('mine');if(survival&&blocks[mined]?.name==='Chest')utility.spill(changed,name=>inv.collect(name));world.delete(p.join(','));recordEdit(p.join(','),null);lamps.changed(p.join(','),null);}else{if(inv.selected===null)return;const n=hit.face.normal.clone();if(blocks[world.get(p.join(','))]?.shape==='plant'){n.set(0,1,0);}if(!physics.canPlace(p[0]+n.x,p[1]+n.y,p[2]+n.z))return;if(!insideArea(p[0]+n.x,p[2]+n.z,limit))return;const target=[p[0]+n.x,p[1]+n.y,p[2]+n.z].join(',');const placing=inv.selected;if(world.has(target)&&world.get(target)!==8)return;if(survival&&!inv.consume(placing))return;changed=target;world.set(target,placing);journey?.record('place',blocks[placing].name);fx.sound('place');recordEdit(target,placing);lamps.changed(target,placing);}if(meshJob){dirtyQueue.add(meshJob.key);meshJob=null;}rebuild(changed);}
 renderer.domElement.addEventListener('mousedown',e=>{if(document.pointerLockElement===renderer.domElement&&[0,2].includes(e.button))edit(e.button);});
-installTouch(renderer.domElement,camera,keys,edit);const flushProgress=()=>{save.flush();saveVitals();savePlayer();};const worldMenu=installWorldMenu(seed,flushProgress,profile);const pauseMenu=installPause({keys,online:profile.online,flush:flushProgress,isBusy:uiBusy,journey,skillMenu});const atlas=installAtlas({profile,seed,world,blocks,camera,limit,keys,creatures,isBusy:uiBusy,onDiscovery(name,earned){
+installTouch(renderer.domElement,camera,keys,edit);const aim=aimFeedback(scene,inv,survival);const flushProgress=()=>{save.flush();saveVitals();savePlayer();};const worldMenu=installWorldMenu(seed,flushProgress,profile);const pauseMenu=installPause({keys,online:profile.online,flush:flushProgress,isBusy:uiBusy,journey,skillMenu});const atlas=installAtlas({profile,seed,world,blocks,camera,limit,keys,creatures,isBusy:uiBusy,onDiscovery(name,earned){
  if(!survival)return;
  xp.gain(earned);try{localStorage.setItem(xpKey,String(xp.xp))}catch{}
  notice('Discovered '+name+' · +'+earned+' XP');
@@ -184,5 +196,5 @@ if(profile.online&&creatures.day!=null)day=creatures.day;const speed=(paused?0:d
 if(creature){outline.visible=false;miningKey='';miningHits=0;if(profile.vault&&vaultFor(creature))targetHUD.update(null);else targetHUD.creature(creature,survival);}
 else if(outline.visible){const p=meshCoords.get(hit.object)?.[hit.instanceId];if(p){outline.position.set(...p);const pos=p.join(','),id=world.get(pos),block=blocks[id];const key=pos+':'+id+':'+(inv.selectedItem?.name||'hand');if(key!==miningKey){miningKey='';miningHits=0;}const rule=survival?mining(block,inv.selectedItem):null;const growing=survival&&!miningHits&&farm.inspect(pos,block?.name,Date.now());
 if(growing)targetHUD.crop(growing,!profile.online,inv.selectedItem?.kind==='Hoe');
-else targetHUD.update(block?.name,miningHits,rule?.hits??0);}else{outline.visible=false;targetHUD.update(null);}}else{miningKey='';miningHits=0;targetHUD.update(null);}}sky.update(simDt,daylight,day);lamps.update(dt,inv.selected);held.update(dt,!!(f||a));if(q===2&&now-lastShadowUpdate>100){renderer.shadowMap.needsUpdate=true;lastShadowUpdate=now;}network.update(dt);renderer.render(scene,camera);});
+else targetHUD.update(block?.name,miningHits,rule?.hits??0);}else{outline.visible=false;targetHUD.update(null);}}else{miningKey='';miningHits=0;targetHUD.update(null);}}sky.update(simDt,daylight,day);lamps.update(dt,inv.selected);held.update(dt,!!(f||a));aim.update(dt,paused);if(q===2&&now-lastShadowUpdate>100){renderer.shadowMap.needsUpdate=true;lastShadowUpdate=now;}network.update(dt);renderer.render(scene,camera);});
 }
