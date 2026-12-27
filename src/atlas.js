@@ -70,10 +70,21 @@ export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatu
   if(!map.mark(input.value,p)){find('[data-alert]').textContent='Use a name and keep up to 12 locations.';return}
   input.value='';find('[data-alert]').textContent='';save();render();
  };
+ function discover(){
+   const k=tile(p.x,p.z);if(k!==last){last=k;if(map.visit(p))dirty=true;
+    const name=sample(Math.round(p.x),Math.round(p.z)).name;
+    const earned=journal.enter(name);
+    if(earned){save();onDiscovery(name,earned)}}
+   const site=sites.enter(p);
+   if(site){
+    if(map.target?.kind&&map.target.x===site.x&&map.target.z===site.z)map.track(null);
+    save();onDiscovery(site.name,site.xp);
+   }
+ }
  function open(fromMenu){
   if(dialog.open)return;
   if(fromMenu)pause.close();else if(isBusy())return;
-  back=fromMenu;keys.clear();document.exitPointerLock?.();render();dialog.showModal();dialog.scrollTop=0;
+  back=fromMenu;discover();keys.clear();document.exitPointerLock?.();render();dialog.showModal();dialog.scrollTop=0;
  }
  entry.onclick=()=>open(true);
  find('[data-back]').onclick=()=>dialog.close();
@@ -86,15 +97,7 @@ export function installAtlas({profile,seed,world,blocks,camera,limit,keys,creatu
   death(){death={name:'Last fall',x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save()},
   update(dt){
    clock-=dt;if(clock>0||document.body.classList.contains('ugn-title-flow'))return;clock=.2;
-   const k=tile(p.x,p.z);if(k!==last){last=k;if(map.visit(p))dirty=true;
-    const name=sample(Math.round(p.x),Math.round(p.z)).name;
-    const earned=journal.enter(name);
-    if(earned){save();onDiscovery(name,earned)}}
-   const site=sites.enter(p);
-   if(site){
-    if(map.target?.kind&&map.target.x===site.x&&map.target.z===site.z)map.track(null);
-    save();onDiscovery(site.name,site.xp);
-   }
+   discover();
    const q=map.target;hud.hidden=!q;
    if(q)hud.textContent=q.name+' · '+bearing(camera,q);
   }
