@@ -133,3 +133,10 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 #ugn-perks strong{color:var(--accent);font-size:14px}
 #ugn-perks span{font-size:12px;color:#e3efff}
 #ugn-perks button:disabled{opacity:.68;cursor:default}
+.ugn-plan-tile{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ugn-plan-tile .ugn-item{flex:1}
+#ugn-inventory .ugn-plan-tile button[aria-pressed]{font-size:12px;min-height:36px;background:#222d48;color:#99ece6}
+#ugn-inventory .ugn-plan-tile button[aria-pressed=true]{background:#604bac;color:white}
+#ugn-plan{font-size:11px;margin-top:5px}
+#ugn-plan strong{display:block;color:#82f4e0}
+#hud:has(#ugn-plan:not([hidden])) #ugn-journey-hud,#hud:has(#vault-hud progress:not([hidden])) #ugn-plan{display:none}
