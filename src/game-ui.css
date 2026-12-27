@@ -153,3 +153,5 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 #ugn-station button{padding:9px 12px;border:1px solid #6f7fa3;border-radius:8px;background:#263755;color:#e8f6ff;margin:3px;min-height:38px}
 #ugn-station .ugn-amount button[aria-pressed=true]{background:#8ce0d3;color:#10233c}
 #ugn-station .ugn-amount{position:sticky;top:0;background:#25283d}
+#ugn-inventory #ugn-swap-bar{min-height:36px;padding:5px 10px;background:#205557;color:#bcfff3;border:1px solid #599b99;border-radius:8px}
+#ugn-inventory #ugn-clear{min-height:36px}
