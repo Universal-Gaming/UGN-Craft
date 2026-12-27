@@ -40,6 +40,7 @@ export function installPlan(key,stock,refresh){
    const wrap=document.createElement('div'),pin=document.createElement('button');
    wrap.className='ugn-plan-tile';
    wrap.style.order=plan===r?'-1':button.style.order;
+   button.style.order="0";
    pin.textContent=plan===r?'Unpin':'Pin recipe';
    pin.setAttribute('aria-pressed',String(plan===r));
    pin.setAttribute('aria-label',pin.textContent+' · '+displayName(r.output));
