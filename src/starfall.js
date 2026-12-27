@@ -43,3 +43,13 @@ export function starfall(saved,stock){
   snapshot(){return [...made]}
  };
 }
+
+// Study routes point to a region. Reaching a different inland patch of
+// that same region also counts, without retiring a similarly named pin.
+export function studyArrival(target,terrain,rows){
+ if(target?.habitat!==true||terrain.h<4||terrain.name!==target.name)return null;
+ const row=rows.find(r=>r.w.name===terrain.name);
+ if(!row)return null;
+ const next=row.tasks.find(([done])=>!done);
+ return terrain.name+' · '+(next?next[1]:'Study complete');
+}

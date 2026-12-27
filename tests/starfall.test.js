@@ -18,3 +18,15 @@ test('a completed region uses distinct discoveries and crafts even after consumi
  const rows=starfall(s.snapshot(),new Map()).rows(new Set([w.animal]),new Set([w.name]));
  assert.equal(rows[0].count,4);assert.equal(rows[1].count,0);
 });
+
+import {studyArrival} from '../src/starfall.js';
+test('only a matching inland study route completes and suggests the first missing goal',()=>{
+ const w=wilds[0],name=w.name,q={name,habitat:true},land={name,h:4};
+ const s=starfall(null,new Map()),rows=()=>s.rows(new Set(),new Set([name]));
+ assert.equal(studyArrival({name},land,rows()),null);
+ assert.equal(studyArrival(q,{name,h:3},rows()),null);
+ assert.equal(studyArrival(q,{name:'Other',h:5},rows()),null);
+ assert.equal(studyArrival(q,land,rows()),name+' · Observe '+w.animal);
+ s.record(w.meal);s.record(w.gem+' Beacon');
+ assert.equal(studyArrival(q,land,s.rows(new Set([w.animal]),new Set([name]))),name+' · Study complete');
+});
