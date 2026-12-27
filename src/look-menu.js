@@ -7,6 +7,7 @@ export function mountLook(settings){
  <div class="ugn-settings">
  <button data-invert>Invert vertical look</button>
  <button data-swap>Left-handed layout</button>
+ <button data-hop>Auto-jump steps</button>
  <button data-reset>Reset controls</button>
  </div><small role="status"></small>`;
  const grid=panel.querySelector('div');
@@ -15,7 +16,7 @@ export function mountLook(settings){
   button.onclick=()=>apply({...look,[field]:!look[field]});
   return ()=>button.setAttribute('aria-pressed',String(look[field]));
  };
- const sync=[option('[data-invert]','invert'),option('[data-swap]','leftHanded')];
+ const sync=[option('[data-hop]','autoJump'),option('[data-invert]','invert'),option('[data-swap]','leftHanded')];
  for(const [field,label] of [['touch','Touch sensitivity'],['mouse','Mouse sensitivity']]){
   const row=document.createElement('label');
   row.innerHTML=label+' <span></span><input type="range" min="25" max="200" step="1">';

@@ -30,5 +30,5 @@ test('auto jump uses real walking physics and respects obstacles, hazards and Ed
   for(const opts of [{enabled:false},{wall:true},{roof:true},{lava:true},{edge:true}]){
    const r=walk(opts);assert.ok(r.peak<=2.13&&r.x<.3,JSON.stringify(opts));
   }
- }finally{delete globalThis.document;delete globalThis.location;delete globalThis.addEventListener;delete look.autoJump}
+ }finally{delete globalThis.document;delete globalThis.location;delete globalThis.addEventListener;look.autoJump=false}
 });

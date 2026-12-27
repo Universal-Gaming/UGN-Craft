@@ -22,8 +22,8 @@ test('local preferences survive reload and remain usable when storage fails',()=
  const values=new Map();
  globalThis.localStorage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
  try{
-  updateLook({leftHanded:true,touch:75});
-  assert.equal(values.size,1);assert.deepEqual(readLook(),look);
+  updateLook({leftHanded:true,touch:75,autoJump:true});
+  assert.equal(readLook().autoJump,true);assert.equal(values.size,1);assert.deepEqual(readLook(),look);
   values.set('ugncraft-look-v1','{');assert.deepEqual(readLook(),normalizeLook());
   localStorage.setItem=()=>{throw Error('quota')};
   assert.equal(updateLook({mouse:125}),false);assert.equal(look.mouse,125);
