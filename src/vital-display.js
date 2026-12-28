@@ -16,11 +16,11 @@ export function vitalDisplay(root){
   };
  }
  const health=meter(meters.children[0],'♥',6),food=meter(meters.children[1],'Food',4);
- return (vitals,armor,xp,blocking,meal,air)=>{
+ return (vitals,armor,xp,meal,air)=>{
   health(vitals.health);food(vitals.hunger);
   const summary='Armor '+Math.round(armor*100)+'% · Lv '+xp.level+' ('+xp.xp+' XP)';
   if(stats.textContent!==summary)stats.textContent=summary;
-  const active=[air<20?'Air '+Math.ceil(air)+'/20':'',blocking?'Blocking':'',meal].filter(Boolean).join(' · ');
+  const active=[air<20?'Air '+Math.ceil(air)+'/20':'',meal].filter(Boolean).join(' · ');
   if(effects.textContent!==active)effects.textContent=active;
  };
 }
