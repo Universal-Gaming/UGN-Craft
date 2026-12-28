@@ -1,3 +1,4 @@
+import {pickCreature} from './creature-pick.js';
 import {contactShadows} from './contact-shadows.js';
 import {vaultFor} from './vaults.js';
 import {rig,animate} from './animation.js';
@@ -53,11 +54,7 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
   for(const [id,v] of visuals)if(!active.has(id)){v.dispose?.();scene.remove(v.g);visuals.delete(id)}
   shadows(visuals,light);
  }
- function focusHit(ray,range){
-  let target;
-  for(const v of visuals.values()){if(v.g.position.distanceToSquared(ray.ray.origin)>(range+3)**2)continue;const hit=ray.intersectObject(v.g,true)[0];if(hit&&hit.distance<range){range=hit.distance;target={creature:v.m,distance:hit.distance}}}
-  return target;
- }
+ function focusHit(ray,range){return pickCreature(ray,visuals.values(),range)}
  function focus(ray,range){return focusHit(ray,range)?.creature}
  function interact(ray,range,action,tool){
   const target=focus(ray,range);
