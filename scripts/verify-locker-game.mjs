@@ -47,9 +47,9 @@ try{
  console.log('PASS production-built 3D game opens the new field inventory and assigns the existing stack without mutation');
  await page.getByRole('button',{name:'Open game menu'}).tap();
  await page.getByRole('button',{name:'Open room locker'}).tap();
- const d=page.locator('#ugn-room-locker');await d.getByRole('button',{name:/Backpack ·/}).tap();
- assert.equal(await d.locator('[data-items]').getAttribute('data-layout'),'grid');
- await d.getByRole('button',{name:'List view'}).tap();assert.equal(await d.locator('[data-items]').getAttribute('data-layout'),'list');await d.getByRole('button',{name:'Grid view'}).tap();
+ const d=page.locator('#ugn-room-locker');await d.getByText('Storage options',{exact:true}).tap();
+ assert.deepEqual(await d.locator('[data-items]').evaluateAll(nodes=>nodes.map(n=>n.dataset.layout)),['grid','grid']);
+ await d.getByRole('button',{name:'List view'}).tap();assert.deepEqual(await d.locator('[data-items]').evaluateAll(nodes=>nodes.map(n=>n.dataset.layout)),['list','list']);await d.getByRole('button',{name:'Grid view'}).tap();
  if(process.env.UGN_UI_SHOTS)await page.screenshot({path:join(process.env.UGN_UI_SHOTS,'fieldwork-live-game-locker.png')});
  await d.getByRole('button',{name:'Store 8 Bread'}).tap();
  await d.getByRole('status').getByText('Stored 8 Bread').waitFor();
@@ -60,9 +60,9 @@ try{
  await d.getByRole('button',{name:'Close',exact:true}).tap();await page.getByRole('button',{name:'Resume game'}).tap();
  await page.getByRole('button',{name:'Place',exact:true}).tap();const chest=page.locator('#ugn-station.ugn-storage');
  await chest.waitFor({state:'visible'});
- assert.equal(await chest.locator('[data-stack="Bread"]').getByText('3 available').count(),1);
+ assert.equal(await chest.locator('[data-items=chest] [data-stack="Bread"] .ugn-slot-count').getByText('3',{exact:true}).count(),1);
  await chest.getByRole('button',{name:'Open shared room locker'}).tap();
- await d.waitFor({state:'visible'});await d.getByRole('button',{name:/Room locker · 1/}).tap();
+ await d.waitFor({state:'visible'});await d.locator('[data-tray=locker] .ugn-tray-count').getByText('1 type',{exact:true}).waitFor();
  await d.getByRole('button',{name:'Take 8 Bread'}).tap();await d.getByRole('status').getByText('Received 8 Bread').waitFor();
  assert.equal(await page.evaluate(k=>new Map(JSON.parse(localStorage.getItem(k))).get('Bread'),stockKey),16);
  assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),chestKey),[['0,43,7',[['Bread',3]]]]);

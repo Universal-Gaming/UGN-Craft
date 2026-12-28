@@ -4,6 +4,11 @@ import {stackRequests} from './storage.js';
 const number=new Intl.NumberFormat();
 const el=(tag,text='')=>{const node=document.createElement(tag);node.textContent=text;return node};
 export const transferLabel=n=>n===Infinity?'All':String(n);
+export function transferCount(count,quantity,limit=Infinity,all=false){
+ if(!Number.isSafeInteger(count)||count<1)return 0;
+ if(!(quantity===Infinity||Number.isSafeInteger(quantity)&&quantity>0)||!(limit===Infinity||Number.isSafeInteger(limit)&&limit>0))return 0;
+ return Math.min(count,limit,all?Infinity:quantity);
+}
 export const storageEntries=(stock,query='',sort='name')=>stackRequests(stock)
  .filter(([name])=>nameMatches(name,query.trim()))
  .sort((a,b)=>(sort==='quantity'?b[1]-a[1]:0)||displayName(a[0]).localeCompare(displayName(b[0]))||a[0].localeCompare(b[0]));
@@ -32,8 +37,7 @@ export function makeStorageTrays({root,inv,groups,onMove,limit=Infinity}){
  function move(side,name,all=false){
   if(!state||state.disabled)return;
   const count=state.stocks[side]?.get(name);
-  if(!Number.isSafeInteger(count)||count<1)return;
-  const n=Math.min(count,limit,all?Infinity:state.quantity);
+  const n=transferCount(count,state.quantity,limit,all);
   if(n>0)onMove(side,name,n);
  }
  function render(next){
@@ -44,7 +48,7 @@ export function makeStorageTrays({root,inv,groups,onMove,limit=Infinity}){
    const total=stackRequests(stock).length;info.textContent=number.format(total)+(total===1?' type':' types');
    list.dataset.layout=layout;list.replaceChildren();
    for(const [name,count] of matches){
-    const n=Math.min(state.quantity,limit,count),button=el('button');
+    const n=transferCount(count,state.quantity,limit),button=el('button');
     button.type='button';button.className='ugn-storage-stack';button.dataset.stack=name;button.disabled=state.disabled;
     button.setAttribute('aria-label',verb+' '+n+' '+displayName(name));button.title=displayName(name)+' · '+number.format(count)+' available · '+verb+' '+number.format(n);
     const icon=inv.iconForName(name);if(icon){icon.alt='';icon.setAttribute('aria-hidden','true');icon.draggable=false;button.append(icon)}

@@ -43,12 +43,12 @@ try{
  assert.deepEqual(await chest(),{Bread:3,Torch:8,'Legacy Relic':1});
  await d.getByRole('button',{name:'Deposit matching'}).tap();
  assert.equal((await stock()).Bread,undefined);assert.equal((await chest()).Bread,13);
- await d.getByRole('button',{name:'Backpack · 2'}).tap();await d.getByRole('combobox',{name:'Sort'}).selectOption('quantity');
- assert.match(await d.locator('[data-stack]').first().innerText(),/Oak Log/);
+ await d.getByText('Storage options',{exact:true}).tap();await d.getByRole('combobox',{name:'Sort'}).selectOption('quantity');
+ assert.match(await d.locator('[data-items=backpack] [data-stack]').first().getAttribute('data-stack'),/Oak Log/);
  await d.getByRole('button',{name:'64',exact:true}).tap();
  await d.getByRole('button',{name:'Store 64 Oak Log',exact:true}).tap();
  assert.equal((await stock())['Oak Log'],6);assert.equal((await chest())['Oak Log'],64);
- await d.getByRole('button',{name:/^Chest ·/}).tap();await d.getByPlaceholder('Find a stack').fill('torch');
+ await d.getByPlaceholder('Find a stack').fill('torch');
  assert.equal(await d.locator('[data-stack]').count(),1);
  await page.evaluate(()=>window.failStorageTransfer=true);
  const previousStock=await stock(),previousChest=await chest();await d.getByRole('button',{name:'Take 8 Torch'}).tap();
@@ -60,7 +60,7 @@ try{
  console.log('PASS real touch storage: matching deposit, 64 transfer, sort/search, quota rollback, bulk withdrawal and unknown legacy stack preservation');
  }
  if(!transferOnly){
- await d.getByRole('button',{name:/^Backpack ·/}).tap();await d.getByPlaceholder('Find a stack').fill('Bread');
+ if(!await d.locator('details').evaluate(el=>el.open))await d.getByText('Storage options',{exact:true}).tap();await d.getByPlaceholder('Find a stack').fill('Bread');
  await d.getByRole('button',{name:'8',exact:true}).tap();await d.getByRole('button',{name:'Store 8 Bread'}).tap();
  assert.equal((await chest()).Bread,8);
  for(const viewport of [{width:320,height:640},{width:640,height:280},{width:390,height:844}]){
