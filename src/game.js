@@ -24,6 +24,7 @@ import {creatureController} from './creatures.js';
 import {fieldReading} from './fieldwork.js';
 import {frontierRegion,validPreset} from './frontier.js';
 import './game-ui.css';
+import './satchel.css';
 import {worldLimit,insideArea,clampArea,readWorldLibrary} from './world-library.js';
 import {installExpedition} from './expedition.js';
 import {installCommissions} from './commission-menu.js';
