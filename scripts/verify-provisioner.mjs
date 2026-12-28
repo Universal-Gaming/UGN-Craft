@@ -9,7 +9,7 @@ async function game(plant=false){
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.setDefaultTimeout(90000);page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(plant=>{
   if(sessionStorage.getItem('ration-fixture'))return;sessionStorage.setItem('ration-fixture','1');
-  localStorage.setItem('ugncraft-graphics','0');localStorage.setItem('ugncraft-vitals:42',JSON.stringify({health:20,hunger:10}));
+  localStorage.setItem('ugncraft-graphics','0');localStorage.setItem('ugncraft-vitals:42',JSON.stringify({health:20,hunger:plant?10:8}));
   localStorage.setItem('ugncraft-checkpoint-v1:42:survival',JSON.stringify({position:[0,17.12,10],yaw:0,pitch:plant?-.34:0,day:.25}));
   const stock=plant?[['Carrot',2]]:[['Bread',2],['Carrot',2],['Milk Bucket',1]];
   localStorage.setItem('ugncraft-survival-stock:42',JSON.stringify(stock));
@@ -24,9 +24,9 @@ try{
  const page=await game(),belt=page.locator('.ugn-toolbelt-info');
  const use=n=>page.getByRole('button',{name:n,exact:true}),slot=n=>page.locator('#hotbar .ugn-slot').nth(n);
  await belt.getByText('2 carried · +5 food',{exact:true}).waitFor();
- await use('Eat').tap();await page.getByText('Ate Bread · +5 food',{exact:true}).waitFor();assert.equal((await stock(page)).Bread,1);assert.ok((await vitals(page)).hunger>14.5);
+ await use('Eat').tap();await page.getByText('Ate Bread · +5 food',{exact:true}).waitFor();assert.equal((await stock(page)).Bread,1);assert.ok((await vitals(page)).hunger>12.5);
  await slot(1).tap();await belt.getByText('2 carried · +4 food',{exact:true}).waitFor();await use('Eat').tap();await page.getByText('Ate Carrot · +4 food',{exact:true}).waitFor();assert.equal((await stock(page)).Carrot,1);
- await slot(2).tap();await use('Drink').tap();await page.getByText(/Drank Milk Bucket · \+/).waitFor();assert.deepEqual(await stock(page),{Bread:1,Carrot:1,Bucket:1});assert.ok((await vitals(page)).hunger>=19.9);
+ await slot(2).tap();await use('Drink').waitFor();console.log('Before drink',await stock(page),await vitals(page),await belt.innerText());await use('Drink').tap();console.log('After drink',await stock(page),await vitals(page),await page.locator('#hud').innerText());await page.getByText(/Drank Milk Bucket · \+/).waitFor({timeout:15000});assert.deepEqual(await stock(page),{Bread:1,Carrot:1,Bucket:1});assert.ok((await vitals(page)).hunger>=19.9);
  await slot(0).tap();await use('Eat').tap();await page.getByText('Already full',{exact:true}).waitFor();assert.equal((await stock(page)).Bread,1);
  await page.reload({waitUntil:'domcontentloaded'});await belt.getByText('1 carried · +5 food',{exact:true}).waitFor();assert.deepEqual(await stock(page),{Bread:1,Carrot:1,Bucket:1});await page.close();
  const farm=await game(true);
