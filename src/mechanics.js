@@ -2,7 +2,7 @@ const around=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
 const offset=([x,y,z],[a,b,c])=>[x+a,y+b,z+c].join(',');
 export const liquid=n=>n==='Water'||n==='Flowing Water'||n==='Lava'||n==='Flowing Lava';
 export const control=n=>/ Button$| Pressure Plate$|^Switch( On)?$/.test(n);
-export function solveFlows(sources,read,allowed,age){
+export function solveFlows(sources,read,allowed,age,minY=-9){
  const cells=new Map(),queue=[];
  for(const pos of sources){
   const name=read(pos);if(!['Water','Lava'].includes(name))continue;
@@ -11,7 +11,7 @@ export function solveFlows(sources,read,allowed,age){
  for(let i=0;i<queue.length&&cells.size<640;i++){
   const [pos,name,depth,side]=queue[i],p=pos.split(',').map(Number);
   if(cells.get(pos)==='Obsidian')continue;
-  if(depth>=Math.min(name==='Water'?18:12,Math.floor(age(pos,depth,name)))||p[1]<=-9)continue;
+  if(depth>=Math.min(name==='Water'?18:12,Math.floor(age(pos,depth,name)))||p[1]<=minY)continue;
   const down=offset(p,around[5]);
   const falling=!read(down)&&(!cells.has(down)||cells.get(down)==='Flowing '+name);
   const dirs=falling?[around[5]]:around.slice(0,4);
@@ -52,7 +52,8 @@ export function mechanics({world,blocks,loaded,save,lamps,markChunk,inside,netwo
  const ids=new Map(blocks.map((b,i)=>[b.name,i])),base=new Map(),sources=new Set(),controls=new Set(),pulses=new Map();
  let time=0,next=0,dirty=true,water=0,lava=0,waterStart=0,lavaStart=0,flows=new Map();
  const read=k=>blocks[base.has(k)?base.get(k):world.get(k)]?.name;
- const valid=k=>{const [x,y,z]=k.split(',').map(Number);return y>=-9&&inside(x,z)&&loaded.has(Math.floor(x/16)+','+Math.floor(z/16))};
+ const minY=profile.underdeep?-17:-9;
+ const valid=k=>{const [x,y,z]=k.split(',').map(Number);return y>=minY&&inside(x,z)&&loaded.has(Math.floor(x/16)+','+Math.floor(z/16))};
  function changed(k,name){
   base.delete(k);sources.delete(k);controls.delete(k);
   if(name==='Water'||name==='Lava')sources.add(k);
@@ -80,7 +81,7 @@ export function mechanics({world,blocks,loaded,save,lamps,markChunk,inside,netwo
   const a=Math.min(18,Math.floor((time-waterStart)*6)),b=Math.min(12,Math.floor((time-lavaStart)*2));
   if(dirty||a!==water||b!==lava){
    water=a;lava=b;dirty=false;
-   flows=solveFlows([...sources].filter(valid).sort(),read,valid,(_,d,n)=>n==='Water'?a:b);
+   flows=solveFlows([...sources].filter(valid).sort(),read,valid,(_,d,n)=>n==='Water'?a:b,minY);
   }
   const feet=[camera.position,...(network.peers?.()||[])].map(v=>({x:v.x,y:v.y-1.62,z:v.z}));
   feet.push(...creatures.positions());
