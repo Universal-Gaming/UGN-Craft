@@ -39,6 +39,9 @@ try{
  assert.equal(await pack.locator('.ugn-pack-tile').count(),2);
  await pack.locator('.ugn-pack-tile').filter({hasText:'Bread'}).tap();assert.equal(await pack.locator('#ugn-selected-name').innerText(),'Bread');
  if(process.env.UGN_UI_SHOTS)await page.screenshot({path:join(process.env.UGN_UI_SHOTS,'fieldwork-live-game-inventory.png')});
+ // Keep the newly assigned Bread in slot 1 but select an empty slot so the
+ // context-sensitive touch action is Place, not Eat, for the chest test.
+ await pack.locator('#ugn-slots').getByRole('button',{name:'Slot 2: Empty'}).tap();
  await pack.getByRole('button',{name:'Close ✕'}).tap();
  if(process.env.UGN_UI_SHOTS)await page.screenshot({path:join(process.env.UGN_UI_SHOTS,'fieldwork-live-game-world.png')});
  console.log('PASS production-built 3D game opens the new field inventory and assigns the existing stack without mutation');
