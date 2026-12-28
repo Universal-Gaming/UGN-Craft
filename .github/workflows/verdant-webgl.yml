@@ -29,6 +29,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install
+      - run: npm test
       - name: Install browser test dependency without changing project manifests
         run: npm install --no-save --package-lock=false playwright-core@1.51.1
       - name: Select Chromium
