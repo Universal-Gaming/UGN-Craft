@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cloudField,cloudPlacements,cloudCapacity} from '../src/cloud-field.js';
 test('seeded cloud banks are varied, deterministic and bounded',()=>{
- const field=cloudField(42);assert.deepEqual(field,cloudField(42));assert.notDeepEqual(field,cloudField(43));assert.equal(field.length,18);
+ const field=cloudField(42);assert.deepEqual(field,cloudField(42));assert.notDeepEqual(field,cloudField(43));assert.equal(field.length,24);
  assert.ok(field.every(b=>b.puffs.length>=5&&b.puffs.length<=7&&b.puffs.every(p=>p.w>0&&p.h>0&&p.d>0)));
  assert.ok(cloudPlacements(field,0,{x:0,z:0},200).length<=cloudCapacity);
 });

@@ -7,6 +7,18 @@ import {lightCycle} from './wildlight.js';
 export function skyDetails(scene,camera,seed){
  const night=starfallSky(scene,camera,seed);
  const material=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true});
+ // Sky fog is independent of terrain fog, but still fades before the low
+ // camera clip plane instead of leaving sharp clipped cloud silhouettes.
+ const cloudFogNear={value:28},cloudFogFar={value:60};
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.cloudFogNear=cloudFogNear;shader.uniforms.cloudFogFar=cloudFogFar;
+  shader.fragmentShader='uniform float cloudFogNear, cloudFogFar;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`
+   #ifdef USE_FOG
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(cloudFogNear,cloudFogFar,vFogDepth));
+   #endif
+  `);
+ };
+ material.customProgramCacheKey=()=> 'ugn-cloud-fog-v1';
  const cloudGeometry=new THREE.BoxGeometry();
  const normals=cloudGeometry.getAttribute('normal'),shades=[];
  for(let i=0;i<normals.count;i++){const y=normals.getY(i),shade=y>0?.99:y<0?.67:normals.getX(i)>0?.88:.8;shades.push(shade,shade,shade);}
@@ -39,7 +51,7 @@ export function skyDetails(scene,camera,seed){
   if(immersed){stars.visible=sun.visible=moon.visible=false;lastFog=-1;return;}
   const p=camera.position;
   drift=(drift+dt*.32)%192;
-  const far=scene.fog.far;
+  const far=Math.min(camera.far-5,scene.fog.far+25);cloudFogFar.value=far;cloudFogNear.value=Math.min(far-1,Math.max(20,far*.52));
   if(Math.abs(p.x-lastX)>2||Math.abs(p.z-lastZ)>2||far!==lastFog||Math.abs(drift-lastDrift)>.06){
    let n=0;for(const c of cloudPlacements(field,drift,p,far)){
     matrix.makeScale(c.w,c.h,c.d).setPosition(c.x,c.y,c.z);clouds.setMatrixAt(n++,matrix);

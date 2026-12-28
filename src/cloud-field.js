@@ -1,5 +1,5 @@
 import {wrap} from './sky-motion.js';
-const span=192,cols=6,rows=3;
+const span=192,cols=6,rows=4;
 export const cloudCapacity=cols*rows*7;
 // A deterministic, stratified field. Each bank wraps as a whole, never as
 // separate puffs, so silhouettes stay intact at long-distance boundaries.
