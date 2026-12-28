@@ -2,7 +2,7 @@ import {condition,readWear,wearOnce,repairOne,repairPlan} from './toolcare.js';
 import {gearView} from './gear-view.js';
 import {sources} from './recipe-links.js';
 import {hotbarLayouts} from './hotbar-layouts.js';
-import {batches,craftBatch} from './batches.js';
+import {availableBatches,craftBatch,batchQuote} from './batches.js';
 import {installPlan} from './blueprint.js';
 import {wildBlocks,wildItems} from './wilds.js';
 import {displayName,nameMatches} from './content-names.js';
@@ -29,7 +29,7 @@ function swapLayout(){
 }
 const icon=id=>{const img=document.createElement('img');img.src=icons[id]??(icons[id]=id<blocks.length?blockIcon(id):itemIcon(items[id-blocks.length]));img.alt=displayName(entries[id].name);return img;};
 const overlay=document.createElement('div');overlay.id='ugn-inventory';overlay.hidden=true;overlay.dataset.mode=survival?'survival':'creative';
-overlay.innerHTML='<section class="ugn-panel" role="dialog" aria-modal="true" aria-labelledby="ugn-pack-title"><header class="ugn-pack-header"><div><span class="ugn-pack-brand">UGN CRAFT</span><h2 id="ugn-pack-title"></h2></div><button id="ugn-close" type="button">Close ✕</button></header><nav id="ugn-tabs" aria-label="Inventory sections"></nav><div class="ugn-pack-toolbar"><label class="ugn-pack-search">Search<input id="ugn-search" placeholder="Find an item or ingredient" autocomplete="off"></label><label class="ugn-pack-filter">Category<select id="ugn-filter" aria-label="Item category"></select></label></div><div class="ugn-pack-caption"><span id="ugn-catalog-heading"></span><small id="ugn-catalog-count" aria-live="polite"></small></div><div class="ugn-grid" id="ugn-grid"></div><footer class="ugn-pack-footer"><div class="ugn-pack-selection"><div id="ugn-selected-icon" aria-hidden="true"></div><div class="ugn-pack-selection-text"><strong id="ugn-selected-name">Empty slot</strong><p id="ugn-selected" role="status"></p></div><button id="ugn-clear" type="button">Clear</button></div><div class="ugn-pack-bar-label"><span>Quick bar</span><button id="ugn-swap-bar" type="button"></button></div><div id="ugn-slots" aria-label="Quick bar slots"></div></footer></section>';
+overlay.innerHTML='<section class="ugn-panel" role="dialog" aria-modal="true" aria-labelledby="ugn-pack-title"><header class="ugn-pack-header"><div><span class="ugn-pack-brand">UGN CRAFT</span><h2 id="ugn-pack-title"></h2></div><button id="ugn-close" type="button">Close ✕</button></header><nav id="ugn-tabs" aria-label="Inventory sections"></nav><div class="ugn-pack-toolbar"><label class="ugn-pack-search">Search<input id="ugn-search" placeholder="Find an item or ingredient" autocomplete="off"></label><label class="ugn-pack-filter">Category<select id="ugn-filter" aria-label="Item category"></select></label></div><div id="ugn-recipe-controls" hidden><div class="ugn-recipe-filters" role="group" aria-label="Recipe availability"><button type="button" data-recipes-all aria-pressed="true">All recipes</button><button type="button" data-recipes-ready aria-pressed="false">Ready now</button></div><p id="ugn-recipe-notice" role="status" hidden></p></div><div class="ugn-pack-caption"><span id="ugn-catalog-heading"></span><small id="ugn-catalog-count" aria-live="polite"></small></div><div class="ugn-grid" id="ugn-grid"></div><footer class="ugn-pack-footer"><div class="ugn-pack-selection"><div id="ugn-selected-icon" aria-hidden="true"></div><div class="ugn-pack-selection-text"><strong id="ugn-selected-name">Empty slot</strong><p id="ugn-selected" role="status"></p></div><button id="ugn-clear" type="button">Clear</button></div><div class="ugn-pack-bar-label"><span>Quick bar</span><button id="ugn-swap-bar" type="button"></button></div><div id="ugn-slots" aria-label="Quick bar slots"></div></footer></section>';
 document.body.append(overlay);
 overlay.querySelector('#ugn-pack-title').textContent=survival?'Field inventory':'Creative catalog';
 const filter=overlay.querySelector('#ugn-filter');
@@ -80,7 +80,9 @@ switcher.title='Switch hotbar layouts (G). Both use your inventory.';
 function render(){
  switcher.textContent='Switch to bar '+(layouts.current==='A'?'B':'A');
  if(survival){slots=slots.map(id=>id!==null&&(stock.get(entries[id]?.name)||0)<=0?null:id);const valid=ownedArmor(equipped,stock,allowed);if(JSON.stringify(valid)!==JSON.stringify(equipped)){equipped=valid;saveArmor()}}saveBar();bar.replaceChildren(...slots.map(slotButton));const more=document.createElement('button');more.className='ugn-slot';more.textContent='…';more.title='Inventory · Bar '+layouts.current;more.setAttribute('aria-label','Open inventory');more.onclick=()=>toggle();bar.append(more);overlay.querySelector('#ugn-slots').replaceChildren(...slots.map(slotButton));const id=slots[active],selected=id===null?null:entries[id];overlay.querySelector('#ugn-selected-name').textContent=selected?displayName(selected.name):'Empty slot';overlay.querySelector('#ugn-selected-icon').replaceChildren(...(selected?[icon(id)]:[]));const count=selected&&survival?stock.get(selected.name)||0:null;overlay.querySelector('#ugn-selected').textContent='Slot '+(active+1)+' · '+(selected?(survival?count+' carried':group(id)):'Choose an item or another slot')+(survival?' · Armor '+Math.round(protection()*100)+'%':'');overlay.querySelector('#ugn-clear').disabled=!selected;for(const el of overlay.querySelectorAll('[data-item-id]'))el.setAttribute('aria-pressed',String(Number(el.dataset.itemId)===id));}
-let part=null;
+let part=null,readyOnly=false,recipeNotice='';
+const recipeControls=overlay.querySelector('#ugn-recipe-controls');
+for(const [selector,ready] of [['[data-recipes-all]',false],['[data-recipes-ready]',true]])recipeControls.querySelector(selector).onclick=()=>{readyOnly=ready;part=null;catalog();overlay.querySelector('#ugn-grid').scrollTop=0};
 function showParts(next){
  const plan=planner?.pinned;
  if(!plan)return;
@@ -95,6 +97,9 @@ function syncCategory(){
  filter.disabled=specialist;filter.value=specialist?'All':category;
  overlay.querySelector('#ugn-catalog-heading').textContent=category==='All'?(survival?'Backpack':'All blocks & items'):category;
  overlay.querySelector('#ugn-catalog-count').textContent='';
+ const recipeTab=category==='Crafting'||category==='Smelting';recipeControls.hidden=!recipeTab;
+ recipeControls.querySelector('[data-recipes-all]').setAttribute('aria-pressed',String(!readyOnly));recipeControls.querySelector('[data-recipes-ready]').setAttribute('aria-pressed',String(readyOnly));
+ const status=recipeControls.querySelector('#ugn-recipe-notice');status.textContent=recipeNotice;status.hidden=!recipeNotice;
 }
 function catalog(){
  syncCategory();
@@ -105,7 +110,7 @@ function catalog(){
   return;
  }
  delete gearGrid.dataset.gear;
- if(category==='Crafting'||category==='Smelting'){const grid=overlay.querySelector('#ugn-grid');grid.dataset.recipes='1';grid.replaceChildren();
+ if(category==='Crafting'||category==='Smelting'){const grid=overlay.querySelector('#ugn-grid');grid.dataset.recipes='1';grid.replaceChildren();let readyCount=0,matchCount=0;
  if(part){
   const back=document.createElement('button');
   back.className='ugn-back-plan';
@@ -113,7 +118,15 @@ function catalog(){
   back.onclick=()=>showParts(null);
   grid.append(back);
  }
- for(const recipe of category==='Smelting'?smelting:recipes){if(part&&recipe.output!==part.name)continue;const query=overlay.querySelector('input').value;if(!nameMatches(recipe.output,query)&&!Object.keys(recipe.ingredients).some(n=>nameMatches(n,query)))continue;const id=entries.findIndex(e=>e.name===recipe.output);if(id<0||!allowed(recipe.output))continue;const b=document.createElement('button');b.className='ugn-item';const title=document.createElement('strong'),cost=document.createElement('span');title.textContent=displayName(recipe.output)+' ×'+recipe.count;cost.textContent=Object.entries(recipe.ingredients).map(([name,n])=>displayName(name)+' '+(stock.get(name)||0)+'/'+n).join(' · ');b.append(icon(id),title,cost);b.disabled=(category==='Smelting'&&!(stock.get('Furnace')>0))||!Object.entries(recipe.ingredients).every(([name,n])=>(stock.get(name)||0)>=n);const make=count=>{if(profile.inventoryLocked?.())return;if(category==='Smelting'&&!(stock.get('Furnace')>0))return;if(craftBatch(recipe,stock,count)){planner?.crafted(recipe);saveStock();slots[active]=id;render();catalog();onProgress('craft',recipe.output,recipe.count*count);}};b.onclick=()=>make(1);b.style.order=b.disabled?'1':'0';const tile=planner?.tile(recipe,b)??b;
+ for(const recipe of category==='Smelting'?smelting:recipes){if(part&&recipe.output!==part.name)continue;const query=overlay.querySelector('input').value;if(!nameMatches(recipe.output,query)&&!Object.keys(recipe.ingredients).some(n=>nameMatches(n,query)))continue;const id=entries.findIndex(e=>e.name===recipe.output);if(id<0||!allowed(recipe.output))continue;const amount=availableBatches(recipe,stock,category==='Smelting');matchCount++;if(amount>0)readyCount++;
+ if(readyOnly&&!part&&amount===0&&planner?.pinned!==recipe)continue;
+ const b=document.createElement('button');b.className='ugn-item';const title=document.createElement('strong'),cost=document.createElement('span');title.textContent=displayName(recipe.output)+' ×'+recipe.count;cost.textContent=Object.entries(recipe.ingredients).map(([name,n])=>displayName(name)+' '+(stock.get(name)||0)+'/'+n).join(' · ');b.append(icon(id),title,cost);
+ if(category==='Smelting'&&!(stock.get('Furnace')>0)){const missing=document.createElement('small');missing.textContent='Carry a furnace to smelt here';b.append(missing)}
+ b.disabled=amount<1;const make=count=>{
+ if(profile.inventoryLocked?.()){recipeNotice='Finish the room locker transfer before crafting.';catalog();return}
+ if(count>availableBatches(recipe,stock,category==='Smelting')||!craftBatch(recipe,stock,count)){recipeNotice='Supplies changed · choose an available quantity.';catalog();return}
+ planner?.crafted(recipe);saveStock();slots[active]=id;recipeNotice=(category==='Smelting'?'Smelted ':'Made ')+recipe.count*count+' × '+displayName(recipe.output);render();catalog();onProgress('craft',recipe.output,recipe.count*count);
+ };b.onclick=()=>make(1);b.style.order=b.disabled?'1':'0';const tile=planner?.tile(recipe,b)??b;
 if(planner?.pinned===recipe&&b.disabled){
  for(const source of sources(recipe,stock,allowed)){
   const link=document.createElement('button');
@@ -123,21 +136,17 @@ if(planner?.pinned===recipe&&b.disabled){
   tile.append(link);
  }
 }
-if(planner&&!b.disabled){
- const amount=batches(recipe,stock);
- if(amount>1){
-  const bulk=document.createElement('button');
-  bulk.className='ugn-bulk';
-  bulk.textContent=(category==='Smelting'?'Smelt ':'Make ')+(amount*recipe.count);
-  bulk.title=Object.entries(recipe.ingredients).map(([k,n])=>displayName(k)+' ×'+n*amount).join(' + ');
-  bulk.setAttribute('aria-label',bulk.textContent+' '+displayName(recipe.output)+' using '+bulk.title);
-  bulk.onclick=()=>make(amount);
-  tile.append(bulk);
- }
+if(planner&&amount>1){
+ const form=document.createElement('div'),label=document.createElement('label'),slider=document.createElement('input'),quote=document.createElement('small'),bulk=document.createElement('button');
+ form.className='ugn-batch';label.textContent='Batches ';slider.type='range';slider.min='1';slider.max=String(amount);slider.step='1';slider.value=String(amount);slider.setAttribute('aria-label','Batch count for '+displayName(recipe.output));
+ const number=document.createElement('strong');label.append(number,slider);
+ bulk.className='ugn-bulk';bulk.type='button';
+ function sync(){const count=slider.valueAsNumber,detail=batchQuote(recipe,count);if(!detail)return;number.textContent=count+' / '+amount;quote.textContent=detail.ingredients.map(([n,v])=>displayName(n)+' ×'+v).join(' + ');bulk.textContent=(category==='Smelting'?'Smelt ':'Make ')+detail.quantity;bulk.title=quote.textContent;bulk.setAttribute('aria-label',bulk.textContent+' '+displayName(recipe.output)+' using '+quote.textContent);}
+ slider.oninput=sync;bulk.onclick=()=>make(slider.valueAsNumber);sync();form.append(label,quote,bulk);tile.append(form);
 }
 grid.append(tile);}
- const total=grid.querySelectorAll('.ugn-item').length;overlay.querySelector('#ugn-catalog-count').textContent=total+' recipes';
- if(!total){const empty=document.createElement('p');empty.className='ugn-pack-empty';empty.textContent='No matching recipes.';grid.append(empty)}return;}const q=overlay.querySelector('input').value.toLowerCase();const grid=overlay.querySelector('#ugn-grid');delete grid.dataset.recipes;grid.replaceChildren();entries.forEach((b,id)=>{if(b.temporary||b.internal||!allowed(b.name))return;if((survival||category==='Collected')&&!(stock.get(b.name)>0))return;if((category!=='All'&&category!=='Collected'&&group(id)!==category)||!nameMatches(b.name,q))return;const el=document.createElement('button');el.type='button';el.className='ugn-item ugn-pack-tile';el.dataset.itemId=id;
+ const total=grid.querySelectorAll('.ugn-item').length;overlay.querySelector('#ugn-catalog-count').textContent=readyCount+' ready / '+matchCount+' recipes';
+ if(!total){const empty=document.createElement('p');empty.className='ugn-pack-empty';empty.textContent=readyOnly&&!part?'No ready recipes match. Open All recipes to see missing ingredients.':'No matching recipes.';grid.append(empty)}return;}const q=overlay.querySelector('input').value.toLowerCase();const grid=overlay.querySelector('#ugn-grid');delete grid.dataset.recipes;grid.replaceChildren();entries.forEach((b,id)=>{if(b.temporary||b.internal||!allowed(b.name))return;if((survival||category==='Collected')&&!(stock.get(b.name)>0))return;if((category!=='All'&&category!=='Collected'&&group(id)!==category)||!nameMatches(b.name,q))return;const el=document.createElement('button');el.type='button';el.className='ugn-item ugn-pack-tile';el.dataset.itemId=id;
  const qty=stock.get(b.name)||0,name=displayName(b.name),img=icon(id);img.alt='';img.setAttribute('aria-hidden','true');
  const label=document.createElement('span');label.className='ugn-pack-item-name';label.textContent=name;
  el.append(img,label);if(survival||qty){const count=document.createElement('span');count.className='ugn-pack-count';count.textContent=String(qty);el.append(count)}
