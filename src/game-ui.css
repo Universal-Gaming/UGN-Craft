@@ -487,3 +487,6 @@ body.ugn-title-flow #ugn-survival-overlay{visibility:hidden}
 #ugn-pause [data-journey]{margin:12px 0 0;border:1px solid #61739b;border-radius:10px;background:#192940;padding:10px 12px}
 #ugn-pause [data-journey] summary{font-weight:700;color:var(--ugn-mint);min-height:28px;cursor:pointer}
 #ugn-journal .ugn-goal-action{border-color:#63b0a8;background:#20535c;color:#e9fffc;min-height:44px;font-weight:650;width:100%}
+#ugn-placement{position:fixed;bottom:calc(50% + 20px);left:50%;transform:translateX(-50%);z-index:3;padding:4px 8px;max-width:70vw;border:1px solid #75c9c6;border-radius:7px;color:#d5fff7;background:#122735df;font:600 11px/1.35 system-ui;text-align:center;pointer-events:none}
+#ugn-placement[data-valid=false]{border-color:#e48b91;background:#452436e8;color:#ffe1e1}
+#ugn-placement[hidden],body.ugn-title-flow #ugn-placement{display:none}
