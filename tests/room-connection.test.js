@@ -1,11 +1,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {roomConnection,roomActionGate} from '../src/room-connection.js';
-function harness(){
+function harness(now=Date.now){
  const sockets=[],timers=new Map(),events=[],received=[],sent=[],snapshots=[];let tick=0;
  const conn=roomConnection({
   socketFactory(){const s={readyState:0,bufferedAmount:0,send(v){sent.push(JSON.parse(v))},close(){s.readyState=3}};sockets.push(s);return s},
   join:()=>({type:'join',room:'test'}),onState:s=>events.push(s),onMessage:m=>received.push(m),onSnapshot:m=>snapshots.push(m),onLost:()=>events.push('lost'),
-  schedule:(fn,ms)=>{const id=++tick;timers.set(id,{fn,ms});return id},cancel:id=>timers.delete(id)
+  now,schedule:(fn,ms)=>{const id=++tick;timers.set(id,{fn,ms});return id},cancel:id=>timers.delete(id)
  });
  const fire=()=>{const [id,t]=timers.entries().next().value;timers.delete(id);t.fn();return t.ms};
  const open=s=>{s.readyState=1;s.onopen()};
@@ -66,4 +66,10 @@ test('truncated or lost snapshots never apply anything and reconnect safely',()=
  h.message(b,{type:'welcome',id:'second',snapshot:1,count:1});
  h.message(b,{type:'snapshot-chunk',offset:0,entries:[['0,0,0','Stone']]});
  assert.equal(h.fire(),30000);assert.equal(h.conn.phase,'retry');assert.equal(h.snapshots.length,0);
+});
+
+test('snapshot progress refreshes the idle timeout but cannot extend the total deadline indefinitely',()=>{
+ let now=0;const h=harness(()=>now);h.conn.start();const s=h.sockets[0];h.open(s);h.message(s,{type:'welcome',id:'peer',snapshot:1,count:6});
+ for(let i=0;i<4;i++){now+=29000;h.message(s,{type:'snapshot-chunk',offset:i,entries:[[i+',0,0','Stone']]});}
+ assert.equal(h.fire(),4000);assert.equal(h.conn.phase,'retry');assert.equal(h.snapshots.length,0);
 });
