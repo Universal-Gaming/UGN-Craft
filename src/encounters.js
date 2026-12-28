@@ -29,14 +29,24 @@ export function pursue(m,p,d,index,dt,hurt,solid){
  if(index===1&&d>4)m.yaw+=Math.sin(d*1.2+m.id)*.55;
  return t.speed;
 }
-export function advance(m,step,ground){
+// Conservative centre-column clearance for land mobs on the voxel grid.
+// Ground remains the existing terrain query. A shape such as a closed gate
+// may be ignored by ground but still occupies the body column.
+export function bodyClear(m,x,y,z,solid){
+ const small=m.baby||['Chicken','Gloam Hare','Fincrest','Cinderkit','Skitter'].includes(m.kind);
+ const foot=Math.ceil(y+.05),cx=Math.round(x),cz=Math.round(z);
+ for(let i=0;i<(small?1:2);i++)if(solid(cx,foot+i,cz))return false;
+ return true;
+}
+export function advance(m,step,ground,solid=()=>false){
+ if(!Number.isFinite(step)||step<=0)return false;
  const sign=m.id%2?1:-1;
  for(const delta of [0,.78*sign,-.78*sign,1.57*sign,-1.57*sign]){
   const yaw=m.yaw+delta,x=m.x+Math.sin(yaw)*step,z=m.z+Math.cos(yaw)*step,y=ground(x,z);
-  if(y==null||Math.abs(m.y-y)>1)continue;
-  Object.assign(m,{x,y,z,yaw});return;
+  if(y==null||!Number.isFinite(y)||Math.abs(m.y-y)>1||!bodyClear(m,x,y,z,solid))continue;
+  Object.assign(m,{x,y,z,yaw});return true;
  }
- m.yaw+=Math.PI;
+ m.yaw+=Math.PI;return false;
 }
 
 export function occludes(block){

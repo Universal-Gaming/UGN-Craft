@@ -589,3 +589,14 @@ body.ugn-title-flow #ugn-bar-swap,body:has(dialog[open],#ugn-inventory:not([hidd
  .ugn-storage-trays{grid-template-columns:repeat(2,minmax(0,1fr))}
  :is(#ugn-station,#ugn-room-locker).ugn-dual-storage .ugn-tray-slots[data-layout="grid"]{grid-template-columns:repeat(5,minmax(0,1fr));max-height:45dvh}
 }
+
+/* Ordinary encounter tells: brief, nearby and independent of crosshair aim.
+   Guardian-specific guidance takes precedence in the vaults. */
+#ugn-hostile-alert{position:fixed;left:50%;top:calc(50% - 80px);transform:translateX(-50%);z-index:5;pointer-events:none;
+ min-width:164px;max-width:80vw;padding:6px 10px;text-align:center;border:1px solid #dba574;border-radius:8px;
+ font:600 12px/1.35 system-ui;color:#ffe1b0;background:#27253ceb;box-shadow:0 3px 12px #0b132b55}
+#ugn-hostile-alert[data-reach=true]{border-color:#ff9a83;color:#ffe1ce;background:#502638ef}
+#ugn-hostile-alert progress{display:block;appearance:none;width:100%;height:4px;border:0;border-radius:3px;margin-top:4px;overflow:hidden;background:#13172a}
+#ugn-hostile-alert progress::-webkit-progress-value{background:#ffb18a}
+#ugn-hostile-alert progress::-moz-progress-bar{background:#ffb18a}
+#ugn-hostile-alert[hidden],body.ugn-title-flow #ugn-hostile-alert,body:has(#ugn-dodge:not([hidden]),dialog[open],#ugn-inventory:not([hidden]),#ugn-death) #ugn-hostile-alert{display:none!important}

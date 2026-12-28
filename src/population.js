@@ -2,11 +2,12 @@ import {vaults,vaultFor} from './vaults.js';
 import {guardianStep} from './guardian.js';
 import {wilds,wildRegion} from './wilds.js';
 import {climateMap} from './climate.js';
-import {advance,pursue,visible} from './encounters.js';
+import {advance,pursue,visible,bodyClear} from './encounters.js';
 import {products} from './fieldwork.js';
 import {animalFood} from './breeding.js';
 import {frontierRegion} from './frontier.js';
 import {habitats} from './living.js';
+import {nearestAdult,herdHeading} from './wildlife-steering.js';
 const passive=['Cow','Pig','Chicken','Sheep'];
 const loot={...Object.fromEntries(vaults.map(v=>[v.boss,[v.loot]])),...Object.fromEntries(wilds.map(w=>[w.animal,[w.drop]])),Cow:['Raw Beef','Leather'],Pig:['Raw Pork'],Chicken:['Raw Chicken','Feather'],Sheep:['Raw Mutton','White Wool'],Glintback:['Glint Scale'],Bristlewing:['Bristle Plume'],Sentinel:['Rotten Flesh'],Skitter:['String'],Strider:['Bone']};
 export const hostileNames=['Sentinel','Skitter','Strider'];
@@ -19,7 +20,8 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
  const mobs=(state?.mobs||[]).filter(m=>Object.hasOwn(loot,m.kind)&&[m.x,m.y,m.z,m.id,m.hp,m.yaw].every(Number.isFinite)&&m.hp>0).slice(0,48);
  let serial=Math.max(0,state?.serial||0,...mobs.map(m=>m.id)),clock=0,cycle=0;
  function spawn(kind,x,z,baby=false){
-  const y=ground(x,z);if(y==null||mobs.length>=(vault&&!vaultFor({kind})?45:48)||!Object.hasOwn(loot,kind))return;
+  const y=ground(x,z);if(!Number.isFinite(y)||mobs.length>=(vault&&!vaultFor({kind})?45:48)||!Object.hasOwn(loot,kind))return;
+  if(!vaultFor({kind})&&!bodyClear({kind,baby},x,y,z,solid))return;
   const m={id:++serial,kind,x,y,z,yaw:random()*6.28,hp:vaultFor({kind})?.hp||({Chicken:4,Sentinel:12,Strider:16})[kind]||10,baby:baby?120:0,love:0,cool:0,harvest:0,turn:0,flee:0};
   mobs.push(m);return m;
  }
@@ -75,7 +77,7 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
    if(!p){m.wind=0;continue}
    for(const k of ['turn','cool','love','baby','harvest','flee','stun','graze','strike'])m[k]=Math.max(0,(m[k]||0)-dt);
    let speed=m.flee?2.4:({'Gloam Hare':1.22,Cinderkit:1.35,Fincrest:.64,Crownlope:1.06}[m.kind]||.8);
-   if(m.stun>0){advance(m,dt*2,ground);continue}
+   if(m.stun>0){advance(m,dt*2,ground,solid);continue}
    if(enemy>=0){
     if(d>28){m.wind=0;continue}
     speed=pursue(m,p,d,enemy,dt,hurt,solid);
@@ -83,7 +85,7 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
    }else if(m.flee){
     m.yaw=Math.atan2(m.x-p.x,m.z-p.z);
    }else if(m.baby){
-    const adult=mobs.find(o=>!o.baby&&o.kind===m.kind&&distance(o,m)<16);
+    const adult=nearestAdult(m,mobs);
     if(adult){if(distance(adult,m)<2)continue;m.yaw=Math.atan2(adult.x-m.x,adult.z-m.z);speed=1.45}
    }else if(m.love){
     const other=mobs.find(o=>o!==m&&o.love&&o.kind===m.kind&&distance(o,m)<12);
@@ -91,10 +93,10 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
      if(distance(other,m)<2&&Math.abs(other.y-m.y)<2&&spawn(m.kind,m.x,m.z,true)){other.love=m.love=0;other.cool=m.cool=60;}}
    }else if(m.graze>0)continue;
    else if(!m.turn){
-    m.turn=2+random()*4;m.yaw+=random()*2-1;
+    m.turn=2+random()*4;m.yaw=herdHeading(m,mobs,m.yaw+random()*2-1);
     if(random()<.32){m.graze=1+random()*2;continue}
    }
-   advance(m,speed*dt,ground);
+   if(!advance(m,speed*dt,ground,solid)&&enemy<0&&!m.flee&&!m.baby&&!m.love)m.turn=0;
   }
  }
  return {spawn,act,step,mobs,clears,rest,snapshot:()=>({serial,mobs,clears:[...clears],rest})};
