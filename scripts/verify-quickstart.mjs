@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright-core';
+import {preview} from 'vite';
+const server=await preview({preview:{host:'127.0.0.1',port:0,open:false}});
+const browser=await chromium.launch({executablePath:process.argv[2],headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.setDefaultTimeout(90000);
+ const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
+ await page.addInitScript(()=>{
+  if(sessionStorage.getItem('quickstart-fixture'))return;
+  sessionStorage.setItem('quickstart-fixture','1');
+  localStorage.setItem('ugncraft-world-library-v1',JSON.stringify([{id:'fixture-world',name:'Saved grove',seed:42,mode:'survival',preset:'classic',size:'256',lastPlayed:123}]));
+  localStorage.setItem('ugncraft-world-v5:42:world:fixture-world',JSON.stringify([['0,18,10','Stone']]));
+  localStorage.setItem('ugncraft-checkpoint-v1:42:creative',JSON.stringify({position:[0,30,10],yaw:0,pitch:0,day:.25}));
+  localStorage.setItem('ugncraft-graphics','0');
+  localStorage.setItem('ugncraft-muted','0');
+  localStorage.setItem('ugncraft-recent-seeds','[42,99]');
+ });
+ const origin='http://127.0.0.1:'+server.httpServer.address().port;
+ await page.goto(origin,{waitUntil:'domcontentloaded'});
+ await page.locator('#ugn-home[open]').waitFor();
+ const stats=await page.evaluate(()=>({ms:Math.round(performance.now()),canvases:document.querySelectorAll('canvas').length,stored:Object.fromEntries(Object.entries(localStorage))}));
+ console.log("Cold title",stats.ms+" ms",stats.canvases+" canvases");assert.equal(stats.canvases,0);assert.ok(!requests.some(u=>/\/assets\/game-[^/]+\.js/.test(u)),'game bundle must not load on the title');
+ assert.equal(JSON.parse(stats.stored['ugncraft-world-library-v1'])[0].lastPlayed,123);
+ assert.equal(stats.stored['ugncraft-recent-seeds'],'[42,99]');
+ assert.equal(stats.stored['ugncraft-world-v5:42:world:fixture-world'],'[["0,18,10","Stone"]]');
+ const backdrop=await page.evaluate(()=>getComputedStyle(document.body).backgroundImage);assert.match(backdrop,/\.webp/);
+ if(process.env.UGN_UI_SHOTS)await page.screenshot({path:process.env.UGN_UI_SHOTS+'/title.png'});
+ await page.locator('#ugn-home [data-options]').tap();await page.locator('#ugn-pause[open]').waitFor();
+ await page.getByRole('button',{name:'Graphics: Low',exact:true}).tap();
+ await page.getByRole('button',{name:'Sound: On',exact:true}).tap();
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ugncraft-graphics')),'1');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ugncraft-muted')),'1');
+ assert.equal(await page.locator('canvas').count(),0);
+ await page.getByRole('button',{name:'Back to title',exact:true}).tap();
+ await page.locator('#ugn-home [data-type=online]').tap();await page.locator('#world-menu[open]').waitFor();
+ assert.equal(await page.locator('select[name=connection]').inputValue(),'online');
+ await page.getByRole('button',{name:'Back',exact:true}).tap();
+ await page.locator('#ugn-home [data-type=local]').tap();await page.locator('#world-menu[open]').waitFor();
+ assert.equal(await page.locator('select[name=connection]').inputValue(),'local');
+ await page.getByRole('button',{name:/^Saved grove/}).waitFor();
+ assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith('ugncraft-world')||k.startsWith('ugncraft-checkpoint')||k==='ugncraft-recent-seeds'))),Object.fromEntries(Object.entries(stats.stored).filter(([k])=>k.startsWith('ugncraft-world')||k.startsWith('ugncraft-checkpoint')||k==='ugncraft-recent-seeds')));
+ // Launch the existing world, then verify the full engine and per-device options.
+ await page.getByRole('button',{name:/^Saved grove/}).tap();
+ await page.locator('body > canvas').first().waitFor();
+ await page.locator('#ugn-loading').waitFor({state:'detached'});
+ await page.locator('#hotbar .ugn-slot').first().waitFor();
+ assert.match(page.url(),/world_id=fixture-world/);assert.equal(await page.locator('#ugn-sound-toggle').textContent(),'Sound: Off');assert.equal(await page.locator('#ugn-graphics-toggle').textContent(),'Graphics: Balanced');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ugncraft-world-v5:42:world:fixture-world')),'[["0,18,10","Stone"]]');
+ assert.deepEqual(errors,[]);
+ console.log('PASS mobile cold title, no renderer or game bundle, existing saves untouched, title options, hosted/local menus and actual saved-world launch',stats.ms+' ms');
+}finally{await browser.close();await server.close()}
