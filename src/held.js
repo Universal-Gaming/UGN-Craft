@@ -1,3 +1,4 @@
+import {gestureStyle,gesturePose} from './tool-motion.js';
 import {heldTool} from './held-tool.js';
 import {look} from './look.js';
 import * as THREE from 'three';
@@ -22,7 +23,7 @@ export function heldView(camera,materials,inv,furniture=()=>null,blocks=[]){
  const gear=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial({vertexColors:true}));
  gear.position.set(-.025,.085,-.145);gear.rotation.set(.15,.5,.14);
  group.add(gear);gear.visible=false;
- let previous=null,last=-2,swing=0,guard=0,aspect=0,pose;
+ let previous=null,last=-2,gesture=null,elapsed=0,guard=0,aspect=0,pose;
  function update(dt,moving,blocking){
   const item=inv.selectedItem;
   if(item!==previous){
@@ -51,14 +52,15 @@ export function heldView(camera,materials,inv,furniture=()=>null,blocks=[]){
 
    lens.aspect=aspect;lens.fov=camera.fov;lens.updateProjectionMatrix();
   }
-  swing=Math.max(0,swing-dt*4);
+  if(gesture){elapsed+=dt;if(elapsed>=gesture.duration)gesture=null;}
+  const motion=gesture?gesturePose(gesture,elapsed):gesturePose(gestureStyle(null),0);
   const side=look.leftHanded?-1:1;
   guard+=((blocking?1:0)-guard)*(1-Math.exp(-dt*18));
-  const wave=Math.sin(swing*Math.PI)*(1-guard);
+  const free=1-guard;
   const scale=pose.scale*(1+guard*.38);
   group.scale.set(side*scale,scale,scale);
-  group.rotation.set(-.25-wave*.75,side*(-.4-wave*.22),side*(.15+wave*.25-guard*.28));
-  group.position.set(side*(pose.x*(1-guard*.48)-wave*.09*pose.scale),pose.y+guard*.10+Math.sin(performance.now()*.012)*(moving?.018:.004)-wave*.06,-.85);
+  group.rotation.set(-.25-motion.pitch*free,side*(-.4-motion.yaw*free),side*(.15+motion.roll*free-guard*.28));
+  group.position.set(side*(pose.x*(1-guard*.48)-motion.reach*free*pose.scale),pose.y+guard*.10+Math.sin(performance.now()*.012)*(moving?.018:.004)-motion.drop*free,-.85-motion.reach*.20*free);
   // Keep the elbow below the viewport, including full swing on narrow screens.
   wrist.set(.14,-.13,.17).multiply(group.scale).applyQuaternion(group.quaternion).add(group.position);
   elbow.set(side*.53*pose.scale,-.9,-.33);
@@ -75,5 +77,5 @@ export function heldView(camera,materials,inv,furniture=()=>null,blocks=[]){
    renderer.render(layer,lens);
   }finally{renderer.autoClear=clear}
  }
- return {update,draw,hide(){group.visible=false},tint(color){sleeve.material.color.set(color)},swing(){swing=1}};
+ return {update,draw,hide(){group.visible=false},tint(color){sleeve.material.color.set(color)},swing(action){gesture=gestureStyle(inv.selectedItem?.kind,action);elapsed=0}};
 }
