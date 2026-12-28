@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {lampParts} from './lamp-forms.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const part=(x,y,z,w,h,d,color)=>({x,y,z,w,h,d,color});
 const legs=(y,h,c)=>[-.36,.36].flatMap(x=>[-.36,.36].map(z=>part(x,y,z,.16,h,.16,c)));
@@ -36,33 +37,44 @@ export const furnitureParts={
   part(0,.495,0,.43,.012,.43,0x262f40)
  ]
 };
+const propParts={...furnitureParts,...lampParts};
 export function furnitureArt(){
  const material=new T.MeshLambertMaterial({vertexColors:true});
+ const glowMaterial=new T.MeshLambertMaterial({vertexColors:true});
+ glowMaterial.onBeforeCompile=shader=>{
+  shader.vertexShader='attribute vec3 coreGlow; varying vec3 vCoreGlow;\n'+shader.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvCoreGlow = coreGlow;');
+  shader.fragmentShader='varying vec3 vCoreGlow;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance += vCoreGlow;');
+ };
+ glowMaterial.customProgramCacheKey=()=> 'ugn-core-glow-v1';
  const models=new Map();
  return name=>{
-  if(!Object.hasOwn(furnitureParts,name))return null;
+  if(!Object.hasOwn(propParts,name))return null;
   if(!models.has(name)){
-   const parts=furnitureParts[name].map(p=>{
+   const lamp=Object.hasOwn(lampParts,name);
+   const parts=propParts[name].map(p=>{
     const g=new T.BoxGeometry(p.w,p.h,p.d).translate(p.x,p.y,p.z),col=new T.Color(p.color),rgb=[];
     for(let i=0;i<g.getAttribute('position').count;i++)rgb.push(col.r,col.g,col.b);
-    g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));return g;
+    g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+    if(lamp)g.setAttribute('coreGlow',new T.Float32BufferAttribute(rgb.map(v=>v*(p.glow||0)),3));
+    return g;
    });
    const geometry=mergeGeometries(parts,false);parts.forEach(g=>g.dispose());
-   models.set(name,{geometry,material});
+   models.set(name,{geometry,material:lamp?glowMaterial:material});
   }
   return models.get(name);
  };
 }
 export function furnitureIcon(name){
- if(!Object.hasOwn(furnitureParts,name))return null;
+ if(!Object.hasOwn(propParts,name))return null;
  const c=document.createElement('canvas');c.width=c.height=48;const ctx=c.getContext('2d');
- const project=(x,y,z)=>[24+(x-z)*20,27+(x+z)*10-y*25];
+ const zoom=Object.hasOwn(lampParts,name)?1.65:1;
+ const project=(x,y,z)=>[24+(x-z)*20*zoom,(zoom>1?17:27)+((x+z)*10-y*25)*zoom];
  const face=(points,color,shade)=>{
   const r=(color>>16)&255,g=(color>>8)&255,b=color&255;
   ctx.fillStyle='rgb('+[r,g,b].map(v=>Math.round(v*shade)).join(',')+')';ctx.beginPath();
   points.forEach((p,i)=>{const [x,y]=project(...p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.fill();
  };
- const ordered=furnitureParts[name].slice().sort((a,b)=>a.x+a.z+a.y*.25-b.x-b.z-b.y*.25);
+ const ordered=propParts[name].slice().sort((a,b)=>a.x+a.z+a.y*.25-b.x-b.z-b.y*.25);
  for(const p of ordered){
   const x=p.x-p.w/2,X=p.x+p.w/2,y=p.y-p.h/2,Y=p.y+p.h/2,z=p.z-p.d/2,Z=p.z+p.d/2;
   face([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],p.color,.82);
