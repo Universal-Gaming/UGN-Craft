@@ -387,4 +387,4 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
 #hud #ugn-network-status:not(.online){color:#ffcc91;overflow-wrap:anywhere}
 /* Keep WebGL's inline pixel dimensions from expanding the mobile layout viewport
    during orientation changes. The renderer still updates its drawing buffer. */
-body>canvas{position:fixed;inset:0;width:100vw!important;height:100dvh!important}
+body>canvas{position:fixed;inset:0;width:100vw!important;height:100vh!important;height:100dvh!important}
