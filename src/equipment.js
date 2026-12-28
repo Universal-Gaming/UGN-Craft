@@ -29,7 +29,7 @@ export function equipmentGeometry({data,width,height}){
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
- geometry.setIndex(indices);
+ geometry.setIndex(indices);geometry.computeVertexNormals();
  return geometry;
 }
 export function handPose(aspect){
