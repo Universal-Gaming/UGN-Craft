@@ -3,7 +3,7 @@ import {items,itemCanvas} from './items.js';
 import {pickupFeed} from './pickup-feed.js';
 import * as THREE from 'three';
 
-export function createDrops(scene,camera,blocks,collect,blockMaterials=[],furniture=()=>null){
+export function createDrops(scene,camera,blocks,collect,blockMaterials=[],furniture=()=>null,flora=()=>null){
  const notice=document.createElement('div');notice.id='ugn-pickup-feed';notice.hidden=true;notice.setAttribute('role','status');document.body.append(notice);
  const feed=pickupFeed(),drops=[],arrivals=[],geometry=new THREE.BoxGeometry(.24,.24,.24),materials=new Map(),itemByName=new Map(items.map(item=>[item.name,item])),blockByName=new Map(blocks.map((block,id)=>[block.name,id]));
  const feet=new THREE.Vector3();
@@ -12,7 +12,7 @@ export function createDrops(scene,camera,blocks,collect,blockMaterials=[],furnit
   notice.replaceChildren(...rows.map(({name,count})=>{const row=document.createElement('span');row.textContent='+'+count+' '+displayName(name);return row}));
  }
  function object(name,color){
-  const prop=furniture(name);if(prop){const model=new THREE.Mesh(prop.geometry,prop.material);model.scale.setScalar(.27);return model;}
+  const blockId=blockByName.get(name),prop=furniture(name)??(blockId===undefined?null:flora(blockId));if(prop){const model=new THREE.Mesh(prop.geometry,prop.material);model.scale.setScalar(.27);return model;}
   const item=itemByName.get(name);let material=materials.get(name);
   if(!material){
    if(item){const map=new THREE.CanvasTexture(itemCanvas(item));map.colorSpace=THREE.SRGBColorSpace;map.magFilter=THREE.NearestFilter;map.minFilter=THREE.NearestFilter;

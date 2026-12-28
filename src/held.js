@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {itemCanvas} from './items.js';
 import {equipmentGeometry,handPose} from './equipment.js';
 
-export function heldView(camera,materials,inv,furniture=()=>null,blocks=[]){
+export function heldView(camera,materials,inv,furniture=()=>null,blocks=[],flora=()=>null){
  const layer=new THREE.Scene(),lens=new THREE.PerspectiveCamera();
  const group=new THREE.Group();layer.add(group);layer.add(new THREE.HemisphereLight(0xd8eeff,0x6f678e,1.8));const keyLight=new THREE.DirectionalLight(0xffecd9,1.25);keyLight.position.set(-2,4,3);layer.add(keyLight);
  function part(size,color,position){
@@ -36,7 +36,7 @@ export function heldView(camera,materials,inv,furniture=()=>null,blocks=[]){
    }
   }
   if(last!==inv.selected){
-   last=inv.selected;const prop=last===null?null:furniture(blocks[last]?.name);propMesh.visible=!!prop;cube.visible=last!==null&&!prop;
+   last=inv.selected;const prop=last===null?null:furniture(blocks[last]?.name)??flora(last);propMesh.visible=!!prop;cube.visible=last!==null&&!prop;
    if(prop){propMesh.geometry=prop.geometry;propMesh.material=prop.material;}
    if(cube.visible){
     const old=Array.isArray(cube.material)?cube.material:[cube.material];
