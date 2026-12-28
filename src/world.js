@@ -1,3 +1,4 @@
+import {fluidKind,fluidFaces} from './fluid-surface.js';
 import {buildVault,buildPassage} from './vaults.js';
 import {scatterWilds} from './wilds.js';
 import {climateMap} from './climate.js';
@@ -25,7 +26,7 @@ for(const [x,y,z,type,height] of decorations)for(let dy=0;dy<height;dy++){const 
 return world;
 }
 export const neighbors=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
-export function exposed(world,x,y,z){const self=world.get([x,y,z].join(','));if(self===8){const above=world.get([x,y+1,z].join(','));return above===undefined||!!blocks[above]?.shape;}return neighbors.some(([a,b,c])=>{const v=world.get([x+a,y+b,z+c].join(','));return v===undefined||v===8||!!blocks[v]?.shape||/Leaves$|Glass/.test(blocks[v]?.name||'');});}
+export function exposed(world,x,y,z){const self=world.get([x,y,z].join(','));if(fluidKind(blocks[self]))return fluidFaces(world,blocks,x,y,z).length>0;return neighbors.some(([a,b,c])=>{const v=world.get([x+a,y+b,z+c].join(','));return v===undefined||fluidKind(blocks[v])==='water'||!!blocks[v]?.shape||/Leaves$|Glass/.test(blocks[v]?.name||'');});}
 
 export function generateChunk(seed,cx,cz,preset='classic'){const isVault=preset==='vaults';if(isVault)preset='wilds';const x0=cx*16,z0=cz*16;const area=generate(seed,24,x0+8,z0+8,true);for(const key of area.keys()){const [x,y,z]=key.split(',').map(Number);if(x<x0||x>=x0+16||z<z0||z>=z0+16)area.delete(key);}const structure=structureLayout(seed,cx,cz);if(structure){const {x,z,kind}=structure;let y=null;for(let h=55;h>=4;h--){const b=area.get([x,h,z].join(','));if(b!==undefined&&b!==8&&!blocks[b]?.shape&&!/Log|Leaves/.test(blocks[b]?.name||'')){y=h;break;}}if(y!==null){for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)for(let dy=1;dy<=5;dy++)area.delete([x+dx,y+dy,z+dz].join(','));for(const [dx,dy,dz,name] of structureBlocks(kind)){const id=blockIds.get(name);if(id!==undefined)area.set([x+dx,y+dy,z+dz].join(','),id);}}}if(preset!=='classic'&&['wilds','frontier','living'].includes(preset))decorateFrontier(area,seed,cx,cz,blocks,blockIds);
 if(preset==='wilds')scatterWilds(area,seed,cx,cz,blocks,blockIds);
