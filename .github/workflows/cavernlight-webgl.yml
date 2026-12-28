@@ -1,0 +1,46 @@
+name: UGN Craft Cavernlight WebGL replay
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/cavernlight.js'
+      - 'src/column-sky.js'
+      - 'scripts/verify-cavernlight*.mjs'
+      - 'scripts/cavernlight-gallery.html'
+      - '.github/workflows/cavernlight-webgl.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cavernlight-webgl-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_DISCORD_CLIENT_ID: '1586280252575981580'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - name: Install browser test dependency without changing project manifests
+        run: npm install --no-save --package-lock=false playwright-core@1.51.1
+      - name: Select Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          chrome="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$chrome" ]; then
+            npx playwright-core install --with-deps chromium
+            chrome="$(node --input-type=module -e "import {chromium} from 'playwright-core'; console.log(chromium.executablePath())")"
+          fi
+          test -x "$chrome"
+          echo "UGN_CHROMIUM=$chrome" >> "$GITHUB_ENV"
+      - run: npm run build -- --base=./
+      - name: Replay pixel-verified sky and point light shader
+        run: timeout 180s node scripts/verify-cavernlight.mjs "$UGN_CHROMIUM"
+      - name: Replay actual mobile underground lantern placement
+        run: timeout 300s node scripts/verify-cavernlight-game.mjs "$UGN_CHROMIUM"
