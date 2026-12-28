@@ -1,0 +1,3 @@
+# Preview 19.7 candidate — Clearview
+
+The HUD text size (100–140%) and separate high-contrast setting are optional device preferences, not world data. A narrow or short view uses a bounded applied size without altering the chosen preference, and restores it on rotation. Health and food values wrap instead of overlapping. The contrast theme uses the original UGN navy/cyan palette and does not replace danger colors. Production build and actual mobile replay verify persistence, reset, readable meters and clearance from the reticle. The CI dependency audit is diagnostic until individual advisories can be assessed. No live deployment is performed.
