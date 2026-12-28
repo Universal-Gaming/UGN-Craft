@@ -1,10 +1,25 @@
+import {rotateBox} from './build-direction.js';
 // Collision matches the existing half-block geometry without changing block
 // identities. Unconverted shapes retain the established solid-cell rules.
 export const EYE=1.62,HEAD=.18,RADIUS=.29,EPS=.001;
 const full=[[-.5,-.5,-.5,.5,.5,.5]],slab=[[-.5,-.5,-.5,.5,0,.5]],
  stairs=[...slab,[-.5,0,-.5,.5,.5,0]],carpet=[[-.5,-.5,-.5,.5,-.44,.5]],none=[];
+// Directional stairs reproduce their actual two-step surface. Thin door
+// panels and trapdoors use their visible closed bounds; older IDs retain
+// established collision. Open panels keep the existing walk-through rule.
+const directionalBounds={
+ stairs,door:[[-.5,-.5,-.5,.5,.5,-.35]],
+ gate:[[-.5,-.5,-.12,.5,.5,.12]],trapdoor:[[-.5,-.5,-.5,.5,-.35,.5]]
+};
+const turned=new Map();
+function orientedBounds(block){
+ const key=block.shape+':'+block.turn;
+ if(!turned.has(key))turned.set(key,directionalBounds[block.shape].map(b=>rotateBox(b,block.turn)));
+ return turned.get(key);
+}
 export function collisionBoxes(id,block){
  if(id===undefined||id===null||id===8||block?.fluid||['button','plate','plant'].includes(block?.shape)||['Ladder','Scaffolding'].includes(block?.name)||block?.open)return none;
+ if(block?.directional&&directionalBounds[block.shape])return orientedBounds(block);
  return block?.shape==='slab'?slab:block?.shape==='stairs'?stairs:block?.shape==='carpet'?carpet:full;
 }
 const cell=n=>Math.floor(n+.5);

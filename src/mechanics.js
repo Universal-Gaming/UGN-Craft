@@ -1,3 +1,4 @@
+import {canonicalName} from './build-direction.js';
 const around=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
 const offset=([x,y,z],[a,b,c])=>[x+a,y+b,z+c].join(',');
 export const liquid=n=>n==='Water'||n==='Flowing Water'||n==='Lava'||n==='Flowing Lava';
@@ -43,7 +44,7 @@ export function signals(inputs,read,feet,pulses){
    const k=offset(queue[i],d);if(visited.has(k))continue;
    visited.add(k);const b=read(k);
    if(b==='Copper Block')queue.push(k.split(',').map(Number));
-   if(/ Door$| Trapdoor$| Fence Gate$|^Signal Lamp$/.test(b))outputs.set(k,on||outputs.get(k)||false);
+   if(/ Door$| Trapdoor$| Fence Gate$|^Signal Lamp$/.test(canonicalName(b)))outputs.set(k,on||outputs.get(k)||false);
   }
  }
  return {outputs,lit};
