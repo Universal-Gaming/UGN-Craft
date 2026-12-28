@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0;background:linear-gradient(#84bbdf 0 38%,#5d8754 38%,#445d31);font:14px system-ui;color:white}#hotbar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%)}#hud{position:fixed;left:10px;top:10px}</style></head><body><div id="hud"></div><div id="hotbar"></div><button id="chest">Test chest</button><script type="module">
+import '../src/game-ui.css';import '../src/satchel.css';
+import {blocks} from '../src/world.js';import {makeMaterials} from '../src/textures.js';import {inventory} from '../src/inventory.js';import {saveProfile} from '../src/save-profile.js';import {openChest} from '../src/chest-view.js';import {chestLogistics} from '../src/chest-logistics.js';
+const params=new URLSearchParams(location.search),profile=saveProfile(params,location.hostname,42),keys=new Set(),inv=inventory(blocks,makeMaterials(blocks),keys,profile);
+const chestKey=profile.key('ugncraft-chests',42),model=chestLogistics({storage:localStorage,stock:inv.stock,stockKey:inv.stockKey,chestKey,valid:p=>p==='0,43,7'});
+document.querySelector('#chest').onclick=()=>openChest({keys,inv,model,pos:'0,43,7',online:false});
+</script></body></html>

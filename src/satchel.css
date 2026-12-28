@@ -1,0 +1,80 @@
+/* UGN Field inventory — original, tactile dark-alloy panels, violet focus
+   and mint edge lights. Existing stock and recipes remain independent. */
+#ugn-inventory {
+ position:fixed;inset:0;z-index:100;background:#050a16c9;display:grid;
+ place-items:center;box-sizing:border-box;backdrop-filter:blur(2px);
+}
+#ugn-inventory[hidden]{display:none}
+#ugn-inventory .ugn-panel {
+ --well:#101b30;--edge:#445570;--surface:#23304a;
+ display:flex;flex-direction:column;gap:0;box-sizing:border-box;
+ width:min(850px,100%);height:min(710px,100%);max-height:100%;
+ padding:clamp(10px,2vw,20px);border:1px solid #7a87ba;
+ border-radius:14px;background:linear-gradient(145deg,#1d2a43,#151b32 74%,#27213b);
+ box-shadow:0 0 0 3px #0a1127,0 25px 75px #000a,inset 0 1px #c2cbf23a;
+ overflow:auto;color:#edf4fe;
+}
+#ugn-inventory .ugn-panel button{font:600 13px/1.2 system-ui;color:#edf4ff;background:#26344f;border:1px solid #65708c;border-radius:7px;min-width:0;min-height:42px;padding:8px;cursor:pointer;touch-action:manipulation}
+#ugn-inventory .ugn-panel button:disabled{opacity:.45;cursor:default}
+#ugn-inventory button:focus-visible,#ugn-inventory input:focus-visible,#ugn-inventory select:focus-visible{outline:2px solid #a0f8e9;outline-offset:1px}
+#ugn-inventory .ugn-pack-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none;margin-bottom:10px}
+.ugn-pack-brand{display:block;font-size:10px;letter-spacing:.13em;font-weight:800;color:#9cebe7;line-height:1.4}
+.ugn-pack-header h2{font:750 clamp(20px,4.5vw,29px)/1.13 system-ui;margin:1px 0 0;letter-spacing:-.03em}
+#ugn-inventory #ugn-close{background:#151c34;min-height:42px;padding:8px 12px;white-space:nowrap}
+#ugn-inventory #ugn-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;overflow:visible;scrollbar-width:none;flex:none;padding:0 0 9px}
+#ugn-inventory[data-mode=creative] #ugn-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+#ugn-inventory #ugn-tabs button{min-height:44px;background:#17243b;box-shadow:inset 0 -2px #070d1f;white-space:normal;padding:6px 3px}
+#ugn-inventory #ugn-tabs button[aria-pressed=true]{background:linear-gradient(#6958ac,#51458a);border-color:#c3b2ff;box-shadow:inset 0 -3px #a992ff}
+.ugn-pack-toolbar{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:8px;flex:none}
+.ugn-pack-toolbar label{font:600 11px system-ui;color:#b7c7dd;display:grid;gap:4px;min-width:0}
+#ugn-inventory .ugn-pack-toolbar input,#ugn-inventory .ugn-pack-toolbar select{width:100%;box-sizing:border-box;border:1px solid #546682;background:var(--well);color:#edf5ff;border-radius:6px;min-height:42px;padding:8px;font:14px system-ui;min-width:0}
+#ugn-inventory .ugn-pack-toolbar select:disabled{opacity:.5}
+.ugn-pack-caption{display:flex;align-items:center;justify-content:space-between;margin:11px 0 5px;color:#bbf2ec;font:700 13px system-ui;gap:10px;flex:none}
+.ugn-pack-caption small{font:500 11px system-ui;color:#b2c2d9}
+#ugn-inventory .ugn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));grid-auto-rows:max-content;align-content:start;gap:6px;margin:0 0 10px;overflow:auto;min-height:132px;flex:1 1 150px;overscroll-behavior:contain;background:#0c1528;border:1px solid #3b4d6a;border-radius:8px;padding:6px;box-shadow:inset 0 2px 8px #060b16;scrollbar-width:thin}
+#ugn-inventory .ugn-item{height:auto;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;text-align:center;padding:8px 5px;overflow-wrap:anywhere;font-size:11px}
+#ugn-inventory .ugn-item img{width:40px;height:40px;object-fit:contain;image-rendering:pixelated;flex:none;filter:drop-shadow(0 2px 1px #0008)}
+#ugn-inventory .ugn-panel .ugn-pack-tile{position:relative;border:1px solid #445570;min-height:84px;background:linear-gradient(145deg,#26354b,#1b2840);box-shadow:inset 0 1px #a9c5e117,inset 0 -2px #0a1429;justify-content:center;overflow:hidden}
+#ugn-inventory .ugn-panel .ugn-pack-tile[aria-pressed=true]{background:#4c427e;border:2px solid #cbb6ff;box-shadow:inset 0 0 0 1px #8a75c8}
+#ugn-inventory .ugn-pack-item-name{font:600 11px/1.16 system-ui;max-width:100%;flex:none;overflow-wrap:anywhere;color:#ecf3ff}
+#ugn-inventory .ugn-pack-count{position:absolute;right:4px;top:4px;z-index:1;color:#d7fff7;background:#0a172bdc;border:1px solid #5f9a9f;border-radius:5px;padding:2px 4px;font:bold 11px/1 system-ui;font-variant-numeric:tabular-nums}
+#ugn-inventory .ugn-pack-empty{grid-column:1/-1;padding:18px 5px;font-size:14px;color:#bac8df;text-align:center}
+#ugn-inventory .ugn-pack-footer{flex:none;border-top:1px solid #60738f;padding-top:9px}
+.ugn-pack-selection{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:8px;background:#121e34;border:1px solid #475c7c;border-radius:8px;padding:6px}
+#ugn-selected-icon{width:42px;height:42px;display:grid;place-items:center;background:#0d182b;border:1px solid #5c7697;border-radius:6px;box-sizing:border-box}
+#ugn-selected-icon img{height:38px;width:38px;object-fit:contain;image-rendering:pixelated}
+.ugn-pack-selection-text{min-width:0}
+#ugn-inventory #ugn-selected-name{display:block;font-size:14px;color:#f0e9ff;overflow-wrap:anywhere}
+#ugn-inventory #ugn-selected{font:500 11px/1.3 system-ui;margin:2px 0;color:#bfcee3;overflow-wrap:anywhere}
+.ugn-pack-bar-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;font:700 12px system-ui;color:#b6e8e3}
+#ugn-inventory #ugn-swap-bar{min-height:38px;padding:5px 12px}
+#ugn-inventory #ugn-slots{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+#ugn-inventory #ugn-slots .ugn-slot{width:100%;height:clamp(34px,9vw,54px);padding:2px;box-shadow:inset 0 2px 4px #0005;min-height:0}
+#ugn-inventory #ugn-slots .ugn-slot.active{box-shadow:inset 0 0 0 1px #bdb0ff,0 0 8px #ac94ff55}
+#ugn-inventory .ugn-grid[data-recipes="1"]{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#ugn-inventory .ugn-grid[data-gear="1"]{grid-template-columns:1fr}
+@media(max-width:520px){
+ #ugn-inventory .ugn-panel{height:min(730px,100%);padding:10px;border-radius:10px;max-width:100%}
+ #ugn-inventory .ugn-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px}
+ #ugn-inventory .ugn-panel .ugn-pack-tile{min-height:84px;padding:6px 3px}
+ #ugn-inventory .ugn-item img{width:38px;height:38px}
+ #ugn-inventory .ugn-pack-item-name{font-size:11px}
+ #ugn-inventory #ugn-tabs button{font-size:12px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #ugn-inventory .ugn-panel{height:100%;padding:8px;gap:0}
+ #ugn-inventory .ugn-pack-header{margin-bottom:5px}
+ #ugn-inventory .ugn-pack-brand{display:none}
+ #ugn-inventory #ugn-tabs{padding-bottom:4px}
+ #ugn-inventory #ugn-tabs button{min-height:36px}
+ #ugn-inventory .ugn-pack-toolbar label{font-size:10px}
+ #ugn-inventory .ugn-pack-toolbar input,#ugn-inventory .ugn-pack-toolbar select{min-height:34px;padding:4px 6px}
+ #ugn-inventory .ugn-grid{flex:1 0 120px;min-height:120px;margin-top:0}
+ #ugn-inventory #ugn-slots .ugn-slot{height:34px}
+}
+/* Show the equipment state as an original UGN expedition suit portrait. */
+.ugn-loadout{display:grid;grid-template-columns:minmax(75px,120px) minmax(0,1fr);align-items:center;gap:10px;margin-top:8px}
+.ugn-loadout .ugn-gear-slots{margin:0}
+.ugn-loadout-portrait{width:100%;height:auto;aspect-ratio:4/5;max-height:156px;object-fit:contain;box-sizing:border-box;image-rendering:pixelated;background:radial-gradient(ellipse at 50% 50%,#344263,#101a2d 80%);border:1px solid #7185aa;border-radius:7px}
+@media(max-width:440px){.ugn-loadout{grid-template-columns:minmax(65px,88px) minmax(0,1fr);gap:6px}.ugn-loadout .ugn-gear-slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:330px){.ugn-loadout{grid-template-columns:1fr}.ugn-loadout-portrait{width:72px;justify-self:center}}

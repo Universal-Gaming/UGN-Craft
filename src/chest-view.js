@@ -12,12 +12,13 @@ export function openChest({keys,inv,model,pos,online,openShared}){
  keys.clear();document.exitPointerLock?.();
  const d=document.createElement('dialog');d.id='ugn-station';d.className='ugn-menu ugn-storage';
  d.setAttribute('aria-labelledby','ugn-chest-title');
- d.innerHTML='<header class="ugn-storage-header"><div><h2 id="ugn-chest-title">Wayfarer storage</h2><small data-storage-location></small></div><button type="button" data-close>Close</button></header><div class="ugn-storage-bulk"><button type="button" data-take-all>Take all</button><button type="button" data-deposit>Deposit matching</button></div><p class="ugn-storage-hint">Deposit matching stores types already in the chest. Both bulk actions ignore search.</p><div class="ugn-storage-tabs" aria-label="Storage source"><button type="button" data-side="chest">Chest</button><button type="button" data-side="backpack">Backpack</button></div><div class="ugn-storage-tools"><label>Search items<input type="search" placeholder="Find a stack" autocomplete="off"></label><label>Sort<select><option value="name">Name A–Z</option><option value="quantity">Largest stack</option></select></label></div><div class="ugn-amount" aria-label="Transfer amount"><span>Move</span></div><p data-storage-status role="status"></p><div class="ugn-storage-list" data-items></div>';
+ d.innerHTML='<header class="ugn-storage-header"><div><h2 id="ugn-chest-title">Wayfarer storage</h2><small data-storage-location></small></div><div class="ugn-storage-header-actions"><button type="button" data-layout aria-pressed="false">List view</button><button type="button" data-close>Close</button></div></header><div class="ugn-storage-bulk"><button type="button" data-take-all>Take all</button><button type="button" data-deposit>Deposit matching</button></div><p class="ugn-storage-hint">Deposit matching stores types already in the chest. Both bulk actions ignore search.</p><div class="ugn-storage-tabs" aria-label="Storage source"><button type="button" data-side="chest">Chest</button><button type="button" data-side="backpack">Backpack</button></div><div class="ugn-storage-tools"><label>Search items<input type="search" placeholder="Find a stack" autocomplete="off"></label><label>Sort<select><option value="name">Name A–Z</option><option value="quantity">Largest stack</option></select></label></div><div class="ugn-amount" aria-label="Transfer amount"><span>Move</span></div><p data-storage-status role="status"></p><div class="ugn-storage-list" data-layout="grid" data-items></div>';
  document.body.append(d);
  const find=q=>d.querySelector(q),list=find('[data-items]'),status=find('[data-storage-status]'),search=find('input'),sort=find('select');
  find('[data-storage-location]').textContent=(online?'Personal room storage':'Personal world storage')+' · '+pos.split(',').join(' / ');
  if(openShared){const b=element('button','Open shared room locker');b.type='button';b.className='ugn-chest-shared';b.onclick=()=>{d.close();openShared()};find('.ugn-storage-header').after(b)}
  const prepared=model.prepare(pos);
+ find('[data-layout]:not([data-items])').onclick=e=>{const grid=list.dataset.layout==='grid';list.dataset.layout=grid?'list':'grid';e.currentTarget.textContent=grid?'Grid view':'List view';e.currentTarget.setAttribute('aria-pressed',String(grid));};
  let side=model.contents(pos).size?'chest':'backpack',quantity=1,disabled=!prepared.ok;
  function setStatus(result){
   status.dataset.error=String(!result.ok);status.textContent=result.ok?'Moved '+number.format(result.moved??0)+' items · '+(result.types??0)+' stacks':result.error;
@@ -57,7 +58,7 @@ export function openChest({keys,inv,model,pos,online,openShared}){
    button.disabled=disabled;button.setAttribute('aria-label',verb+' '+amount+' '+displayName(name));
    const icon=inv.iconForName(name);if(icon){icon.alt='';icon.setAttribute('aria-hidden','true');button.append(icon)}
    else {const fallback=element('span','◆');fallback.className='ugn-storage-unknown';fallback.setAttribute('aria-hidden','true');button.append(fallback)}
-   const label=element('span','');label.append(element('strong',displayName(name)),element('small',number.format(n)+' available'));
+   const label=element('span','');label.className='ugn-stack-label';label.append(element('strong',displayName(name)),element('small',number.format(n)+' available'));
    const action=element('span',verb+' '+number.format(amount));action.className='ugn-storage-action';
    button.append(label,action);
    button.onclick=()=>update(model.move(pos,side==='chest'?'take':'store',[[name,amount]]),name);

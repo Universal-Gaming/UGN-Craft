@@ -419,3 +419,42 @@ body>canvas{position:fixed;inset:0;width:100vw!important;height:100vh!important;
 
 .ugn-chest-shared{width:100%;margin-top:8px!important;background:#21535b!important;border-color:#69cbbd!important;color:#e3fff6!important}
 #ugn-room-locker .ugn-amount button[aria-pressed=true]{background:#8ce0d3;color:#10233c}
+
+/* Alloy storage trays: dense icon-first grid, direct transfers, optional
+   accessible row view. No change to chest or locker save semantics. */
+:is(#ugn-station,#ugn-room-locker).ugn-storage{
+ width:min(760px,calc(100vw - 20px));border-radius:12px;
+ background:linear-gradient(145deg,#202d46,#151d35 70%,#27203c);
+ border-color:#7687b5;box-shadow:0 0 0 3px #0b1227,0 24px 80px #000a;
+}
+.ugn-storage-header-actions{display:flex;gap:6px;align-items:center;flex:none}
+:is(#ugn-station,#ugn-room-locker).ugn-storage [data-layout]:not([data-items]){font-size:11px;background:#17253c;border-color:#627798;white-space:nowrap;padding:6px 8px}
+:is(#ugn-station,#ugn-room-locker).ugn-storage .ugn-storage-list[data-layout="grid"]{
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));align-content:start;
+ gap:6px;padding:6px;border:1px solid #41536e;border-radius:8px;
+ background:#0c162a;box-shadow:inset 0 2px 8px #060b16;
+ max-height:min(49dvh,460px);min-height:110px;
+}
+:is(#ugn-station,#ugn-room-locker).ugn-storage .ugn-storage-list[data-layout="grid"] .ugn-storage-stack{
+ position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+ gap:3px;padding:8px 5px;min-height:102px;background:linear-gradient(145deg,#293952,#1c2940);
+ border-color:#51647e;border-radius:7px;box-shadow:inset 0 1px #a9c5e117,inset 0 -2px #0a1429;text-align:center;
+}
+.ugn-storage-list[data-layout="grid"] .ugn-storage-stack img,.ugn-storage-list[data-layout="grid"] .ugn-storage-unknown{width:40px;height:40px;flex:none;filter:drop-shadow(0 2px 1px #0007)}
+.ugn-storage-list[data-layout="grid"] .ugn-stack-label{max-width:100%;min-width:0}
+.ugn-storage-list[data-layout="grid"] .ugn-stack-label strong{font-size:12px;line-height:1.15;color:#e9efff}
+.ugn-storage-list[data-layout="grid"] .ugn-stack-label small{font-size:10px;line-height:1.2;color:#b9c9de;margin-top:2px}
+.ugn-storage-list[data-layout="grid"] .ugn-storage-action{font-size:11px;color:#b6f9e8;background:#122a37;border:1px solid #4b868c;border-radius:4px;padding:3px 5px;width:100%;box-sizing:border-box;text-align:center}
+.ugn-storage-list[data-layout="grid"]>p{grid-column:1/-1;text-align:center;align-self:center;padding:10px}
+@media(max-width:520px){
+ :is(#ugn-station,#ugn-room-locker).ugn-storage .ugn-storage-list[data-layout="grid"]{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px}
+ :is(#ugn-station,#ugn-room-locker).ugn-storage .ugn-storage-list[data-layout="grid"] .ugn-storage-stack{min-height:97px}
+ .ugn-storage-header-actions{gap:4px}
+ :is(#ugn-station,#ugn-room-locker).ugn-storage .ugn-storage-header-actions button{padding:6px 7px}
+ .ugn-storage-header h2{font-size:19px;overflow-wrap:anywhere}
+}
+@media(max-width:330px){
+ .ugn-storage-header{align-items:start;flex-wrap:wrap}
+ .ugn-storage-header-actions{margin-left:auto}
+ :is(#ugn-station,#ugn-room-locker).ugn-storage .ugn-storage-list[data-layout="grid"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
