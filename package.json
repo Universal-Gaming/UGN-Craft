@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "server": "node server/index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build:server": "node scripts/build-server-bundle.mjs"
   },
   "dependencies": {
     "@discord/embedded-app-sdk": "^2.0.0",
@@ -15,6 +16,7 @@
     "ws": "^8.18.0"
   },
   "devDependencies": {
+    "esbuild": "^0.25.12",
     "vite": "^6.0.0"
   }
 }

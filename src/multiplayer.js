@@ -40,24 +40,26 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
    for(const x of [-.39,.39])limbs.push(part(skin,x,-.55,.18,.65,.22));
    group.position.set(m.x,m.y,m.z);scene.add(group);const tag=nameLabel(name);group.add(tag);
    p={group,target:new THREE.Vector3(),yaw:0,limbs,tag,outfit:clothes,phase:0,name};
-   peers.set(m.id,p);messages.receive('System',name+' joined the world');summarize();
+   peers.set(m.id,p);messages.receive('System',name+' joined the world');if(connection.ready)summarize();
   }
   p.target.set(m.x,m.y,m.z);p.yaw=m.yaw;
  }
  const messages=chat(text=>connection.send({type:'chat',text}));
  const connection=roomConnection({
   socketFactory:()=>new WebSocket(url),
-  join:()=>({type:'join',protocol:108,preset:profile.vault?'vaults':profile.wild?'wilds':'classic',seed,survival:params.get('mode')==='survival',room:roomName(params,seed),name:self}),
+  join:()=>({type:'join',protocol:108,snapshot:1,preset:profile.vault?'vaults':profile.wild?'wilds':'classic',seed,survival:params.get('mode')==='survival',room:roomName(params,seed),name:self}),
   onState(phase){
    if(phase==='ready'){summarize();return}
-   setLabel(({connecting:'Connecting to hosted room',joining:'Joining hosted room',retry:'Disconnected · reconnecting',stopped:'Room suspended'})[phase]+' · world actions paused');
+   setLabel(({connecting:'Connecting to hosted room',joining:'Joining hosted room',syncing:'Synchronizing terrain',retry:'Disconnected · reconnecting',stopped:'Room suspended'})[phase]+' · world actions paused');
   },
+  onSnapshot:entries=>profile.onSnapshot?.(entries),
   onLost(){
    for(const id of peers.keys())remove(id);
    profile.trees=false;profile.onRoomLost?.();lastSent=null;gate.reset();
   },
   onMessage(m){
-   if(m.type==='welcome'){profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();summarize();return}
+   if(m.type==='welcome'){profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();if(connection.ready)summarize();return}
+   if(m.type==='edit-rejected'){profile.onRoomRejected?.();connection.retry();return}
    if(['population','reward','hurt','pulse'].includes(m.type)){profile.receive?.(m);return}
    if(m.type==='grove'){profile.onTree?.(m);return}
    if(m.type==='position')position(m);

@@ -33,6 +33,7 @@ import {saveProfile} from './save-profile.js';
 import {readCheckpoint,writeCheckpoint,safePosition} from './checkpoint.js';
 import {adaptiveResolution} from './performance.js';
 import {multiplayer} from './multiplayer.js';
+import {terrainReconciliation} from './room-snapshot.js';
 import {installRoomPanel} from './room-panel.js';
 import {progression} from './progression.js';
 import {meleeDamage,combatCooldown,shieldDamage} from './combat.js';
@@ -79,7 +80,35 @@ for(const k of loaded){const [x,z]=k.split(',').map(Number);if(Math.max(Math.abs
 }
 function processDirty(rawDt){if(!dirtyQueue.size&&!meshJob)return;const begin=performance.now(),budget=rawDt>.022?2:dirtyQueue.size>10?6:3;if(!meshJob){const cx=Math.floor(camera.position.x/16),cz=Math.floor(camera.position.z/16);let best=null,dist=Infinity;for(const k of dirtyQueue){if(!loaded.has(k)&&!chunks.has(k)){dirtyQueue.delete(k);continue;}const [x,z]=k.split(',').map(Number),d=Math.hypot(x-cx,z-cz)-(chunks.has(k)?0:4);if(d<dist){dist=d;best=k;}}if(best===null)return;meshJob={key:best,iterator:(chunkPositions.get(best)||new Set()).values(),batch:new Map(),complete:false};}const job=meshJob;if(meshWorker&&!job.complete){if(job.token||inFlight!==null)return;const [cx,cz]=job.key.split(',').map(Number);const sets=[];let size=0;for(const [dx,dz] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const set=chunkPositions.get((cx+dx)+','+(cz+dz));if(set){sets.push(set);size+=set.size;}}const voxels=new Int32Array(size*4);let i=0;for(const set of sets)for(const pos of set){const [x,y,z]=pos.split(',').map(Number);if(x<cx*16-1||x>cx*16+16||z<cz*16-1||z>cz*16+16)continue;voxels[i++]=x;voxels[i++]=y;voxels[i++]=z;voxels[i++]=world.get(pos);}const data=voxels.slice(0,i);job.token=++meshToken;inFlight=job.token;try{meshWorker.postMessage({token:job.token,voxels:data,cx,cz},[data.buffer]);}catch{meshWorker.terminate();meshWorker=null;inFlight=null;meshJob=null;}streamCost=performance.now()-begin;return;}if(!job.complete){let count=0;while(true){const item=job.iterator.next();if(item.done){job.complete=true;break;}const key=item.value,type=world.get(key),p=key.split(',').map(Number);if(type!==undefined&&exposed(world,...p)){if(!job.batch.has(type))job.batch.set(type,[]);job.batch.get(type).push(p);}if(++count%32===0&&performance.now()-begin>=budget)break;}}else{dirtyQueue.delete(job.key);meshJob=null;rebuild([job.key],new Map([[job.key,job.batch]]));}streamCost=performance.now()-begin;}
 
-rebuild();const network=multiplayer(scene,camera,seed,(pos,name)=>{if(typeof pos!=='string'||! /^-?\d+,-?\d+,-?\d+$/.test(pos))return;const [x,y,z]=pos.split(',').map(Number),id=name===null?null:blocks.findIndex(b=>b.name===name);if(id===-1||![x,y,z].every(n=>Number.isSafeInteger(n)&&Math.abs(n)<1e6))return;save.record(pos,id);const cx=Math.floor(x/16),cz=Math.floor(z/16);if(loaded.has(cx+','+cz)){if(id===null)world.delete(pos);else world.set(pos,id);lamps.changed(pos,id);markChunk(cx,cz);}systems.changed(pos,name);},profile);function recordEdit(pos,id){const name=id===null?null:blocks[id].name;systems.changed(pos,name);if(profile.online){if(!network.edit(pos,name))notice('Edit was not sent · reconnect before editing again');}else save.record(pos,id);}const keys=new Set();let journey=null,studies=null,honors=null,commissions=null;const inv=inventory(blocks,materials,keys,profile,(...event)=>{journey?.record(...event);honors?.record(...event);commissions?.record(...event);if(event[0]==='craft')studies?.record(event[1])});if(survival)journey=installExpedition(profile,inv.stock);const utility=stations(seed,inv,keys,profile,preset,{validFurnace:pos=>blocks[world.get(pos)]?.name==='Furnace',notice});const xpKey=profile.key('ugncraft-xp');let initialXP=0;try{initialXP=Number(localStorage.getItem(xpKey)||0)}catch{}const xp=progression(initialXP);
+rebuild();const pendingTerrain=new Set(),knownBlockIds=new Map(blocks.map((b,i)=>[b.name,i]));
+function applyTerrain(pos,id){const [x,,z]=pos.split(',').map(Number),cx=Math.floor(x/16),cz=Math.floor(z/16);if(loaded.has(cx+','+cz)){if(id===null||id===undefined)world.delete(pos);else world.set(pos,id);lamps.changed(pos,id??null);markChunk(cx,cz);}systems.changed(pos,id==null?null:blocks[id].name);}
+profile.onRoomRejected=()=>notice('Server rejected a terrain edit · resynchronizing');
+profile.onSnapshot=entries=>{
+ const {next,changes}=terrainReconciliation(save.edits,entries,pendingTerrain,name=>knownBlockIds.has(name));
+ const baseChunks=new Map();
+ for(const [pos,name] of changes){
+  let id=name===null?null:knownBlockIds.get(name);
+  if(name===undefined){
+   const [x,,z]=pos.split(',').map(Number),cx=Math.floor(x/16),cz=Math.floor(z/16),k=cx+','+cz;
+   if(loaded.has(k)){if(!baseChunks.has(k))baseChunks.set(k,generateChunk(seed,cx,cz,preset));id=baseChunks.get(k).get(pos);}
+  }
+  applyTerrain(pos,id);
+ }
+ save.replaceSnapshot(next);pendingTerrain.clear();
+ // A peer may have placed a block in the player's body while disconnected.
+ // Reposition vertically only if the current collision volume is obstructed.
+ if(!safePosition(world,blocks,camera.position.toArray(),false)){
+  const initial=camera.position.y;
+  for(let dy=.5;dy<=32;dy+=.5){const candidate=[camera.position.x,initial+dy,camera.position.z];if(safePosition(world,blocks,candidate,false)){camera.position.y=candidate[1];physics.reset();break;}}
+ }
+};
+const network=multiplayer(scene,camera,seed,(pos,name)=>{
+ if(typeof pos!=='string'||! /^-?\d+,-?\d+,-?\d+$/.test(pos))return;
+ const [x,y,z]=pos.split(',').map(Number),id=name===null?null:knownBlockIds.get(name);
+ if(id===undefined||![x,y,z].every(n=>Number.isSafeInteger(n)&&Math.abs(n)<1e6))return;
+ pendingTerrain.delete(pos);save.record(pos,id);applyTerrain(pos,id);
+},profile);
+function recordEdit(pos,id){const name=id===null?null:blocks[id].name;systems.changed(pos,name);if(profile.online){pendingTerrain.add(pos);if(!network.edit(pos,name))notice('Edit was not sent · reconnect before editing again');}else save.record(pos,id);}const keys=new Set();let journey=null,studies=null,honors=null,commissions=null;const inv=inventory(blocks,materials,keys,profile,(...event)=>{journey?.record(...event);honors?.record(...event);commissions?.record(...event);if(event[0]==='craft')studies?.record(event[1])});if(survival)journey=installExpedition(profile,inv.stock);const utility=stations(seed,inv,keys,profile,preset,{validFurnace:pos=>blocks[world.get(pos)]?.name==='Furnace',notice});const xpKey=profile.key('ugncraft-xp');let initialXP=0;try{initialXP=Number(localStorage.getItem(xpKey)||0)}catch{}const xp=progression(initialXP);
 const skillMenu=survival?installPerks(profile,xp):null;
 const bonus=type=>(skillMenu?.perks.scale(type)??1)*meal.scale(type);
 function mining(block,item){
