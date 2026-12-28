@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Matrix4,Vector3,PlaneGeometry,MeshLambertMaterial} from 'three';
-import {floraPose,plantMatrix,flowerGeometry,mushroomGeometry,floraArt} from '../src/flora-art.js';
+import {floraPose,plantMatrix,flowerGeometry,mushroomGeometry,speciesGeometry,floraArt} from '../src/flora-art.js';
 import {blocks} from '../src/world.js';
 test('natural plants vary deterministically without moving the original block or exceeding its bounds',()=>{
  const points=[];
@@ -29,10 +29,17 @@ test('flower and mushroom art has real finite colored surfaces in one block and 
   assert.ok([...g.attributes.normal.array].every(Number.isFinite));
  }
 });
-test('the flora cache shares geometry by type, keeps crops on original cross and no new draw per plant',()=>{
+test('each registered plant has a cached colored geometry contained in one cell',()=>{
  const base=new PlaneGeometry(),materials=blocks.map(()=>new MeshLambertMaterial()),get=floraArt(blocks,materials,base);
  const id=name=>blocks.findIndex(b=>b.name===name);
  const flower=get(id('Poppy'));assert.equal(flower,get(id('Poppy')));
- assert.equal(get(id('Wheat Crop')).geometry,base);assert.equal(get(id('Fern')).geometry.index.count/3,6);
+ const plants=blocks.filter(b=>b.shape==='plant');assert.equal(plants.length,40);
+ for(const b of plants){
+  const art=get(id(b.name)),g=art.geometry;assert.equal(art,get(id(b.name)));assert.notEqual(g,base,b.name);
+  g.computeBoundingBox();const a=g.boundingBox;
+  for(const axis of ['x','y','z'])assert.ok(a.min[axis]>=-.501&&a.max[axis]<=.501,b.name+' '+axis);
+  assert.ok(g.attributes.position.count/3<=120,b.name);assert.equal(g.attributes.color.count,g.attributes.position.count);
+  assert.ok([...g.attributes.normal.array].every(Number.isFinite),b.name);
+ }
  assert.equal(get(id('Stone')),null);
 });
