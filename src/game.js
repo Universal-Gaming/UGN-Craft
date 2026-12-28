@@ -180,15 +180,15 @@ if(button===2&&rangedDelay(tool)){
  if(result==='empty')notice('Craft arrows with flint, a stick and a feather.');
  if(result!=='fired')return;
  const range=Math.min(8,hit?.distance??8);
- const target=creatures.focus(ray,range);
- const distance=target?Math.min(range,Math.hypot(target.x-camera.position.x,target.y-camera.position.y,target.z-camera.position.z)):range;
+ const target=creatures.focusHit(ray,range);
+ const distance=target?.distance??range;
  aim.fire(camera,distance,rangedDelay(tool));
- if(target)creatures.interact(ray,range,'hit',tool);
+ if(target&&creatures.interact(ray,range,'hit',tool)&&!profile.online)aim.confirm();
  return;
 }
 if(button===0&&creatures.focus(ray,Math.min(5,hit?.distance??5))){
  if(!attacks.use(performance.now(),360))return;
- if(creatures.interact(ray,Math.min(5,hit?.distance??5),'hit',tool??null)){fx.sound('mine');wearTool()}return;
+ if(creatures.interact(ray,Math.min(5,hit?.distance??5),'hit',tool??null)){fx.sound('mine');wearTool();if(!profile.online)aim.confirm()}return;
 }
 if(!hit||hit.distance>8){if(survival&&button===2&&inv.selectedItem?.category==='Food'&&vitals.hunger<20&&inv.consumeSelected()){vitals.eat(4);saveVitals();}return;}const p=meshCoords.get(hit.object)[hit.instanceId];if(!p||!insideArea(p[0],p[2],limit))return;let changed=p.join(',');const current=blocks[world.get(changed)]?.name;
 if(button===2&&survival&&!profile.online&&inv.selectedItem?.kind==='Hoe'){
