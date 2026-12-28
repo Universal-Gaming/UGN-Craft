@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><title>UGN Meadowcraft</title><style>body{margin:0;background:#111b2d;color:#d3f1ef;font:15px system-ui}canvas{display:block}header{position:absolute;top:14px;left:20px}footer{position:absolute;bottom:25px;left:20px;color:#d1ddeb}</style></head><body><header>UGN STUDIOS · Meadowcraft · original field flora</header><footer>Dandelion · Poppy · Cornflower · Brown mushroom · Red mushroom</footer><script type="module">
+import * as T from 'three';
+import {flowerGeometry,mushroomGeometry,plantMatrix,floraPose} from '../src/flora-art.js';
+const scene=new T.Scene();scene.background=new T.Color(0x1f3045);
+const camera=new T.OrthographicCamera(-4.4,4.4,2.3,-2.3,.1,50);camera.position.set(2,5,9);camera.lookAt(0,0,0);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);document.body.append(renderer.domElement);
+scene.add(new T.HemisphereLight(0xe0faff,0x76664b,2));const sun=new T.DirectionalLight(0xffe2ab,2);sun.position.set(-3,6,4);scene.add(sun);
+const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+const types=[['Dandelion',0xe8c83c],['Poppy',0xc43838],['Cornflower',0x4e79cb],['Brown Mushroom',0x9c785a],['Red Mushroom',0xb83d38]];
+for(let i=0;i<types.length;i++){
+ const [name,color]=types[i],g=flowerGeometry(name,color)||mushroomGeometry(name,color);
+ const mesh=new T.InstancedMesh(g,material,3);
+ for(let n=0;n<3;n++){
+  const x=(i-2)*1.45+(n-1)*.39,z=n===1?-.32:.27;
+  plantMatrix(mesh.instanceMatrix.array,n*16,x,.5,z,floraPose(42,i,n,n+9,name));
+ }
+ mesh.instanceMatrix.needsUpdate=true;scene.add(mesh);
+}
+const ground=new T.Mesh(new T.BoxGeometry(8,.25,1.8),new T.MeshLambertMaterial({color:0x597957}));ground.position.y=-.125;scene.add(ground);
+renderer.render(scene,camera);window.fixtureStats={species:types.length,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles};
+</script></body></html>
