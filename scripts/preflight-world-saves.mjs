@@ -18,7 +18,7 @@ export function inspectWorldSaves(dir){
     if(lstatSync(path).size>16*1024*1024)throw Error();
     const data=JSON.parse(readFileSync(path,'utf8'));
     if(population){
-     if(!data||typeof data!=='object'||Array.isArray(data)||!Number.isSafeInteger(data.seed)||!Array.isArray(data.mobs)||!Array.isArray(data.clears))throw Error();
+     if(!data||typeof data!=='object'||Array.isArray(data)||!Number.isSafeInteger(data.seed)||!Array.isArray(data.mobs)||(data.clears!==undefined&&!Array.isArray(data.clears)))throw Error();
      result.populationFiles++;
     }else{
      if(!Array.isArray(data)||data.length>SNAPSHOT_LIMIT||!data.every(validSnapshotEntry)||new Map(data).size!==data.length)throw Error();

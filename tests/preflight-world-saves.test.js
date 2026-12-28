@@ -10,7 +10,7 @@ test('rollout preflight counts valid legacy terrain and population without modif
   const terrain=JSON.stringify([['0,0,0',null],['2,5,8','Legacy Block']]);
   writeFileSync(join(d,'wilds.42.room.json'),terrain);
   mkdirSync(join(d,'.populations'));
-  writeFileSync(join(d,'.populations','wilds.42.room.json'),JSON.stringify({seed:42,mobs:[],clears:[]}));
+  writeFileSync(join(d,'.populations','wilds.42.room.json'),JSON.stringify({seed:42,mobs:[]}));
   assert.deepEqual(inspectWorldSaves(d),{terrainFiles:1,terrainEdits:2,populationFiles:1,invalidTerrain:0,invalidPopulation:0,temporaryFiles:0});
   assert.equal(readFileSync(join(d,'wilds.42.room.json'),'utf8'),terrain);
  }finally{rmSync(d,{recursive:true,force:true});}
