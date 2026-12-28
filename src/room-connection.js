@@ -1,0 +1,62 @@
+// Transport lifecycle, independent of rendering. A socket is not a joined room
+// until welcome arrives. Stale socket events and retry timers are ignored.
+export function roomConnection({socketFactory,join,onState=()=>{},onMessage=()=>{},onLost=()=>{},schedule=setTimeout,cancel=clearTimeout,joinTimeout=12000}){
+ let socket=null,timer=null,epoch=0,attempt=0,phase='idle',stopped=false;
+ const OPEN=1,MAX_BUFFER=16384;
+ function state(next){phase=next;onState(next)}
+ function clearTimer(){if(timer!==null){cancel(timer);timer=null}}
+ function invalidate(){
+  epoch++;clearTimer();
+  const previous=socket;socket=null;
+  if(previous){previous.onopen=previous.onmessage=previous.onclose=previous.onerror=null;try{previous.close()}catch{}}
+ }
+ function reconnect(){
+  if(stopped)return;
+  invalidate();onLost();state('retry');
+  const delay=Math.min(15000,1000*2**Math.min(attempt++,4)),generation=epoch;
+  timer=schedule(()=>{if(generation===epoch&&!stopped){timer=null;connect()}},delay);
+ }
+ function connect(){
+  if(stopped)return;
+  invalidate();const generation=epoch;state('connecting');
+  let current;
+  try{current=socketFactory();socket=current}catch{reconnect();return}
+  const valid=()=>!stopped&&generation===epoch&&socket===current;
+  timer=schedule(()=>{if(valid()&&phase!=='ready')reconnect()},joinTimeout);
+  current.onopen=()=>{
+   if(!valid())return;
+   state('joining');
+   try{current.send(JSON.stringify(join()))}catch{reconnect()}
+  };
+  current.onmessage=e=>{
+   if(!valid())return;
+   let m;try{m=JSON.parse(e.data)}catch{return}
+   if(!m||typeof m!=='object'||Array.isArray(m)||typeof m.type!=='string')return;
+   if(m.type==='welcome'){
+    if(phase!=='joining'||typeof m.id!=='string')return;
+    clearTimer();attempt=0;state('ready');onMessage(m);
+   }else if(phase==='ready')onMessage(m);
+  };
+  current.onclose=()=>{if(valid())reconnect()};
+  current.onerror=()=>{if(valid())reconnect()};
+ }
+ function ready(){return phase==='ready'&&socket?.readyState===OPEN}
+ function writable(){return ready()&&socket.bufferedAmount<MAX_BUFFER}
+ return {
+  get phase(){return phase},get ready(){return ready()},get writable(){return writable()},
+  start(){if(!stopped&&phase==='idle')connect()},
+  retry(){stopped=false;attempt=0;invalidate();onLost();connect()},
+  stop(){stopped=true;invalidate();onLost();state('stopped')},
+  send(message){if(!writable())return false;try{socket.send(JSON.stringify(message));return true}catch{reconnect();return false}}
+ };
+}
+// Legacy servers reject edits closer than 80 ms. Gate world actions before
+// consuming items rather than queueing unsafe clicks for later replay.
+export function roomActionGate(interval=110){
+ let last=-Infinity;
+ return {take(writable,now){
+  if(!writable)return 'unavailable';
+  if(now-last<interval)return 'wait';
+  last=now;return 'ok';
+ },reset(){last=-Infinity}};
+}
