@@ -1,3 +1,4 @@
+import {lightVisible} from './cave-light.js';
 import * as THREE from 'three';
 
 const luminous=/^(Torch|Soul Torch|Redstone Torch|Lantern|Soul Lantern|Glowstone|Sea Lantern|Shroomlight|Froglight.*|Magma Block)$/;
@@ -44,8 +45,10 @@ export function lighting(scene,world,blocks,camera){
   }
   nearby.sort((a,b)=>a.d-b.d);
   const count=color==null?lights.length:lights.length-1;
+  const visible=[];
+  for(const {e} of nearby.slice(0,24)){if(lightVisible(world,blocks,camera.position,e.p))visible.push(e);if(visible.length>=count)break;}
   for(let i=0;i<count;i++){
-   const light=lights[i],e=nearby[i]?.e;
+   const light=lights[i],e=visible[i];
    light.intensity=e?15:0;
    if(e){
     light.position.copy(e.p);light.position.y+=.2;
