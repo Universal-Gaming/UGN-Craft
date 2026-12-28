@@ -25,11 +25,15 @@ test('live edits advance, obstruct or reopen a layer without spending materials'
 
 import {materialCount,constructionLog} from '../src/build-plans.js';
 import {blocks} from '../src/world.js';
+import {recipes,smelting} from '../src/recipes.js';
 test('expanded builds use obtainable block names and uniquely shaped, bounded plans',()=>{
  assert.equal(plans.length,6);
  for(const plan of plans){
   const ids=new Set(plan.parts.map(p=>p[3]));
-  for(const need of ids)assert.ok(need==='Planks'||blocks.some(b=>b.name===need),need);
+  for(const need of ids){
+   assert.ok(need==='Planks'||blocks.some(b=>b.name===need),need);
+   if(need!=='Cobble')assert.ok([...recipes,...smelting].some(r=>r.output===need),need+' has a crafting or smelting recipe');
+  }
   assert.equal(new Set(plan.parts.map(p=>p.slice(0,3).join(','))).size,plan.parts.length);
  }
  const depot=plans[4].parts.map(p=>p[3]);
