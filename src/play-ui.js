@@ -3,7 +3,7 @@ import {mountLook} from './look-menu.js';
 import {installCompact} from './compact.js';
 import {describeCreature} from './creature-focus.js';
 import {displayName} from './content-names.js';
-export function installPause({keys,online,flush,isBusy,journey,skillMenu,titleOnly=false}) {
+export function installPause({keys,online,flush,isBusy,journey,skillMenu,openRecipes,titleOnly=false}) {
   let returnToTitle=null,onTitle=null;
   const button=document.createElement('button');button.id='ugn-pause-toggle';button.textContent='Menu';button.title='Game menu (P)';button.setAttribute('aria-label','Open game menu');document.body.append(button);
   const dialog=document.createElement('dialog');dialog.id='ugn-pause';dialog.className='ugn-menu';dialog.setAttribute('aria-labelledby','ugn-pause-title');
@@ -28,7 +28,7 @@ export function installPause({keys,online,flush,isBusy,journey,skillMenu,titleOn
   function readDiagnostics(){try{return localStorage.getItem('ugncraft-diagnostics')==='1'}catch{return false}}
   function syncDiagnostics(){const show=readDiagnostics(),status=document.querySelector('#ugn-perf-status');diagnostics.textContent='Diagnostics: '+(show?'On':'Off');if(status)status.hidden=!show;}
   diagnostics.onclick=()=>{const show=!readDiagnostics();try{localStorage.setItem('ugncraft-diagnostics',show?'1':'0')}catch{}syncDiagnostics();};settings.append(diagnostics);syncDiagnostics();
-  if(journey){dialog.querySelector('[data-journey]').hidden=false;journey.mount(dialog.querySelector('#ugn-journal'));}
+  if(journey){const book=dialog.querySelector('[data-journey]');book.hidden=false;dialog.querySelector('h3').before(book);journey.mount(dialog.querySelector('#ugn-journal'),openRecipes?id=>{close();openRecipes(id)}:null);}
   const worldButton=document.querySelector('#ugn-worlds-toggle'),chatButton=document.querySelector('#ugn-chat-toggle');
   if(worldButton)worldButton.hidden=true;
   const chat=dialog.querySelector('[data-chat]');if(chatButton){chatButton.hidden=true;chat.hidden=false;chat.textContent='World chat';}
