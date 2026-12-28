@@ -1,3 +1,4 @@
+import {joystick} from './touch-motion.js';
 import {repeatGuard} from './touch-use.js';
 import {turn,look as preferences} from './look.js';
 import {applyTouchLayout} from './touch-layout.js';
@@ -9,14 +10,24 @@ const hud=document.querySelector('#hud');const sdkStatus=hud.querySelector('#sta
 const bar=document.querySelector('#hotbar');bar.style.pointerEvents='auto';bar.style.bottom='calc(8px + env(safe-area-inset-bottom))';bar.style.padding='5px';bar.style.display='flex';bar.style.gap='3px';bar.style.maxWidth='calc(98vw - env(safe-area-inset-left) - env(safe-area-inset-right))';bar.style.boxSizing='border-box';bar.style.overflowX='auto';
 const pad=document.createElement('div');pad.className='ugn-touch-pad';pad.style.cssText='position:fixed;left:calc(18px + env(safe-area-inset-left));bottom:calc(var(--ugn-touch-bottom,85px) + env(safe-area-inset-bottom));width:var(--ugn-touch-pad,112px);height:var(--ugn-touch-pad,112px);border:2px solid #ffffff88;border-radius:50%;background:#15132d77;touch-action:none;z-index:5';
 const knob=document.createElement('div');knob.style.cssText='position:absolute;left:50%;top:50%;width:var(--ugn-touch-knob,40px);height:var(--ugn-touch-knob,40px);transform:translate(-50%,-50%);background:#b8b5efaa;border-radius:50%;pointer-events:none';pad.append(knob);document.body.append(pad);
-const moveKeys=['KeyW','KeyA','KeyS','KeyD'];let pid=null;
-function sprint(on){
- if(on)keys.add('ShiftLeft');else keys.delete('ShiftLeft');
- knob.style.background=on?'#81f3df':'#b8b5efaa';
+let pid=null,analog=joystick(0,0,1);
+function reset(){
+ const prior=pid;pid=null;analog=joystick(0,0,1);
+ if(prior!==null&&pad.hasPointerCapture(prior))pad.releasePointerCapture(prior);
+ knob.style.background='#b8b5efaa';knob.style.transform='translate(-50%,-50%)';
 }
-function move(e){const r=pad.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;sprint(y < -r.height*.39);const travel=r.width*38/116,threshold=r.width*10/116,f=Math.min(1,travel/(Math.hypot(x,y)||1));x*=f;y*=f;knob.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px)';moveKeys.forEach(k=>keys.delete(k));if(x>threshold)keys.add('KeyD');if(x< -threshold)keys.add('KeyA');if(y>threshold)keys.add('KeyS');if(y< -threshold)keys.add('KeyW');}
-pad.onpointerdown=e=>{if(pid!==null)return;pid=e.pointerId;pad.setPointerCapture(pid);move(e);};pad.onpointermove=e=>{if(e.pointerId===pid)move(e);};pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId!==pid)return;pid=null;sprint(false);moveKeys.forEach(k=>keys.delete(k));knob.style.transform='translate(-50%,-50%)';};
-addEventListener('blur',()=>{pid=null;sprint(false);moveKeys.forEach(k=>keys.delete(k));knob.style.transform='translate(-50%,-50%)';keys.delete('Space');keys.delete('ControlLeft');});let look=null,lx=0,ly=0;canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||look!==null)return;look=e.pointerId;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(look);});canvas.addEventListener('pointermove',e=>{if(e.pointerId!==look)return;turn(camera.rotation,e.clientX-lx,e.clientY-ly,'touch');lx=e.clientX;ly=e.clientY;});for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,e=>{if(e.pointerId===look)look=null;});
+function move(e){
+ const r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+ analog=joystick(x,y,r.width*38/116,analog.sprint);
+ knob.style.background=analog.sprint?'#81f3df':'#b8b5efaa';
+ knob.style.transform='translate(-50%,-50%) translate('+analog.knobX+'px,'+analog.knobY+'px)';
+}
+pad.setAttribute('aria-label','Move joystick');pad.setAttribute('role','group');
+pad.onpointerdown=e=>{if(pid!==null)return;pid=e.pointerId;pad.setPointerCapture(pid);move(e)};
+pad.onpointermove=e=>{if(e.pointerId===pid)move(e)};
+pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===pid)reset()};
+addEventListener('blur',reset);document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
+let look=null,lx=0,ly=0;canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||look!==null)return;look=e.pointerId;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(look);});canvas.addEventListener('pointermove',e=>{if(e.pointerId!==look)return;turn(camera.rotation,e.clientX-lx,e.clientY-ly,'touch');lx=e.clientX;ly=e.clientY;});for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,e=>{if(e.pointerId===look)look=null;});
 const actions=document.createElement('div');actions.className='ugn-touch-actions';actions.style.cssText='position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--ugn-touch-bottom,85px) + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,var(--ugn-touch-button,64px));gap:var(--ugn-touch-gap,8px);z-index:5';document.body.append(actions);
 for(const [label,key,action] of [['Up','Space'],['Down','ControlLeft'],['Mine',null,()=>edit(0)],['Place',null,()=>edit(2)]]){const b=document.createElement('button');b.textContent=label;b.style.cssText='height:var(--ugn-touch-height,54px);color:white;background:#252844cc;border:1px solid #aaa;border-radius:12px;touch-action:none';actions.append(b);if(key==='Space'){const mode=document.querySelector('#ugn-mode-toggle');if(mode){const sync=()=>{b.textContent=mode.textContent.includes('Walk')||mode.textContent.includes('Survival')?'Jump':'Up';};new MutationObserver(sync).observe(mode,{childList:true,characterData:true,subtree:true});sync();}}if(key==='ControlLeft'){
  const mode=document.querySelector('#ugn-mode-toggle');
@@ -51,4 +62,5 @@ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
 addEventListener('blur',stop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 }
+return {get motion(){return analog},reset};
 }
