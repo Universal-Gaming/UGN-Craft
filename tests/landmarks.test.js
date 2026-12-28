@@ -12,6 +12,7 @@ test('actual seed 42 cabin survives chart reload, with one surface discovery',()
  const loaded=survey(42,world,blocks,s.snapshot());
  assert.equal(loaded.enter(p),undefined);
  assert.equal(loaded.nearby(p)[0].name,q.name);
+ assert.equal(loaded.locations()[0].name,q.name);
  world.delete([q.x+2,q.h,q.z-2].join(','));
  assert.equal(survey(42,world,blocks).scan(p),undefined);
 });

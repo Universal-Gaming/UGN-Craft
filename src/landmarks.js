@@ -26,6 +26,7 @@ export function survey(seed,world,blocks,saved){
  return {
   get count(){return sites.size},
   snapshot:()=>[...sites.keys()],
+  locations:()=>[...sites.values()],
   nearby(p){
    return [...sites.values()].sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)).slice(0,6);
   },
