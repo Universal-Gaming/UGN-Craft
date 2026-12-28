@@ -325,3 +325,13 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
 .ugn-honor-task{display:grid;grid-template-columns:1fr auto;gap:4px 6px;margin:8px 0;font-size:12px;align-items:center}
 .ugn-honor-task strong{font-variant-numeric:tabular-nums;color:#c3deff}
 .ugn-honor-task progress{grid-column:1/-1;width:100%;height:8px;accent-color:#78ddd0}
+
+/* The map alone captures drags; the rest of the atlas scrolls normally. */
+#ugn-atlas canvas{touch-action:none;cursor:grab;outline-offset:2px}
+#ugn-atlas canvas.atlas-dragging{cursor:grabbing}
+#ugn-atlas .atlas-toolbar{flex-wrap:wrap}
+#ugn-atlas .atlas-toolbar button{flex:1 1 auto}
+#ugn-atlas [data-map-center]{color:#adc2df;font-size:12px;margin:6px 0}
+#ugn-atlas form{flex-wrap:wrap}
+#ugn-atlas form input{flex:1 1 100%;width:100%;min-width:0;box-sizing:border-box}
+#ugn-atlas form button{flex:1 1 auto}
