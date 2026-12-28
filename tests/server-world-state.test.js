@@ -26,3 +26,12 @@ test('corrupt or duplicate saves fail closed and never become empty overwrite ta
  }
  assert.throws(()=>w.get('../outside'));
 });
+
+test('new edits reject noncanonical coordinates and unknown blocks without rewriting legacy data',t=>{
+ const dir=fixture(t);writeFileSync(join(dir,'room.json'),JSON.stringify([['0,0,0','Legacy Placeholder']]));
+ const w=worldState(dir);assert.equal(w.edit('room',{pos:'00,0,0',name:'Stone'}),false);
+ assert.equal(w.edit('room',{pos:'1,0,0',name:'Unknown Block'}),false);
+ assert.equal(w.get('room').get('0,0,0'),'Legacy Placeholder');
+ assert.equal(w.edit('room',{pos:'1,0,0',name:'Stone'}),true);
+ assert.equal(worldState(dir).get('room').get('0,0,0'),'Legacy Placeholder');
+});

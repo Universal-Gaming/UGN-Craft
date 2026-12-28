@@ -59,6 +59,7 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
   },
   onMessage(m){
    if(m.type==='welcome'){profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();if(connection.ready)summarize();return}
+   if(m.type==='edit-rejected'){profile.onRoomRejected?.();connection.retry();return}
    if(['population','reward','hurt','pulse'].includes(m.type)){profile.receive?.(m);return}
    if(m.type==='grove'){profile.onTree?.(m);return}
    if(m.type==='position')position(m);

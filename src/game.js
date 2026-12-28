@@ -82,6 +82,7 @@ function processDirty(rawDt){if(!dirtyQueue.size&&!meshJob)return;const begin=pe
 
 rebuild();const pendingTerrain=new Set(),knownBlockIds=new Map(blocks.map((b,i)=>[b.name,i]));
 function applyTerrain(pos,id){const [x,,z]=pos.split(',').map(Number),cx=Math.floor(x/16),cz=Math.floor(z/16);if(loaded.has(cx+','+cz)){if(id===null||id===undefined)world.delete(pos);else world.set(pos,id);lamps.changed(pos,id??null);markChunk(cx,cz);}systems.changed(pos,id==null?null:blocks[id].name);}
+profile.onRoomRejected=()=>notice('Server rejected a terrain edit · resynchronizing');
 profile.onSnapshot=entries=>{
  const {next,changes}=terrainReconciliation(save.edits,entries,pendingTerrain,name=>knownBlockIds.has(name));
  const baseChunks=new Map();

@@ -39,7 +39,7 @@ if(modern&&!room.simulation){
 let edits;try{edits=worlds.get(key)}catch{ws.close(1011,'World unavailable');return}
 const frames=m.snapshot===1?snapshotFrames(edits):null;
 if(m.snapshot===1&&!frames){ws.close(1011,'Snapshot unavailable');return}
-room.set(id,{ws,state:null,name,modern,survival:m.survival===true});
+room.set(id,{ws,state:null,name,modern,snapshot:!!frames,survival:m.survival===true});
 const welcome={type:'welcome',trees:true,protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))};
 if(frames){welcome.snapshot=1;welcome.count=edits.size;}
 send(ws,welcome);
@@ -89,5 +89,9 @@ if(m.type==='interact'){
   }else send(ws,{type:'reward',...result});
  }return;
 }
-if(m.type==='chat'){if(typeof m.text!=='string'||Date.now()-lastChat<1000)return;const message=m.text.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,240);if(!message)return;lastChat=Date.now();broadcast(room,{type:'chat',name:room.get(id).name,text:message});return;}if(m.type==='edit'){if(Date.now()-lastEdit<80)return;lastEdit=Date.now();try{if(worlds.edit(key,m))broadcast(room,{type:'edit',pos:m.pos,name:m.name});}catch{console.error('World edit save failed');ws.close(1011,'World save unavailable');}return}if(m.type!=='position'||Date.now()-last<45)return;const {x,y,z,yaw}=m;if(![x,y,z,yaw].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e7))return;last=Date.now();const state={x,y,z,yaw,name:room.get(id).name};room.get(id).state=state;broadcast(room,{type:'position',id,...state},ws)});ws.on('close',()=>{clearTimeout(timeout);if(room){room.delete(id);broadcast(room,{type:'leave',id});if(!room.size){persist(room);rooms.delete(key)}}})});
+if(m.type==='chat'){if(typeof m.text!=='string'||Date.now()-lastChat<1000)return;const message=m.text.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,240);if(!message)return;lastChat=Date.now();broadcast(room,{type:'chat',name:room.get(id).name,text:message});return;}if(m.type==='edit'){
+ const reject=()=>{if(room.get(id)?.snapshot)send(ws,{type:'edit-rejected'});};
+ if(Date.now()-lastEdit<80){reject();return}lastEdit=Date.now();
+ try{if(worlds.edit(key,m))broadcast(room,{type:'edit',pos:m.pos,name:m.name});else reject();}catch{console.error('World edit save failed');ws.close(1011,'World save unavailable');}
+ return}if(m.type!=='position'||Date.now()-last<45)return;const {x,y,z,yaw}=m;if(![x,y,z,yaw].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e7))return;last=Date.now();const state={x,y,z,yaw,name:room.get(id).name};room.get(id).state=state;broadcast(room,{type:'position',id,...state},ws)});ws.on('close',()=>{clearTimeout(timeout);if(room){room.delete(id);broadcast(room,{type:'leave',id});if(!room.size){persist(room);rooms.delete(key)}}})});
 server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('UGN Craft listening'));

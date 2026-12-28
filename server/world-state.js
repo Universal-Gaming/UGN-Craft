@@ -1,7 +1,9 @@
 import {mkdirSync,readFileSync,writeFileSync,renameSync} from 'node:fs';
 import {validSnapshotEntry,SNAPSHOT_LIMIT} from '../src/room-snapshot.js';
+import {blocks} from '../src/world.js';
 
-export function validEdit(m){return !!m&&validSnapshotEntry([m.pos,m.name]);}
+const knownNames=new Set(blocks.map(b=>b.name));
+export function validEdit(m){return !!m&&validSnapshotEntry([m.pos,m.name])&&m.pos.split(',').map(Number).join(',')===m.pos&&(m.name===null||knownNames.has(m.name));}
 export function worldState(dir){
  mkdirSync(dir,{recursive:true});const cache=new Map();
  function path(room){
