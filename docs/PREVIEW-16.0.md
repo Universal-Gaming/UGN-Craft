@@ -39,3 +39,7 @@ claims and safe mining recovery. The production mobile smoke
 (`node scripts/verify-wayfarer-storage.mjs /path/to/chromium`) uses an isolated
 fixture and touches real in-game chest controls, including a simulated quota
 failure, restart/reopen, and portrait/landscape layout checks.
+
+For slower software-rendered test environments, run the same smoke as two
+independently seeded phases using `--transfers` and `--recovery`. The recovery
+phase checks compact layouts, actual world reload and chest mining.
