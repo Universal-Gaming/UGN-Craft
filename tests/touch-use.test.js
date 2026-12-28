@@ -59,3 +59,16 @@ test('context-specific secondary actions cannot auto-repeat or retarget',()=>{
 });
 
 test('edible crops distinguish eating from planting and prevent repeat eating',()=>{const carrot={name:'Carrot',category:'Food'};assert.equal(useLabel(carrot,true,false,{block:'Grass'}),'Eat');assert.equal(useLabel(carrot,true,false,{block:'Farmland',canPlant:true}),'Plant');assert.equal(useLabel(carrot,true,false,{block:'Farmland',canPlant:false}),'Plant');assert.equal(useLabel(carrot,true,false,{creature:{kind:'Pig'}}),'Feed');assert.equal(repeatGuard({selectedItem:carrot},true,'Eat'),null);});
+test('repeated placement cannot turn into a station, creature, water or switch interaction',async()=>{
+ const {placementRepeatAllowed}=await import('../src/touch-use.js');
+ const inv={selected:0,selectedItem:null};
+ for(const block of ['Chest','Crafting Table','Furnace','Red Bed','Switch','Stone Button','Oak Door','Water']){
+  assert.equal(placementRepeatAllowed(inv,true,{block}),false,block);
+  assert.equal(placementRepeatAllowed(inv,true,{block,building:true}),true,block);
+ }
+ assert.equal(placementRepeatAllowed(inv,true,{block:'Stone',creature:{kind:'Cow'}}),false);
+ assert.equal(placementRepeatAllowed(inv,true,{block:'Stone'}),true);
+ assert.equal(placementRepeatAllowed(inv,true,{}),false);
+ assert.equal(placementRepeatAllowed({...inv,selected:null},true,{block:'Stone'}),false);
+ assert.equal(placementRepeatAllowed({selected:null,selectedItem:{name:'Bow'}},true,{block:'Stone'}),false);
+});

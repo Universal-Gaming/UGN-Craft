@@ -48,13 +48,15 @@ b.onpointerdown=e=>{
  if(key){keys.add(key);return}
  const actionLabel=b.textContent;
  const canRepeat=repeatGuard(inv,label==='Place',actionLabel);
- action();
- if(!canRepeat||activePointer===null)return;
+ const repeatPlacement=label==='Place'&&actionLabel==='Place'&&inv.selected!==null;
+ const result=action();
+ if(!canRepeat||activePointer===null||repeatPlacement&&result!==true)return;
  repeatStart=setTimeout(()=>{
   if(activePointer===null)return;
   repeatInterval=setInterval(()=>{
    if(!canRepeat()||b.textContent!==actionLabel||inv.opened||document.querySelector('dialog[open]')){stop();return}
-   action();
+   if(repeatPlacement){if(edit(2,false,true)!==true)stop();}
+   else action();
   },180);
  },350);
 };

@@ -48,3 +48,12 @@ export function repeatGuard(inv,secondary,label){
  if(secondary&&item&&(item.category==='Armor'||item.category==='Food'||item.name==='Fishing Rod'||ration(item.name)))return null;
  return ()=>inv.selectedItem===item&&inv.selected===block;
 }
+
+// Repeated placement is intentionally narrower than a normal use command.
+// A hold that started by placing a block must never open storage, use a
+// switch, feed an animal, or activate another action when aim changes.
+export function placementRepeatAllowed(inv,survival,target){
+ return inv.selected!==null&&inv.selected!==undefined&&!inv.selectedItem&&
+ Boolean(target?.block)&&!target.creature&&
+ (target.building||target.block!=='Water')&&useLabel(null,survival,false,target)==='Place';
+}
