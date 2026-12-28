@@ -71,6 +71,13 @@ export function deepSurvey({seed,world,blocks,limit,saved,enabled=true}){
   snapshot:()=>[...discovered.values()].map(({x,y,z})=>({x,y,z})),
   locations:()=>[...discovered.values()],
   nearby(p){return [...discovered.values()].sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z,a.y-p.y)-Math.hypot(b.x-p.x,b.z-p.z,b.y-p.y)).slice(0,6)},
+  hint(p){
+   if(!enabled||discovered.size>=MAX_SITES||![p.x,p.y,p.z].every(Number.isFinite)||!insideArea(p.x,p.z,limit)||
+    p.y>sample(Math.round(p.x),Math.round(p.z)).h-4||discovered.has(chunkKey(p.x,p.z)))return null;
+   const q=candidate(Math.floor(p.x/16),Math.floor(p.z/16));
+   if(!q||!insideArea(q.x,q.z,limit)||Math.abs(p.y-q.y)>3||Math.hypot(p.x-q.x,p.z-q.z)>10||roofExposure(world,blocks,p).rock<.4)return null;
+   return q;
+  },
   enter(p){
    if(!enabled||discovered.size>=MAX_SITES||![p.x,p.y,p.z].every(Number.isFinite)||!insideArea(p.x,p.z,limit)||
     p.y>sample(Math.round(p.x),Math.round(p.z)).h-4)return null;

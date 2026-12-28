@@ -25,7 +25,9 @@ test('survey locations are stable, naturally standing under rock and across nega
 test('visiting distinct chambers earns depth XP and third-site bonus once, even after reload',()=>{
  const opts=fixture(),s=deepSurvey(opts);
  const points=spots.map(([x,z])=>deepLandmark(seed,x,z));
+ assert.deepEqual(s.hint(points[0]),points[0]);
  assert.equal(s.enter(points[0]).xp,25);
+ assert.equal(s.hint(points[0]),null);
  assert.equal(s.enter(points[0]),null);
  assert.equal(s.enter(points[1]).xp,25);
  assert.equal(s.enter(points[2]).xp,45);
@@ -36,6 +38,7 @@ test('visiting distinct chambers earns depth XP and third-site bonus once, even 
 });
 test('surface visitors, unavailable terrain, obstructed sites, disabled mode and bounds do not earn XP',()=>{
  const opts=fixture(),q=deepLandmark(seed,-1,0),s=deepSurvey(opts);
+ assert.equal(s.hint({...q,y:22}),null);
  assert.equal(s.enter({...q,y:22}),null);
  assert.equal(deepSurvey({...opts,world:new Map()}).enter(q),null);
  assert.equal(deepSurvey({...opts,enabled:false}).enter(q),null);

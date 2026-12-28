@@ -81,7 +81,7 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,w
   find('[data-scan]').disabled=sites.count>=128;
   find('[data-survey]').textContent=sites.count>=128?'Survey complete · 128 sites':'Sites surveyed · '+sites.count+'/128 · '+(3-sites.count%3)+' to next bonus';
   const caveInfo=find('[data-caves]');caveInfo.hidden=!profile.underdeep||profile.online;
-  if(!caveInfo.hidden)caveInfo.textContent='Caverns charted · '+caves.count+'/128'+(caves.count>=128?' · Survey complete':' · '+(3-caves.count%3)+' to next XP bonus. Discover natural chambers underground.');
+  if(!caveInfo.hidden)caveInfo.textContent='Caverns charted · '+caves.count+'/128'+(caves.count>=128?' · Survey complete':' · '+(3-caves.count%3)+' to next XP bonus. Follow cavern hints underground; purple diamonds mark discoveries.');
   draw();
   find('[data-place]').textContent=sample(Math.round(p.x),Math.round(p.z)).name+'  ·  X '+Math.round(p.x)+'  Y '+Math.round(p.y)+'  Z '+Math.round(p.z);
   find('[data-focus]').disabled=!map.target&&!trail.target;
@@ -213,6 +213,7 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,w
    if(!q&&trail.mode==='record'){hud.hidden=false;hud.textContent='Recording trail · '+trail.path.length+'/512'}
    if(!q&&trail.mode==='arrived'&&performance.now()<arrivalUntil){hud.hidden=false;hud.textContent='Back at the start'}
    if(!q&&performance.now()<noticeUntil){hud.hidden=false;hud.textContent=notice}
+   if(!q&&active&&hud.hidden&&caves.hint(p)){hud.hidden=false;hud.textContent='Uncharted cavern nearby · Explore this level'}
    if(q)hud.textContent=q.name+' · '+directions(camera,q);
   }
  };
