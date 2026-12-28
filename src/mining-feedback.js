@@ -3,6 +3,7 @@ export function impactProfile(block){
  const name=block?.name??'';
  if(block?.fluid||name==='Water'||name==='Lava')return 'liquid';
  if(/Glass|Ice|Crystal|Amethyst/.test(name)&&!/ Ore$/.test(name))return 'glass';
+ if(/ Ore$|Stone|Bricks|Cobble|Obsidian|Granite|Diorite|Andesite|Slate/.test(name))return 'stone';
  if(/Leaves|Grass$|Flower|Sapling|Moss|Reed|Fern|Crop|Bush|Wheat|Petal/.test(name)&&name!=='Grass')return 'foliage';
  if(/Log|Wood|Planks|Chest|Fence|Door|Barrel|Crafting Table/.test(name))return 'wood';
  if(/Dirt|Grass|Sand|Gravel|Clay|Snow|Farmland|Mud/.test(name))return 'soil';
