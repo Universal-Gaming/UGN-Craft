@@ -20,3 +20,6 @@ Requires a matching backend update for full snapshot support. The client is back
 - Mobile Chromium: snapshot gate, complete replacement of stale cache, reconnect without offline edits, explicit rejection/resync; legacy room invite/reconnect smoke.
 - Two-client real server classic and wilds: shared mob damage and switch pulse, persistence through isolated local test process restart.
 - Real Discord-native sign-in and production two-device activity play are not verified by these tests.
+
+## Live connection check
+The standalone `/connection-check.html` page verifies a live WebSocket welcome and completed empty terrain snapshot without WebGL, Discord OAuth, or a write to any saved world. It uses a unique temporary classic guest room, omits the population protocol, sends no movement or edits, and closes the connection on success or timeout. It does not replace a real two-player Discord Activity test.
