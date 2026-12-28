@@ -1,0 +1,2 @@
+body.ugn-title-backdrop{background:radial-gradient(ellipse at 30% 30%,#385173,#132139 72%);min-height:100dvh}
+body.ugn-title-backdrop #ugn-home::backdrop{background:linear-gradient(145deg,#08122c66,#10132dbb);backdrop-filter:none}
