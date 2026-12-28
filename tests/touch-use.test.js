@@ -4,7 +4,7 @@ import {repeatGuard,useLabel} from '../src/touch-use.js';
 
 test('one press uses one consumable or toggles armor once, even when a crop doubles as food',()=>{
  for(const [name,category,label] of [
-  ['Bread','Food','Eat'],['Reed Cake','Food','Eat'],['Carrot','Food','Place'],
+  ['Bread','Food','Eat'],['Reed Cake','Food','Eat'],['Carrot','Food','Eat'],
   ['Milk Bucket','Resources','Drink'],['Water Bottle','Resources','Drink'],['Iron Helmet','Armor','Equip']
  ]){
   const selectedItem={name,category};
@@ -57,3 +57,5 @@ test('context-specific secondary actions cannot auto-repeat or retarget',()=>{
  assert.ok(repeatGuard({selectedItem:null,selected:1},true,'Place')());
  assert.ok(repeatGuard({selectedItem:{name:'Bow'},selected:null},true,'Shoot')());
 });
+
+test('edible crops distinguish eating from planting and prevent repeat eating',()=>{const carrot={name:'Carrot',category:'Food'};assert.equal(useLabel(carrot,true,false,{block:'Grass'}),'Eat');assert.equal(useLabel(carrot,true,false,{block:'Farmland',canPlant:true}),'Plant');assert.equal(useLabel(carrot,true,false,{block:'Farmland',canPlant:false}),'Plant');assert.equal(useLabel(carrot,true,false,{creature:{kind:'Pig'}}),'Feed');assert.equal(repeatGuard({selectedItem:carrot},true,'Eat'),null);});

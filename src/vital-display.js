@@ -20,7 +20,7 @@ export function vitalDisplay(root){
   health(vitals.health);food(vitals.hunger);
   const summary='Armor '+Math.round(armor*100)+'% · Lv '+xp.level+' ('+xp.xp+' XP)';
   if(stats.textContent!==summary)stats.textContent=summary;
-  const active=[air<20?'Air '+Math.ceil(air)+'/20':'',meal].filter(Boolean).join(' · ');
+  const active=[vitals.reserve>0?'Reserve '+Math.ceil(vitals.reserve)+'/8':'',air<20?'Air '+Math.ceil(air)+'/20':'',meal].filter(Boolean).join(' · ');
   if(effects.textContent!==active)effects.textContent=active;
  };
 }

@@ -1,10 +1,11 @@
+import {ration} from './rations.js';
 import {crops} from './farming.js';
 import {rangedDelay} from './ranged.js';
 import {products} from './fieldwork.js';
 import {animalFood} from './breeding.js';
 import {sprouts} from './orchard.js';
 
-const drink=name=>name==='Water Bottle'||name==='Milk Bucket';
+const drink=name=>Boolean(ration(name)?.drink);
 
 // Match the existing interaction priorities; context is descriptive, never a
 // different command. A target is supplied only after the real scene raycast.
@@ -21,7 +22,7 @@ export function useLabel(item,survival,reeling=false,target=null){
   if(products[kind]?.[0]===held)return 'Gather';
  }
  if(survival&&drink(name))return 'Drink';
- if(survival&&item?.category==='Food'&&!Object.hasOwn(crops,name))return 'Eat';
+ if(survival&&ration(name))return Object.hasOwn(crops,name)&&block==='Farmland'?'Plant':'Eat';
  if(rangedDelay(name))return 'Shoot';
  if(!target||!block)return 'Place';
  if(survival&&target.crop&&target.solo&&item?.kind==='Hoe')return 'Harvest';
@@ -44,6 +45,6 @@ export function useLabel(item,survival,reeling=false,target=null){
 export function repeatGuard(inv,secondary,label){
  const item=inv.selectedItem,block=inv.selected;
  if(secondary&&label&&!['Place','Block','Shoot'].includes(label))return null;
- if(secondary&&item&&(item.category==='Armor'||item.category==='Food'||item.name==='Fishing Rod'||drink(item.name)))return null;
+ if(secondary&&item&&(item.category==='Armor'||item.category==='Food'||item.name==='Fishing Rod'||ration(item.name)))return null;
  return ()=>inv.selectedItem===item&&inv.selected===block;
 }
