@@ -8,6 +8,13 @@ function height(world,blocks,x,y,z,kind){
  if(fluidKind(above)===kind||!open(above))return .5;
  return kind==='water'?.42:.39;
 }
+// Point samples use the actual rendered recessed top, not rounded occupancy.
+// An eye just above the visible surface must not lose air or enter fog.
+export function fluidAtPoint(world,blocks,p,offset=0){
+ const py=p.y+offset,x=Math.round(p.x),y=Math.round(py),z=Math.round(p.z);
+ const kind=fluidKind(at(world,blocks,x,y,z));
+ return kind&&py<=y+height(world,blocks,x,y,z,kind)?kind:null;
+}
 export function fluidFaces(world,blocks,x,y,z){
  const kind=fluidKind(at(world,blocks,x,y,z));if(!kind)return [];
  const h=height(world,blocks,x,y,z,kind),above=at(world,blocks,x,y+1,z),below=at(world,blocks,x,y-1,z);
