@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Frontierstone verification</title><style>body{margin:0;background:#111a2c;color:#d8f0ec;font:14px system-ui}h1{font-size:20px;margin:12px}canvas{display:block;max-width:100%;height:auto}#tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:12px}figure{background:#26364b;border-radius:6px;margin:0;padding:6px;text-align:center}figure canvas{width:64px;height:64px;margin:auto;image-rendering:pixelated}figcaption{font-size:10px;margin-top:5px}</style></head>
+<body><h1>UGN Studios · Frontierstone</h1><div id="tiles"></div><script type="module">
+import * as T from 'three';
+import {blocks} from '../src/world.js';
+import {makeMaterials} from '../src/textures.js';
+import {frontierTile} from '../src/frontier-art.js';
+const materials=makeMaterials(blocks),entries=blocks.map((b,id)=>({b,id})).filter(({b})=>frontierTile(b.texture,b.color)),size=112,cols=8,rows=Math.ceil(entries.length/cols),details=[];
+const renderer=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setSize(cols*size,rows*size);renderer.info.autoReset=false;renderer.setScissorTest(true);document.body.insertBefore(renderer.domElement,document.querySelector('#tiles'));
+const scene=new T.Scene();scene.background=new T.Color(0x24364b);scene.add(new T.HemisphereLight(0xe4f5ff,0x99836e,2));const light=new T.DirectionalLight(0xffecd0,1.8);light.position.set(-2,5,3);scene.add(light);
+const camera=new T.OrthographicCamera(-1,1,1,-1,.1,20);camera.position.set(2.4,1.6,3.1);camera.lookAt(0,0,0);
+const gl=renderer.getContext(),pixels=new Uint8Array(size*size*4),geometry=new T.BoxGeometry();renderer.info.reset();
+for(let i=0;i<entries.length;i++){
+ const {b,id}=entries[i],material=Array.isArray(materials[id])?materials[id][0]:materials[id],mesh=new T.Mesh(geometry,material);
+ const x=(i%cols)*size,y=(rows-1-Math.floor(i/cols))*size;scene.add(mesh);renderer.setViewport(x,y,size,size);renderer.setScissor(x,y,size,size);renderer.render(scene,camera);gl.readPixels(x,y,size,size,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+ let visible=0;const palette=new Set();for(let p=0;p<pixels.length;p+=4){if(Math.abs(pixels[p]-pixels[0])+Math.abs(pixels[p+1]-pixels[1])+Math.abs(pixels[p+2]-pixels[2])>15){visible++;palette.add((pixels[p]<<16)|(pixels[p+1]<<8)|pixels[p+2])}}scene.remove(mesh);
+ const source=material.map.image,brush=source.getContext('2d').getImageData(0,0,16,16).data,tile=frontierTile(b.texture,b.color);
+ const exact=tile.every((c,p)=>brush[p*4]===(c>>16&255)&&brush[p*4+1]===(c>>8&255)&&brush[p*4+2]===(c&255)&&brush[p*4+3]===255);
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=16;canvas.getContext('2d').drawImage(source,0,0);const fig=document.createElement('figure'),caption=document.createElement('figcaption');caption.textContent=b.name;fig.append(canvas,caption);document.querySelector('#tiles').append(fig);
+ details.push({name:b.name,style:b.texture,visible,colors:palette.size,exact});
+}
+window.fixtureStats={details,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles};
+</script></body></html>
