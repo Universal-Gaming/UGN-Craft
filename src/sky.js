@@ -1,11 +1,17 @@
 import {starfallSky} from './starfall-sky.js';
 import * as THREE from 'three';
-import {wrap,orbit} from './sky-motion.js';
+import {orbit} from './sky-motion.js';
+import {cloudField,cloudPlacements,cloudCapacity} from './cloud-field.js';
+import {lightCycle} from './wildlight.js';
 
 export function skyDetails(scene,camera,seed){
  const night=starfallSky(scene,camera,seed);
- const material=new THREE.MeshBasicMaterial({color:0xffffff});
- const clouds=new THREE.InstancedMesh(new THREE.BoxGeometry(),material,54);
+ const material=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true});
+ const cloudGeometry=new THREE.BoxGeometry();
+ const normals=cloudGeometry.getAttribute('normal'),shades=[];
+ for(let i=0;i<normals.count;i++){const y=normals.getY(i),shade=y>0?.99:y<0?.67:normals.getX(i)>0?.88:.8;shades.push(shade,shade,shade);}
+ cloudGeometry.setAttribute('color',new THREE.Float32BufferAttribute(shades,3));
+ const clouds=new THREE.InstancedMesh(cloudGeometry,material,cloudCapacity),field=cloudField(seed);
  clouds.frustumCulled=false;
  clouds.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
  const matrix=new THREE.Matrix4();
@@ -25,24 +31,23 @@ export function skyDetails(scene,camera,seed){
  }
  const sun=disc(0xffefb0,8),moon=disc(0xc8ceff,8);
  const axis=new THREE.Vector3();
- let drift=0;
+ const cloudNight=new THREE.Color(0x576888),cloudDay=new THREE.Color(0xfff9ec),cloudDusk=new THREE.Color(0xffb9a5);
+ let drift=0,lastX=Infinity,lastZ=Infinity,lastFog=-1,lastDrift=-1;
  return {update(dt,daylight,day,immersed=false){
   night(day,immersed);
   clouds.visible=!immersed;
-  if(immersed){stars.visible=sun.visible=moon.visible=false;return;}
+  if(immersed){stars.visible=sun.visible=moon.visible=false;lastFog=-1;return;}
   const p=camera.position;
   drift=(drift+dt*.32)%192;
-  let n=0;
-  for(let i=0;i<18;i++){
-   const x=wrap(Math.sin(i*73.1)*90+drift,p.x),z=wrap(Math.cos(i*41.3)*90,p.z);
-   if(Math.abs(x-p.x)>scene.fog.far+20||Math.abs(z-p.z)>scene.fog.far+12)continue;
-   for(let j=0;j<3;j++){
-    matrix.makeScale(8+j*2,1.2,5+j).setPosition(x+j*4,38+i%3*3,z+Math.sin(j)*3);
-    clouds.setMatrixAt(n++,matrix);
+  const far=scene.fog.far;
+  if(Math.abs(p.x-lastX)>2||Math.abs(p.z-lastZ)>2||far!==lastFog||Math.abs(drift-lastDrift)>.06){
+   let n=0;for(const c of cloudPlacements(field,drift,p,far)){
+    matrix.makeScale(c.w,c.h,c.d).setPosition(c.x,c.y,c.z);clouds.setMatrixAt(n++,matrix);
    }
+   clouds.count=n;clouds.instanceMatrix.needsUpdate=true;
+   lastX=p.x;lastZ=p.z;lastFog=far;lastDrift=drift;
   }
-  clouds.count=n;clouds.instanceMatrix.needsUpdate=true;
-  material.color.setRGB(.23+.77*daylight,.26+.74*daylight,.4+.6*daylight);
+  material.color.copy(cloudNight).lerp(cloudDay,daylight).lerp(cloudDusk,lightCycle(day).twilight*.65);
   const radius=camera.far*.92;
   stars.position.copy(p);stars.scale.setScalar(radius);
   starMat.opacity=Math.max(0,1-daylight*2);stars.visible=starMat.opacity>.01;
