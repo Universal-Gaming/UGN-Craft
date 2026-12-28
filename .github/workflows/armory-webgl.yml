@@ -1,7 +1,7 @@
 name: UGN Craft Armory WebGL and mobile equipment replay
 on:
   pull_request:
-    branches: [main, development/preview-19.9-armory]
+    branches: [main, development/preview-19.9-kitfoundry]
     paths:
       - 'src/gear-art.js'
       - 'src/item-solid-art.js'
