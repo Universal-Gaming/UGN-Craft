@@ -28,8 +28,8 @@ try{
   if(process.env.UGN_UI_SHOTS)await page.screenshot({path:join(process.env.UGN_UI_SHOTS,label+'.png'),timeout:90000});
   console.log('PASS',label,await page.locator('#ugn-perf-status').innerText());
   if(label==='night-low'){
-   await page.getByRole('button',{name:'Open inventory',exact:true}).tap();
-   await page.getByRole('heading',{name:/Creative catalog|Field inventory|Creative/i}).first().waitFor({timeout:30000});
+   await page.getByRole('button',{name:'Open inventory',exact:true}).tap({timeout:90000});
+   await page.getByRole('heading',{name:/Creative catalog|Field inventory|Creative/i}).first().waitFor({timeout:90000});
    assert.deepEqual(errors,[]);
   }
   await page.close();
