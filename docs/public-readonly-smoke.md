@@ -1,0 +1,3 @@
+# Public verification helper
+
+A one-off PR-triggered or manually dispatched read-only verification of the rendered public UGN Craft title and its existing connection checker. It opens a fresh guest browser and the checker negotiates an empty unique room with no edits or persistent wildlife. It never uses credentials, local player data, production console access or deploy/restart permissions. The expected preview is explicitly set; a network/Cloudflare failure is a failed check, not proof of a server outage. There is no schedule. This check cannot confirm Discord OAuth or gameplay readiness for a different, unpublished revision.

@@ -1,0 +1,41 @@
+name: UGN Craft public read-only smoke
+on:
+  pull_request:
+    branches: [development/preview-20.1-touchsafe]
+    paths:
+      - 'scripts/verify-public-readonly.mjs'
+      - '.github/workflows/public-readonly-smoke.yml'
+  workflow_dispatch:
+    inputs:
+      expected_preview:
+        description: Expected public preview number
+        required: true
+        default: '18.9'
+        type: string
+permissions:
+  contents: read
+jobs:
+  public-readonly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      UGN_EXPECTED_PUBLIC_PREVIEW: ${{ inputs.expected_preview || '18.9' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright-core@1.51.1
+      - name: Select Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          chrome="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$chrome" ]; then
+            npx playwright-core install --with-deps chromium
+            chrome="$(node --input-type=module -e "import {chromium} from 'playwright-core'; console.log(chromium.executablePath())")"
+          fi
+          test -x "$chrome"
+          echo "UGN_CHROMIUM=$chrome" >> "$GITHUB_ENV"
+      - name: Observe public game title and run its read-only checker
+        run: timeout 120s node scripts/verify-public-readonly.mjs "$UGN_CHROMIUM"
