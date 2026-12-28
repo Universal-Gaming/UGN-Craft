@@ -34,9 +34,20 @@ await page.addInitScript(({stockKey,chestKey,worldKey,scope,edits})=>{
 try{
  await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/?seed=42&mode=survival&room='+room+'&server='+encodeURIComponent(endpoint)+'&touch=1',{waitUntil:'domcontentloaded'});
  await page.locator('#ugn-network-status').getByText(/Online:/).waitFor();
+ await page.getByRole('button',{name:'Open inventory',exact:true}).tap();
+ const pack=page.locator('#ugn-inventory');await pack.getByRole('heading',{name:'Field inventory'}).waitFor();
+ assert.equal(await pack.locator('.ugn-pack-tile').count(),2);
+ await pack.locator('.ugn-pack-tile').filter({hasText:'Bread'}).tap();assert.equal(await pack.locator('#ugn-selected-name').innerText(),'Bread');
+ if(process.env.UGN_UI_SHOTS)await page.screenshot({path:join(process.env.UGN_UI_SHOTS,'fieldwork-live-game-inventory.png')});
+ await pack.getByRole('button',{name:'Close ✕'}).tap();
+ if(process.env.UGN_UI_SHOTS)await page.screenshot({path:join(process.env.UGN_UI_SHOTS,'fieldwork-live-game-world.png')});
+ console.log('PASS production-built 3D game opens the new field inventory and assigns the existing stack without mutation');
  await page.getByRole('button',{name:'Open game menu'}).tap();
  await page.getByRole('button',{name:'Open room locker'}).tap();
  const d=page.locator('#ugn-room-locker');await d.getByRole('button',{name:/Backpack ·/}).tap();
+ assert.equal(await d.locator('[data-items]').getAttribute('data-layout'),'grid');
+ await d.getByRole('button',{name:'List view'}).tap();assert.equal(await d.locator('[data-items]').getAttribute('data-layout'),'list');await d.getByRole('button',{name:'Grid view'}).tap();
+ if(process.env.UGN_UI_SHOTS)await page.screenshot({path:join(process.env.UGN_UI_SHOTS,'fieldwork-live-game-locker.png')});
  await d.getByRole('button',{name:'Store 8 Bread'}).tap();
  await d.getByRole('status').getByText('Stored 8 Bread').waitFor();
  assert.equal(await page.evaluate(k=>new Map(JSON.parse(localStorage.getItem(k))).get('Bread'),stockKey),8);
