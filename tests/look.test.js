@@ -29,3 +29,8 @@ test('local preferences survive reload and remain usable when storage fails',()=
   assert.equal(updateLook({mouse:125}),false);assert.equal(look.mouse,125);
  }finally{delete globalThis.localStorage;updateLook({})}
 });
+
+test('night visibility defaults, bounds and invalid saved values',()=>{
+ assert.equal(normalizeLook().nightVisibility,35);assert.equal(normalizeLook({nightVisibility:200}).nightVisibility,100);
+ assert.equal(normalizeLook({nightVisibility:-1}).nightVisibility,0);assert.equal(normalizeLook({nightVisibility:'50'}).nightVisibility,35);
+});
