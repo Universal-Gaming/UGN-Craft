@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright-core';
+import {preview} from 'vite';
+const server=await preview({preview:{host:'127.0.0.1',port:0,open:false}});
+const browser=await chromium.launch({executablePath:process.argv[2],headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.setDefaultTimeout(90000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{if(sessionStorage.getItem('workshop-fixture'))return;sessionStorage.setItem('workshop-fixture','1');
+  localStorage.setItem('ugncraft-graphics','0');localStorage.setItem('ugncraft-survival-stock:42',JSON.stringify([['Coal',7],['Stick',3],['Raw Iron',2]]));
+  localStorage.setItem('ugncraft-checkpoint-v1:42:survival',JSON.stringify({position:[0,17.12,10],yaw:0,pitch:-.35,day:.25}));
+ });
+ await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/?seed=42&mode=survival&play=local&touch=1',{waitUntil:'domcontentloaded'});
+ const stock=()=>page.evaluate(()=>Object.fromEntries(JSON.parse(localStorage.getItem('ugncraft-survival-stock:42'))));
+ await page.getByRole('button',{name:'Open inventory',exact:true}).tap();
+ await page.getByRole('button',{name:'Crafting',exact:true}).tap();
+ await page.locator('#ugn-search').fill('Torch');
+ await page.getByRole('button',{name:'Ready now',exact:true}).tap();
+ const slider=page.getByRole('slider',{name:'Batch count for Torch',exact:true});assert.equal(await slider.inputValue(),'3');
+ assert.equal(await page.locator('#ugn-grid .ugn-item').count(),1);
+ await slider.fill('2');const craft=page.getByRole('button',{name:'Make 8 Torch using Coal ×2 + Stick ×2',exact:true});
+ await craft.waitFor();assert.deepEqual(await stock(),{Coal:7,Stick:3,'Raw Iron':2});
+ if(process.env.UGN_UI_SHOTS)await page.screenshot({path:process.env.UGN_UI_SHOTS+'/quantity.png',timeout:90000});
+ await craft.tap();assert.deepEqual(await stock(),{Coal:5,Stick:1,'Raw Iron':2,Torch:8});
+ await page.getByText('Made 8 × Torch',{exact:true}).waitFor();assert.match(await page.locator('#ugn-selected-name').textContent(),/Torch/);
+ await page.locator('#ugn-search').fill('Diamond Sword');await page.getByText('No ready recipes match.',{exact:false}).waitFor();
+ await page.getByRole('button',{name:'All recipes',exact:true}).tap();assert.equal(await page.locator('#ugn-grid .ugn-item').count(),2);
+ assert.ok(await page.locator('#ugn-grid .ugn-item').filter({hasText:'Diamond Sword ×1'}).isDisabled());
+ await page.getByRole('button',{name:'Pin recipe · Diamond Sword',exact:true}).tap();
+ await page.getByRole('button',{name:'Ready now',exact:true}).tap();assert.equal(await page.locator('#ugn-grid .ugn-item').count(),1);
+ await page.getByRole('button',{name:'Unpin · Diamond Sword',exact:true}).tap();await page.getByText('No ready recipes match.',{exact:false}).waitFor();
+ await page.getByRole('button',{name:'Smelting',exact:true}).tap();await page.locator('#ugn-search').fill('Iron Ingot');
+ await page.getByRole('button',{name:'All recipes',exact:true}).tap();await page.getByText('Carry a furnace to smelt here',{exact:true}).waitFor();assert.ok(await page.locator('#ugn-grid .ugn-item').isDisabled());
+ assert.deepEqual(await stock(),{Coal:5,Stick:1,'Raw Iron':2,Torch:8});assert.deepEqual(errors,[]);
+ console.log('PASS mobile real recipe filter, exact 2-batch craft and saved stock, pinned missing recipe, furnace gate');
+}finally{await browser.close();await server.close()}
