@@ -7,13 +7,13 @@ export function supported(p,solid){
  }
  return false;
 }
-export function safeAxis(p,axis,delta,solid){
+export function safeAxis(p,axis,delta,solid,support=supported){
  const trial={x:p.x,y:p.y,z:p.z};
  const steps=Math.ceil(Math.abs(delta)/.04);
  let safe=0;
  for(let i=1;i<=steps;i++){
   trial[axis]=p[axis]+delta*i/steps;
-  if(!supported(trial,solid))break;
+  if(!support(trial,solid))break;
   safe=delta*i/steps;
  }
  return safe;
@@ -21,9 +21,9 @@ export function safeAxis(p,axis,delta,solid){
 
 // Probe only after actual horizontal contact. The normal jump impulse
 // determines the entire arc, including collision and landing.
-export function canVaultStep(p,dx,dz,solid,overlaps,hazard){
+export function canVaultStep(p,dx,dz,solid,overlaps,hazard,support=supported){
  const length=Math.hypot(dx,dz);
- if(!length||!supported(p,solid)||overlaps({...p,y:p.y+1.25}))return false;
+ if(!length||!support(p,solid)||overlaps({...p,y:p.y+1.25}))return false;
  const x=p.x+.65*dx/length,z=p.z+.65*dz/length;
  const y=Math.round(p.y-1.62+.5);
  if(!solid(Math.round(x),y,Math.round(z)))return false;
