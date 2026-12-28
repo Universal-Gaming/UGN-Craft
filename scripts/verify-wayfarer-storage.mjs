@@ -33,7 +33,7 @@ try{
  const chest=()=>page.evaluate(()=>Object.fromEntries(new Map(JSON.parse(localStorage.getItem('ugncraft-chests:42:world:abcdefgh'))).get('0,43,7')||[]));
  const terrain=()=>page.evaluate(()=>Object.fromEntries(JSON.parse(localStorage.getItem('ugncraft-world-v5:42:world:abcdefgh'))));
  const d=page.locator('#ugn-station.ugn-storage');
- const open=async()=>{await page.getByRole('button',{name:'Place',exact:true}).tap();await d.waitFor({state:'visible'})};
+ const open=async()=>{await page.getByRole('button',{name:/^(Place|Open)$/}).tap();await d.waitFor({state:'visible'})};
  const close=async()=>{await d.getByRole('button',{name:'Close',exact:true}).tap();await d.waitFor({state:'detached'})};
  const status=d.getByRole('status');
  await page.goto(url,{waitUntil:'domcontentloaded'});

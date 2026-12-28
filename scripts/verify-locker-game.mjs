@@ -58,7 +58,7 @@ try{
  assert.deepEqual(disk.stacks,[['Bread',8]]);
  console.log('PASS actual built 3D game opens hosted-room menu and persists a mobile locker deposit to server');
  await d.getByRole('button',{name:'Close',exact:true}).tap();await page.getByRole('button',{name:'Resume game'}).tap();
- await page.getByRole('button',{name:'Place',exact:true}).tap();const chest=page.locator('#ugn-station.ugn-storage');
+ await page.getByRole('button',{name:/^(Place|Open)$/}).tap();const chest=page.locator('#ugn-station.ugn-storage');
  await chest.waitFor({state:'visible'});
  assert.equal(await chest.locator('[data-items=chest] [data-stack="Bread"] .ugn-slot-count').getByText('3',{exact:true}).count(),1);
  await chest.getByRole('button',{name:'Open shared room locker'}).tap();
