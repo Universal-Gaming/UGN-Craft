@@ -4,7 +4,7 @@ export const worldLibraryKey='ugncraft-world-library-v1';
 export const worldStateSlots=Object.freeze([
  'world-v5','atlas-v1','bed','chests','crafting-stock','creative-bar','expedition-v1',
  'farm','starfall-v1','mobs-v1','objective-v1','perk-v1','sightings-v1','survival-bar','survival-stock',
- 'build-v1','build-record-v1','honors-v1','tidecast-v1','trials-v1','trail-color-v1','vitals','xp',
+ 'build-v1','build-record-v1','commissions-v1','honors-v1','tidecast-v1','trials-v1','trail-color-v1','vitals','xp',
  'crafting-stock:plan','crafting-stock:armor','crafting-stock:wear',
  'survival-stock:plan','survival-stock:armor','survival-stock:wear','chests:looted','checkpoint-v1'
 ]);

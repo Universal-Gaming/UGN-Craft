@@ -357,3 +357,19 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
 .ugn-build-material{display:flex;justify-content:space-between;gap:6px;font-size:12px;padding:5px 0;border-bottom:1px solid var(--ugn-line)}
 #ugn-build-guide .ugn-build-material strong{color:#ffcb88;font-size:12px;text-align:right}
 #ugn-build-guide .ugn-build-material[data-ready=true] strong{color:#97e8c9}
+#ugn-commissions{border:1px solid var(--ugn-line);border-radius:12px;padding:0 12px;margin:12px 0;background:rgba(21,33,54,.6)}
+#ugn-commissions summary{padding:14px 0;color:var(--trail-edge);font-weight:700}
+#ugn-commissions [data-commission-stats]{color:#a8e8d9;font-size:13px;font-weight:650}
+#ugn-commissions [data-commission-active]>button{display:block;width:100%;margin:6px 0;min-height:44px}
+.ugn-commission-list{display:grid;gap:8px;padding-bottom:12px}
+.ugn-commission-card{border:1px solid var(--ugn-line);border-radius:10px;padding:10px;background:rgba(255,255,255,.035)}
+.ugn-commission-card h3{margin:0;font-size:15px}
+.ugn-commission-card p{margin:4px 0;font-size:13px}
+.ugn-commission-card small{display:block;color:#bccce4;margin:6px 0}
+.ugn-commission-card button{width:100%;min-height:44px;border-color:#66bba9}
+#ugn-commission-hud{font-size:11px;margin:4px 0;color:#e5efff}
+#ugn-commission-hud strong{display:block;color:#ffc980}
+#hud:has(#ugn-commission-hud:not([hidden])) #ugn-journey-hud{display:none}
+#hud:has(#ugn-commission-hud:not([hidden])) #vault-hud:has(progress[hidden]){display:none}
+#hud:has(#ugn-plan:not([hidden]),#ugn-route:not([hidden]),#ugn-build-step:not([hidden]),#vault-hud progress:not([hidden])) #ugn-commission-hud{display:none}
+#hud:has(#ugn-route:not([hidden]),#ugn-build-step:not([hidden])) #vault-hud:has(progress[hidden]){display:none}
