@@ -388,3 +388,29 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
 /* Keep WebGL's inline pixel dimensions from expanding the mobile layout viewport
    during orientation changes. The renderer still updates its drawing buffer. */
 body>canvas{position:fixed;inset:0;width:100vw!important;height:100vh!important;height:100dvh!important}
+
+/* Wayfarer storage: single source list, deliberate bulk actions, readable touch targets. */
+#ugn-station.ugn-storage{width:min(620px,calc(100vw - 24px));padding:clamp(12px,3vw,22px)}
+.ugn-storage-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ugn-storage-header h2{margin:0 0 3px;font-size:clamp(19px,5vw,25px)}
+.ugn-storage-header small{color:#aebfda;font-size:11px;overflow-wrap:anywhere}
+#ugn-station.ugn-storage .ugn-storage-bulk,#ugn-station.ugn-storage .ugn-storage-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}
+#ugn-station.ugn-storage button{min-width:0;min-height:44px;margin:0;white-space:normal}
+#ugn-station.ugn-storage [data-take-all]{background:#21535b;border-color:#69cbbd;color:#e3fff6}
+#ugn-station.ugn-storage [data-deposit]{background:#41385c;border-color:#a998e0;color:#f1ebff}
+.ugn-storage .ugn-storage-hint{font-size:11px;margin:5px 0;color:#b7c4db}
+#ugn-station.ugn-storage [data-side][aria-pressed=true]{background:#6d58b2;border-color:#baa8ff;color:#fff;font-weight:700}
+.ugn-storage-tools{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px;margin:10px 0}
+#ugn-station.ugn-storage .ugn-amount{display:flex;align-items:center;gap:6px;position:relative;top:auto;background:transparent}
+#ugn-station.ugn-storage .ugn-amount button{flex:1;padding-inline:4px}
+.ugn-storage [data-storage-status]{font-size:12px;min-height:1.45em;margin:8px 0;color:var(--ugn-mint)}
+.ugn-storage [data-storage-status][data-error=true]{color:#ffd0ae}
+.ugn-storage-list{display:grid;gap:6px;max-height:min(45dvh,430px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+#ugn-station.ugn-storage .ugn-storage-stack{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(50px,auto);align-items:center;gap:9px;text-align:left;padding:8px;min-height:58px;width:100%;background:#202c45}
+.ugn-storage-stack img,.ugn-storage-unknown{display:block;width:36px;height:36px;object-fit:contain;image-rendering:pixelated}
+.ugn-storage-unknown{display:grid;place-items:center;color:#a9b1d8;background:#303e5a;border-radius:7px}
+.ugn-storage-stack strong{display:block;font-size:13px;overflow-wrap:anywhere}
+.ugn-storage-stack small{display:block;font-size:11px;color:#b8c7dd}
+.ugn-storage-action{font-size:12px;font-weight:700;color:#b5f8e7;text-align:right;overflow-wrap:anywhere}
+@media(max-width:380px){.ugn-storage-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#ugn-station.ugn-storage .ugn-storage-stack{grid-template-columns:30px minmax(0,1fr) minmax(44px,auto);gap:6px}.ugn-storage-stack img,.ugn-storage-unknown{width:30px;height:30px}}
+@media(max-height:480px) and (orientation:landscape){.ugn-storage-list{max-height:50dvh}}
