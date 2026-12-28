@@ -16,7 +16,7 @@ export function chestStore(initial=[]){
   contents,has:pos=>chests.has(pos),snapshotWith,
   transfer(pos,name,amount,source,destination){
    const staged=stageStacks(source,destination,[[name,amount]]);if(!staged)return false;
-   copyStacks(source,staged.source);copyStacks(destination,staged.destination);return true;
+   if(staged.source.has(name))source.set(name,staged.source.get(name));else source.delete(name);destination.set(name,staged.destination.get(name));return true;
   },
   save(pos,stock){chests.set(pos,cleaned(stock))},remove(pos){chests.delete(pos)},snapshot(){return [...chests]}
  };
