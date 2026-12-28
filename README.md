@@ -1,40 +1,93 @@
-# UGN Craft
+<div align="center">
+  <img src="docs/media/ugn-craft-banner.webp" alt="UGN Craft — UGN Studios promotional artwork" width="100%" />
 
-**Explore. Build. Survive. Together.**
-
-An original multiplayer voxel sandbox adventure developed by **UGN Studios**, designed for the web and Discord Activities. UGN Craft brings world exploration, resource gathering, crafting, construction and cooperative survival into a shared gaming experience that players can enjoy with friends.
-
-[Universal Gaming Network](https://universalgaming.us/) • [Join our Discord](https://discord.universalgaming.us/) • [Vaultlands field guide](docs/VAULTLANDS.md)
+  <h1>UGN Craft</h1>
+  <p><strong>Explore. Build. Survive. Together.</strong></p>
+  <p>An original multiplayer voxel sandbox adventure by UGN Studios.<br />Built for the web and Discord Activities.</p>
+  <p>
+    <a href="https://craft.sdk.universalgaming.us/"><strong>Play UGN Craft</strong></a> ·
+    <a href="https://discord.universalgaming.us/">Join Discord</a> ·
+    <a href="https://universalgaming.us/">Official Website</a> ·
+    <a href="docs/VAULTLANDS.md">Field Guide</a>
+  </p>
+</div>
 
 ---
 
-## Gameplay
+## About the game
 
-- **World exploration** — Discover seeded voxel worlds, uncover new terrain and chart expedition destinations.
-- **Survival and crafting** — Gather resources, craft tools and equipment, smelt materials and build your own base.
-- **Multiplayer adventures** — Explore shared rooms with friends and work together to complete challenges.
-- **Vaultlands expeditions** — Discover ancient courts, battle guardians and collect sigils to unlock the Eclipse Saber.
-- **Progression** — Earn experience, unlock survival perks and prepare for increasingly challenging adventures.
+UGN Craft is a social voxel survival sandbox where players explore seeded worlds, gather materials, craft equipment, build settlements and take on cooperative adventures. Discover an original universe shaped by the cosmic identity of **Universal Gaming Network** — mysterious guardians, ancient ruins, glowing artifacts and a growing collection of survival systems.
 
-## Development vision
+Play directly in your browser or experience UGN Craft with friends through Discord Activities. The game is in active preview development, with gameplay systems, content, visuals and performance evolving as we work toward a polished, feature-rich experience.
 
-UGN Craft is being developed as a polished, feature-rich voxel sandbox with its own original worlds, characters, gameplay systems and UGN Studios identity. Our goal is an accessible, immersive experience combining creative building, meaningful survival progression and social multiplayer.
+## Gameplay screenshots
 
-The game is currently in active preview development. Features and balancing may change as new updates are released.
+Real captures from the mobile browser preview. The header banner is promotional concept artwork; the images below show the game itself.
 
-## Technology
+<table>
+  <tr>
+    <td align="center"><a href="docs/media/forest-exploration.webp"><img src="docs/media/forest-exploration.webp" alt="Exploring forests and snowy terrain in UGN Craft" width="265" /></a><br /><strong>World exploration</strong></td>
+    <td align="center"><a href="docs/media/wildlife.webp"><img src="docs/media/wildlife.webp" alt="Wildlife roaming the voxel landscape" width="265" /></a><br /><strong>Wildlife and biomes</strong></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/media/strider-encounter.webp"><img src="docs/media/strider-encounter.webp" alt="A purple and cyan Strider creature encountered in the world" width="265" /></a><br /><strong>Original creatures and combat</strong></td>
+    <td align="center"><a href="docs/media/wayfarer-storage.webp"><img src="docs/media/wayfarer-storage.webp" alt="Wayfarer storage inventory interface in the mobile preview" width="265" /></a><br /><strong>Inventory and storage</strong></td>
+  </tr>
+</table>
 
-| Component | Technology |
+## Discover your next adventure
+
+| Gameplay system | What to explore |
 | --- | --- |
-| Client | JavaScript, Three.js and Vite |
-| Multiplayer | Node.js and WebSockets |
-| Discord integration | Discord Embedded App SDK |
+| **Voxel worlds** | Explore seeded landscapes, forests and terrain, then shape the world around you. |
+| **Survival** | Manage health, food, equipment and the dangers of the wilderness. |
+| **Gathering and crafting** | Harvest resources, craft tools and gear, smelt materials and prepare for expeditions. |
+| **Building and storage** | Construct bases, store supplies and build a home in your world. |
+| **Multiplayer** | Explore shared rooms with friends and work together to complete challenges. |
+| **Vaultlands** | Discover ancient courts, defeat guardians, collect sigils and unlock the Eclipse Saber. |
+| **Progression** | Earn experience, unlock survival perks and prepare for tougher encounters. |
 
-## Documentation
+## The Vaultlands
+
+Venture beyond your camp into the Sunken Court, Ember Crucible and Hollow Spire. Track your expeditions, confront their guardians and recover ancient sigils as you progress through the world.
+
+Read the [Vaultlands field guide](docs/VAULTLANDS.md) for world setup, expedition routes, combat guidance and progression.
+
+## Development
+
+**Status: Active preview development**
+
+Our focus is a polished, original sandbox with intuitive desktop and touch controls, meaningful survival and crafting progression, high-quality voxel rendering, persistent multiplayer systems and a growing catalog of original world content.
+
+### Technology
+
+| Layer | Stack |
+| --- | --- |
+| Web client | JavaScript, Three.js and Vite |
+| Multiplayer backend | Node.js and WebSockets |
+| Activity integration | Discord Embedded App SDK |
+| Hosting and deployment | GitHub Pages and self-hosted multiplayer backend |
+
+### Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Run the multiplayer backend separately with `npm run server`. Use `npm test` for automated tests and `npm run build` to compile the web client.
+
+## Documentation and community
 
 - [Vaultlands field guide](docs/VAULTLANDS.md) — World setup, expedition routes, guardian encounters and progression.
-- [Issue tracker](https://github.com/Universal-Gaming/UGN-Craft/issues) — Report bugs and suggest improvements.
+- [Backend deployment guide](deploy/pterodactyl/README.md) — Pterodactyl deployment and safe update workflow.
+- [Issue tracker](https://github.com/Universal-Gaming/UGN-Craft/issues) — Report a bug or suggest a feature.
+- [Universal Gaming Network Discord](https://discord.universalgaming.us/) — Join the community and follow development updates.
 
 ---
 
-**Developed by UGN Studios • Universal Gaming Network**
+<div align="center">
+  <strong>Developed by UGN Studios</strong><br />
+  Universal Gaming Network<br />
+  <a href="https://universalgaming.us/">universalgaming.us</a>
+</div>
