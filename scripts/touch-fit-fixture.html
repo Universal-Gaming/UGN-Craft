@@ -8,8 +8,8 @@
 import {installTouch} from '../src/touch.js';
 import {mountLook} from '../src/look-menu.js';
 const dialog=document.querySelector('#ugn-pause'),keys=new Set(),inv={selectedItem:null,selected:null,opened:false};
-installTouch(document.querySelector('canvas'),{rotation:{x:0,y:0}},keys,()=>{},inv);
+const input=installTouch(document.querySelector('canvas'),{rotation:{x:0,y:0}},keys,()=>{},inv);window.touchFixture={input,keys};
 mountLook(dialog.querySelector('[data-settings]'));
-document.querySelector('#fixture-menu').onclick=()=>dialog.showModal();
+document.querySelector('#fixture-menu').onclick=()=>{input.reset();dialog.showModal()};
 dialog.querySelector('[data-close]').onclick=()=>dialog.close();
 </script>
