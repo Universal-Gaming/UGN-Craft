@@ -1,13 +1,13 @@
 import {snapshotReader} from './room-snapshot.js';
 // Transport lifecycle, independent of rendering. A socket is not a joined room
 // until welcome arrives. Stale socket events and retry timers are ignored.
-export function roomConnection({socketFactory,join,onState=()=>{},onMessage=()=>{},onSnapshot=()=>{},onLost=()=>{},schedule=setTimeout,cancel=clearTimeout,joinTimeout=12000}){
- let socket=null,timer=null,epoch=0,attempt=0,phase='idle',stopped=false,reader=null;
+export function roomConnection({socketFactory,join,onState=()=>{},onMessage=()=>{},onSnapshot=()=>{},onLost=()=>{},schedule=setTimeout,cancel=clearTimeout,joinTimeout=12000,snapshotTimeout=30000,now=Date.now}){
+ let socket=null,timer=null,epoch=0,attempt=0,phase='idle',stopped=false,reader=null,snapshotProgress=null;
  const OPEN=1,MAX_BUFFER=16384;
  function state(next){phase=next;onState(next)}
  function clearTimer(){if(timer!==null){cancel(timer);timer=null}}
  function invalidate(){
-  epoch++;clearTimer();reader=null;
+  epoch++;clearTimer();reader=null;snapshotProgress=null;
   const previous=socket;socket=null;
   if(previous){previous.onopen=previous.onmessage=previous.onclose=previous.onerror=null;try{previous.close()}catch{}}
  }
@@ -38,7 +38,9 @@ export function roomConnection({socketFactory,join,onState=()=>{},onMessage=()=>
     if(m.snapshot===1){
      reader=snapshotReader(m.count);
      if(!reader){reconnect();return}
-     state('syncing');onMessage(m);return;
+     state('syncing');clearTimer();const deadline=now()+120000;
+    const arm=()=>{clearTimer();timer=schedule(()=>{if(valid()&&phase==='syncing')reconnect()},Math.max(0,Math.min(snapshotTimeout,deadline-now())))};
+    snapshotProgress=arm;arm();onMessage(m);return;
     }
     clearTimer();attempt=0;state('ready');onMessage(m);
    }else if(phase==='syncing'){
@@ -46,8 +48,8 @@ export function roomConnection({socketFactory,join,onState=()=>{},onMessage=()=>
     if(result.error){reconnect();return}
     if(result.entries){
      try{onSnapshot(result.entries)}catch{reconnect();return}
-     reader=null;clearTimer();attempt=0;state('ready');
-    }
+     reader=null;snapshotProgress=null;clearTimer();attempt=0;state('ready');
+    }else snapshotProgress();
    }else if(phase==='ready')onMessage(m);
   };
   current.onclose=()=>{if(valid())reconnect()};

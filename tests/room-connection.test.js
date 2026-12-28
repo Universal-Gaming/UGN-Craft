@@ -65,5 +65,5 @@ test('truncated or lost snapshots never apply anything and reconnect safely',()=
  h.fire();const b=h.sockets[1];h.open(b);
  h.message(b,{type:'welcome',id:'second',snapshot:1,count:1});
  h.message(b,{type:'snapshot-chunk',offset:0,entries:[['0,0,0','Stone']]});
- assert.equal(h.fire(),12000);assert.equal(h.conn.phase,'retry');assert.equal(h.snapshots.length,0);
+ assert.equal(h.fire(),30000);assert.equal(h.conn.phase,'retry');assert.equal(h.snapshots.length,0);
 });
