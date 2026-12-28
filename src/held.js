@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {itemCanvas} from './items.js';
 import {equipmentGeometry,handPose} from './equipment.js';
 
-export function heldView(camera,materials,inv){
+export function heldView(camera,materials,inv,furniture=()=>null,blocks=[]){
  const layer=new THREE.Scene(),lens=new THREE.PerspectiveCamera();
  const group=new THREE.Group();layer.add(group);layer.add(new THREE.HemisphereLight(0xd8eeff,0x6f678e,1.8));const keyLight=new THREE.DirectionalLight(0xffecd9,1.25);keyLight.position.set(-2,4,3);layer.add(keyLight);
  function part(size,color,position){
@@ -18,6 +18,7 @@ export function heldView(camera,materials,inv){
  layer.add(sleeve);
  const wrist=new THREE.Vector3(),elbow=new THREE.Vector3();
  const cube=part([.32,.32,.32],0xffffff,[-.02,.03,-.18]);
+ const propMesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial());propMesh.position.copy(cube.position);propMesh.scale.setScalar(.35);propMesh.visible=false;group.add(propMesh);
  const gear=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial({vertexColors:true}));
  gear.position.set(-.025,.085,-.145);gear.rotation.set(.15,.5,.14);
  group.add(gear);gear.visible=false;
@@ -35,7 +36,8 @@ export function heldView(camera,materials,inv){
    }
   }
   if(last!==inv.selected){
-   last=inv.selected;cube.visible=last!==null;
+   last=inv.selected;const prop=last===null?null:furniture(blocks[last]?.name);propMesh.visible=!!prop;cube.visible=last!==null&&!prop;
+   if(prop){propMesh.geometry=prop.geometry;propMesh.material=prop.material;}
    if(cube.visible){
     const old=Array.isArray(cube.material)?cube.material:[cube.material];
     old.forEach(m=>m.dispose());
