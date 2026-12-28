@@ -1,0 +1,3 @@
+# Preview 20.0 candidate — Armory
+
+The complete registered item catalog now resolves to canonical original geometry (food, resources, tools, armor, weapons and field devices). Existing tool proportions and poses are retained; new UGN original visor armor, field instruments, vessels and utility equipment fill the gaps. No new item identities, recipe changes, stat changes, or world migrations. The game shares art across inventory, equipment cards, pickups and held items. Equipped armor's gameplay remains unchanged; this candidate does not add actual worn 3D armor to remote avatars. CI renders the 65 equipment objects and replays mobile equip/unequip, existing stock/protection and nutrition. Production deployment is not performed.

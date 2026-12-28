@@ -1,10 +1,10 @@
-import {heldTool} from './held-tool.js';
+import {itemSolidArt} from './item-solid-art.js';
 import {look} from './look.js';
 import * as THREE from 'three';
 import {itemCanvas} from './items.js';
 import {equipmentGeometry,handPose} from './equipment.js';
 
-export function heldView(camera,materials,inv,furniture=()=>null,blocks=[]){
+export function heldView(camera,materials,inv,furniture=()=>null,blocks=[],flora=()=>null){
  const layer=new THREE.Scene(),lens=new THREE.PerspectiveCamera();
  const group=new THREE.Group();layer.add(group);layer.add(new THREE.HemisphereLight(0xd8eeff,0x6f678e,1.8));const keyLight=new THREE.DirectionalLight(0xffecd9,1.25);keyLight.position.set(-2,4,3);layer.add(keyLight);
  function part(size,color,position){
@@ -28,15 +28,16 @@ export function heldView(camera,materials,inv,furniture=()=>null,blocks=[]){
   if(item!==previous){
    previous=item;gear.visible=!!item;
    if(item){
-    const tool=heldTool(item);
+    const solid=itemSolidArt(item.name);
     gear.geometry.dispose();
-    gear.geometry=tool??equipmentGeometry(itemCanvas(item).getContext('2d').getImageData(0,0,16,16));
-    gear.scale.setScalar(tool?1:.72);
-    gear.position.set(tool?-.025:.025,tool ? .085 : .01,-.145);
+    // Held gear owns its geometry: clone canonical item art before normal disposal.
+    gear.geometry=solid?.geometry.clone()??equipmentGeometry(itemCanvas(item).getContext('2d').getImageData(0,0,16,16));
+    gear.scale.setScalar(solid?.heldScale??(solid ? .90 : .72));
+    gear.position.set(solid?.toolPose?-.025:.025,solid?.toolPose ? .085 : .01,-.145);
    }
   }
   if(last!==inv.selected){
-   last=inv.selected;const prop=last===null?null:furniture(blocks[last]?.name);propMesh.visible=!!prop;cube.visible=last!==null&&!prop;
+   last=inv.selected;const prop=last===null?null:furniture(blocks[last]?.name)??flora(last);propMesh.visible=!!prop;cube.visible=last!==null&&!prop;
    if(prop){propMesh.geometry=prop.geometry;propMesh.material=prop.material;}
    if(cube.visible){
     const old=Array.isArray(cube.material)?cube.material:[cube.material];

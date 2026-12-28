@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Cavernlight renderer fixture</title><style>body{margin:0;background:#111a2c;color:#c5e5ec;font:16px system-ui}canvas{display:block}h2{padding:12px;margin:0}p{margin:8px}</style></head><body><h2>UGN STUDIOS · Cavernlight</h2><script type="module">
+import * as T from 'three';
+import {cavernlight} from '../src/cavernlight.js';
+const blocks=[{name:'Stone'}],sky=cavernlight(blocks),scene=new T.Scene();scene.background=new T.Color(0x21314a);
+const renderer=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setSize(800,300);document.body.append(renderer.domElement);
+const camera=new T.OrthographicCamera(-4,4,1.5,-1.5,.1,50);camera.position.set(4,0,8);camera.lookAt(4,0,0);
+const material=new T.MeshLambertMaterial({color:0xb0bec6}),cube=new T.BoxGeometry(1.4,1.4,1.4),mesh=new T.InstancedMesh(cube,material,2);
+const matrix=new T.Matrix4();mesh.setMatrixAt(0,matrix.makeTranslation(2,0,0));mesh.setMatrixAt(1,matrix.makeTranslation(6,0,0));scene.add(mesh);sky.patch(material);
+const sun=new T.DirectionalLight(0xffffff,1.7);sun.position.set(4,1,7);scene.add(sun);scene.add(new T.HemisphereLight(0xd3ecff,0x80979c,1.2));
+const torch=new T.PointLight(0xffbe75,0,10,2);torch.position.set(6,.3,2);scene.add(torch);
+const roof=[];for(let x=5;x<=7;x++)for(let z=-1;z<=2;z++)roof.push([x,8,z]);
+const positive=roof.filter(p=>p[2]>=0),negative=roof.filter(p=>p[2]<0);
+function cover(){sky.update(0,0,new Map([[0,positive]]));sky.update(0,-1,new Map([[0,negative]]))}
+function pixels(){
+ renderer.render(scene,camera);const gl=renderer.getContext();
+ const p=x=>{const v=new Uint8Array(4);gl.readPixels(x,150,1,1,gl.RGBA,gl.UNSIGNED_BYTE,v);return [...v]};
+ return [p(200),p(600)];
+}
+cover();
+const shaded=pixels();torch.intensity=8;const torchlit=pixels();
+torch.intensity=0;sky.update(0,0,new Map());sky.update(0,-1,new Map());const open=pixels();
+cover();torch.intensity=8;renderer.render(scene,camera);
+const text=document.createElement('p');text.textContent='Open sky (left) · covered stone with torch (right)';document.body.append(text);
+window.fixtureStats={shaded,torchlit,open,draws:renderer.info.render.calls};
+</script></body></html>

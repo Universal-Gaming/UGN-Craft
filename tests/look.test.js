@@ -40,3 +40,7 @@ test('placement guide is opt-out and legacy preferences stay compatible',()=>{
  assert.equal(normalizeLook({placementGuide:false}).placementGuide,false);
  assert.equal(normalizeLook({placementGuide:'off'}).placementGuide,true);
 });
+
+test('plant breeze preference defaults on and can be turned off without breaking legacy saves',()=>{
+ assert.equal(normalizeLook().plantMotion,true);assert.equal(normalizeLook({plantMotion:false}).plantMotion,false);assert.equal(normalizeLook({plantMotion:'off'}).plantMotion,true);
+});

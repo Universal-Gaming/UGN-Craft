@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>UGN Trailwinds shader replay</title><style>body{margin:0;background:#142033;color:#f1f5ff;font:16px system-ui}canvas{display:block}button{padding:9px}</style></head><body><div id="settings">Trailwinds accessibility</div><script type="module">
+import * as T from 'three';
+import {blocks} from '../src/world.js';
+import {floraArt} from '../src/flora-art.js';
+import {cavernlight} from '../src/cavernlight.js';
+import {trailwinds} from '../src/trailwinds.js';
+import {look} from '../src/look.js';
+import {mountLook} from '../src/look-menu.js';
+mountLook(document.querySelector('#settings'));
+const flora=floraArt(blocks,blocks.map(()=>new T.MeshLambertMaterial()),new T.PlaneGeometry()),art=flora(blocks.findIndex(b=>b.name==='Poppy'));
+const scene=new T.Scene();scene.background=new T.Color(0x2b4055);
+const cave=cavernlight(blocks),wind=trailwinds();cave.patch(art.material);wind.patch(art.material);wind.patch(art.material);
+const planted=new T.InstancedMesh(art.geometry,art.material,1);planted.setMatrixAt(0,new T.Matrix4().makeTranslation(-.65,0,0));scene.add(planted);
+const rigid=new T.Mesh(art.geometry,art.material);rigid.position.x=.65;scene.add(rigid);scene.add(new T.HemisphereLight(0xe8f3ff,0x958472,2));const sun=new T.DirectionalLight(0xffeacf,2);sun.position.set(0,2,4);scene.add(sun);
+const camera=new T.OrthographicCamera(-1.4,1.4,.7,-.7,.1,20);camera.position.set(0,0,4);camera.lookAt(0,0,0);
+const renderer=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setSize(640,320);document.body.append(renderer.domElement);
+const gl=renderer.getContext(),read=()=>{renderer.render(scene,camera);const p=new Uint8Array(640*320*4);gl.readPixels(0,0,640,320,gl.RGBA,gl.UNSIGNED_BYTE,p);return p;};
+const difference=(a,b)=>{const count=[0,0];for(let i=0;i<a.length;i+=4){const d=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);if(d>8)count[Math.floor((i/4%640)/320)]++;}return count};
+window.sampleWind=()=>{
+ wind.update(0,false,2);const baseline=read();
+ for(let i=0;i<10;i++)wind.update(.1,look.plantMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches,2);
+ const moved=read();wind.update(0,false,2);const stopped=read();
+ return {movement:difference(baseline,moved),restored:difference(baseline,stopped),draws:renderer.info.render.calls,preference:look.plantMotion};
+};
+window.fixtureStats=window.sampleWind();
+</script></body></html>
