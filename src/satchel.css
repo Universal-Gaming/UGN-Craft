@@ -90,3 +90,6 @@
 .ugn-batch input{grid-column:1/-1;width:100%;min-width:0;accent-color:#9af4ed;min-height:28px;margin:0}
 .ugn-batch small{color:#c4d1e4;overflow-wrap:anywhere;font:500 11px/1.3 system-ui}
 #ugn-inventory .ugn-plan-tile .ugn-batch button{min-height:42px;white-space:normal}
+/* Specialists keep search full width rather than presenting a disabled item filter. */
+#ugn-inventory[data-specialist="1"] .ugn-pack-toolbar{grid-template-columns:minmax(0,1fr)}
+#ugn-inventory[data-specialist="1"] .ugn-pack-filter{display:none}

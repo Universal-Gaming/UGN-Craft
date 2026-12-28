@@ -94,7 +94,7 @@ function showParts(next){
 function syncCategory(){
  const specialist=['Crafting','Smelting','Gear'].includes(category);
  for(const tab of overlay.querySelector('#ugn-tabs').children)tab.setAttribute('aria-pressed',String(tab.dataset.section===(specialist?category:'All')));
- filter.disabled=specialist;filter.value=specialist?'All':category;
+ filter.disabled=specialist;filter.value=specialist?'All':category;overlay.dataset.specialist=specialist?'1':'0';
  overlay.querySelector('#ugn-catalog-heading').textContent=category==='All'?(survival?'Backpack':'All blocks & items'):category;
  overlay.querySelector('#ugn-catalog-count').textContent='';
  const recipeTab=category==='Crafting'||category==='Smelting';recipeControls.hidden=!recipeTab;
@@ -158,8 +158,8 @@ grid.append(tile);}
 function chooseCategory(next){part=null;category=next;gearNotice='';catalog();overlay.querySelector('#ugn-grid').scrollTop=0}
 for(const name of primary){const b=document.createElement('button');b.type='button';b.dataset.section=name;b.textContent=name==='All'?'All':name;b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',String(name==='All'));b.onclick=()=>chooseCategory(name);overlay.querySelector('#ugn-tabs').append(b)}
 filter.onchange=()=>chooseCategory(filter.value);
-function toggle(){if(!opened&&profile.inventoryLocked?.())return;opened=!opened;overlay.hidden=!opened;keys.clear();if(opened){document.exitPointerLock?.();catalog();render();overlay.querySelector('#ugn-close').focus({preventScroll:true});}else{if(overlay.contains(document.activeElement))document.activeElement.blur();}}
-overlay.querySelector('#ugn-clear').onclick=()=>{slots[active]=null;render()};overlay.querySelector('#ugn-close').onclick=toggle;overlay.querySelector('input').oninput=()=>{part=null;catalog()};overlay.addEventListener('click',e=>{if(e.target===overlay)toggle()});addEventListener('keydown',e=>{if(document.querySelector('#ugn-atlas[open],#world-menu,#ugn-station[open],#ugn-room-locker[open],#ugn-chat[open],#ugn-death, #ugn-pause[open],#ugn-home[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&e.code!=='Escape')return;if(e.code==='KeyG'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();swapLayout();return;}
+function toggle(){if(!opened&&profile.inventoryLocked?.())return;opened=!opened;overlay.hidden=!opened;keys.clear();if(opened){document.exitPointerLock?.();catalog();render();overlay.querySelector('#ugn-close').focus({preventScroll:true});}else{recipeNotice='';if(overlay.contains(document.activeElement))document.activeElement.blur();}}
+overlay.querySelector('#ugn-clear').onclick=()=>{slots[active]=null;render()};overlay.querySelector('#ugn-close').onclick=toggle;overlay.querySelector('input').oninput=()=>{part=null;recipeNotice='';catalog()};overlay.addEventListener('click',e=>{if(e.target===overlay)toggle()});addEventListener('keydown',e=>{if(document.querySelector('#ugn-atlas[open],#world-menu,#ugn-station[open],#ugn-room-locker[open],#ugn-chat[open],#ugn-death, #ugn-pause[open],#ugn-home[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&e.code!=='Escape')return;if(e.code==='KeyG'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();swapLayout();return;}
 if((e.code==='KeyE'&&!e.repeat)||(e.code==='Escape'&&opened)){e.preventDefault();toggle();}else if(/^Digit[1-9]$/.test(e.code)){active=Number(e.code.slice(-1))-1;render();}});
 function canCraftStation(recipe){return smelting.includes(recipe)&&allowed(recipe.output)}
 function craftStation(recipe,count){
