@@ -30,3 +30,11 @@ test('settings update CSS variables immediately without fading button labels',()
  assert.equal(Number(values.get('--ugn-touch-button-alpha')),.85*.6);assert.equal(left,true);
  assert.equal(values.has('--ugn-touch-opacity'),false);
 });
+
+test('central bar switch has vertical clearance when narrow or enlarged touch clusters reach the center',()=>{
+ for(const [width,scale] of [[320,100],[390,140],[280,140]]){
+  const q=touchLayout({touchScale:scale},width,640);
+  const swapTop=8+Math.max(32,Math.min(48,width*.08))+10+44;
+  assert.ok(q.bottom>=swapTop);
+ }
+});
