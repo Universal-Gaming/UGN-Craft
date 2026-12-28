@@ -13,11 +13,53 @@ for(let x=-1;x<=1;x++){
 }
 arch.push([0,4,0,'Torch']);
 camp.push([0,0,2,'Planks'],[0,1,2,'Torch']);
+// Original, open-front expedition structures. Existing plan indices are stable.
+const relay=[],depot=[],pavilion=[];
+for(const x of [-2,2]){
+ for(let y=0;y<3;y++)relay.push([x,y,1,y===0?'Stone Bricks':'Planks']);
+ relay.push([x,3,1,'Stone Bricks'],[x,4,1,'Lantern']);
+}
+for(let x=-1;x<=1;x++)relay.push([x,3,1,x===0?'Glass':'Planks']);
+relay.push([0,4,1,'Lantern']);
+for(const x of [-1,1]){
+ for(let z=0;z<=3;z+=3)depot.push([x,0,z,'Cobble'],[x,1,z,'Planks']);
+}
+for(let x=-1;x<=1;x++)for(let z=0;z<=3;z++)depot.push([x,2,z,'Planks']);
+depot.push([0,0,3,'Furnace'],[-1,0,2,'Crafting Table'],[1,0,2,'Chest'],[0,3,1,'Lantern']);
+depot.push([0,1,3,'Glass']);
+for(const x of [-2,2])for(const z of [0,4]){
+ pavilion.push([x,0,z,'Stone Bricks'],[x,1,z,'Planks'],[x,2,z,'Planks']);
+}
+for(let x=-2;x<=2;x++)for(let z=0;z<=4;z++){
+ if(x===-2||x===2||z===0||z===4)pavilion.push([x,3,z,'Planks']);
+ else if(x===0||z===2)pavilion.push([x,3,z,'Glass']);
+}
+pavilion.push([-2,4,2,'Lantern'],[2,4,2,'Lantern'],[0,0,4,'Chest']);
 export const plans=[
- {name:'Signal post',parts:post},
- {name:'Trail arch',parts:arch},
- {name:'Scout shelter',parts:camp}
+ {name:'Signal post',description:'A small illuminated trail marker.',parts:post},
+ {name:'Trail arch',description:'A gateway to mark your route.',parts:arch},
+ {name:'Scout shelter',description:'A compact roofed rest point.',parts:camp},
+ {name:'Horizon relay',description:'A pair of lit towers and a glass signal span.',parts:relay},
+ {name:'Wayfarer depot',description:'A covered crafting, smelting and storage station.',parts:depot},
+ {name:'Starglass pavilion',description:'A spacious gathering shelter with glowing lanterns and a glass roof.',parts:pavilion}
 ];
+export const isMaterial=(need,have)=>have===need||need==='Planks'&&typeof have==='string'&&have.endsWith(' Planks');
+export function materialCount(stock,need){
+ let count=0;
+ for(const [name,n] of stock??[])if(isMaterial(need,name)&&Number.isSafeInteger(n)&&n>0)count+=n;
+ return count;
+}
+// One record per design, not repeated rewards or free inventory. The caller
+// checks that every plan cell is in a loaded chunk before inspecting it.
+export function constructionLog(saved){
+ const completed=new Set(Array.isArray(saved)?saved.filter(i=>Number.isSafeInteger(i)&&plans[i]):[]);
+ return {has:i=>completed.has(i),get count(){return completed.size},snapshot:()=>[...completed].sort((a,b)=>a-b),
+  record(index,done,total){
+   if(!plans[index]||completed.has(index)||total!==plans[index].parts.length||done!==total)return false;
+   completed.add(index);return true;
+  }
+ };
+}
 export function anchor(index,p,yaw){
  const turn=(Math.round(yaw*2/Math.PI)%4+4)%4;
  return {index,turn,x:Math.round(p.x),z:Math.round(p.z),y:Math.round(p.y-1.62+.5)};
@@ -35,7 +77,7 @@ export function inspectPlan(cells,read){
  const missing=[],needed=new Map();
  for(const c of cells){
   const have=read(c.x,c.y,c.z);
-  if(have===c.need||c.need==='Planks'&&have?.endsWith(' Planks'))continue;
+  if(isMaterial(c.need,have))continue;
   missing.push({...c,have});
   needed.set(c.need,(needed.get(c.need)||0)+1);
  }

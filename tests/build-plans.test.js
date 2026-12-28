@@ -22,3 +22,33 @@ test('live edits advance, obstruct or reopen a layer without spending materials'
  built[1]=undefined;assert.equal(inspect().needed.get('Planks'),1);
  assert.equal(inspect().layer[0].y,2);
 });
+
+import {materialCount,constructionLog} from '../src/build-plans.js';
+import {blocks} from '../src/world.js';
+test('expanded builds use obtainable block names and uniquely shaped, bounded plans',()=>{
+ assert.equal(plans.length,6);
+ for(const plan of plans){
+  const ids=new Set(plan.parts.map(p=>p[3]));
+  for(const need of ids)assert.ok(need==='Planks'||blocks.some(b=>b.name===need),need);
+  assert.equal(new Set(plan.parts.map(p=>p.slice(0,3).join(','))).size,plan.parts.length);
+ }
+ const depot=plans[4].parts.map(p=>p[3]);
+ for(const need of ['Furnace','Crafting Table','Chest','Lantern'])assert.ok(depot.includes(need));
+ assert.ok(plans[5].parts.length>24,'new designs can exceed old ghost capacity');
+});
+test('materials tally compatible plank stacks, exact utility supplies and valid counts',()=>{
+ const stock=new Map([['Oak Planks',4],['Birch Planks',6],['Planks',2],['Glass',3],['Bogus Planks',-5],['Spruce Planks',1.5]]);
+ assert.equal(materialCount(stock,'Planks'),12);
+ assert.equal(materialCount(stock,'Glass'),3);
+ assert.equal(materialCount(stock,'Lantern'),0);
+});
+test('construction history grants one record per fully matched design and persists',()=>{
+ const log=constructionLog([0,0,-1,6,'3']);
+ assert.equal(log.count,1);
+ const total=plans[4].parts.length;
+ assert.equal(log.record(4,total-1,total),false);
+ assert.equal(log.record(4,1,1),false);
+ assert.equal(log.record(4,total,total),true);
+ assert.equal(log.record(4,total,total),false);
+ assert.deepEqual(constructionLog(log.snapshot()).snapshot(),[0,4]);
+});
