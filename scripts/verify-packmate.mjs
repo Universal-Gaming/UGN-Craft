@@ -23,7 +23,7 @@ try{
  await arrange.tap();await slots.nth(0).tap();await arrange.tap();assert.deepEqual(await snapshot(),saved);
  await fill.tap();await panel.getByText('Filled 4 empty slots from your backpack',{exact:true}).waitFor();saved=await snapshot();assert.equal(saved.slots[0],'Bread');assert.equal(saved.slots[1],'Iron Pickaxe');assert.equal(saved.slots[3],'Cobble');assert.equal(saved.active,3);assert.equal(new Set(saved.slots.filter(Boolean)).size,6);assert.deepEqual(saved.reserve,original.reserve);assert.deepEqual(await stock(),originalStock);
  for(const [width,height] of [[320,640],[390,844],[844,390]]){
-  await page.setViewportSize({width,height});await page.waitForFunction(w=>innerWidth===w,width);
+  await page.setViewportSize({width,height});await page.waitForFunction(({width,height})=>innerWidth===width&&innerHeight===height,{width,height});
   const rects=await panel.locator('#ugn-arrange-bar,#ugn-fill-bar,#ugn-swap-bar,#ugn-slots').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom}}));
   for(const r of rects)assert.ok(r.left>=0&&r.top>=0&&r.right<=width+1&&r.bottom<=height+1,JSON.stringify({width,height,r}));
  }
