@@ -119,6 +119,7 @@ body.ugn-title-flow #hud,body.ugn-title-flow #hotbar,body.ugn-title-flow #cross,
 #ugn-atlas canvas{width:100%;height:auto;cursor:crosshair;border-radius:10px;border:1px solid #487293;box-sizing:border-box;touch-action:manipulation}
 #ugn-atlas [data-place],#ugn-route{color:#80f1d9;font-size:12px;margin:4px 0}
 #ugn-atlas .atlas-vault{color:#ffcb87}
+#ugn-atlas .atlas-camp,#ugn-atlas [data-camp]{color:#d8c5ff}
 #ugn-atlas .atlas-row button:first-child{text-align:left}
 #ugn-atlas button{min-width:42px}
 #ugn-pause .ugn-full+.ugn-full{margin-top:8px}
