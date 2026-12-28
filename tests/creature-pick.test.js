@@ -25,3 +25,9 @@ test('body pick uses current pose, real surface, visibility, closest target and 
  a.body.position.x=2;assert.equal(pickCreature(r,[a,b],8),undefined);
  a.body.position.x=0;a.g.visible=false;assert.equal(pickCreature(r,[a,b],8),undefined);
 });
+test('single mesh arrow geometry places its silver point at the flight endpoint',async()=>{
+ const {arrowGeometry}=await import('../src/arrow-art.js');const g=arrowGeometry();
+ g.computeBoundingBox();assert.ok(g.boundingBox.max.z<0.001&&g.boundingBox.max.z>-.01);
+ assert.ok(g.boundingBox.min.z<-.58);assert.equal(g.attributes.color.count,g.attributes.position.count);
+ assert.equal(g.groups.length,0);g.dispose();
+});
