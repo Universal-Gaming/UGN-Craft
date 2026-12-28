@@ -31,7 +31,7 @@ export function useLabel(item,survival,reeling=false,target=null){
  if(/^Switch( On)?$| Button$/.test(block))return 'Toggle';
  if(name==='Bucket'&&['Water','Lava'].includes(block)||name==='Glass Bottle'&&block==='Water')return 'Fill';
  if(['Water Bucket','Lava Bucket'].includes(name))return 'Pour';
- if(!item&&/Door|Trapdoor|Fence Gate/.test(block))return 'Use';
+ if(!item&&/Door|Trapdoor|Fence Gate/.test(block))return block.endsWith(' (Open)')?'Close':'Open';
  if(survival&&(!item||name==='Flint and Steel'&&block==='Furnace')&&['Chest','Furnace','Crafting Table'].includes(block))return 'Open';
  if(survival&&!item&&block==='Red Bed')return 'Rest';
  if(survival&&item?.kind==='Hoe'&&target.canTill)return 'Till';

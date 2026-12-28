@@ -39,6 +39,9 @@ test('touch context follows in-range creatures and the real station/tool action'
  assert.equal(primaryLabel({creature:{kind:'Strider'}}),'Strike');
  assert.equal(primaryLabel({block:'Grass'}),'Mine');
  assert.equal(useLabel(null,true,false,{block:'Chest'}),'Open');
+ assert.equal(useLabel(null,true,false,{block:'Oak Fence Gate'}),'Open');
+ assert.equal(useLabel(null,true,false,{block:'Oak Fence Gate (Open)'}),'Close');
+ assert.equal(useLabel(null,true,false,{block:'Oak Door (Open)'}),'Close');
  assert.equal(useLabel(null,true,false,{block:'Chest',building:true}),'Place');
  assert.equal(useLabel(null,false,false,{block:'Switch'}),'Toggle');
  assert.equal(useLabel({name:'Wheat',category:'Resources'},true,false,{creature:{kind:'Cow'}}),'Feed');
@@ -50,7 +53,7 @@ test('touch context follows in-range creatures and the real station/tool action'
  assert.equal(useLabel({name:'Water Bucket'},true,false,{block:'Oak Sapling'}),'Water');
 });
 test('context-specific secondary actions cannot auto-repeat or retarget',()=>{
- for(const label of ['Toggle','Open','Use','Read','Feed','Gather','Plant','Fill','Harvest','Rest'])assert.equal(repeatGuard({selectedItem:null,selected:null},true,label),null,label);
+ for(const label of ['Toggle','Open','Close','Use','Read','Feed','Gather','Plant','Fill','Harvest','Rest'])assert.equal(repeatGuard({selectedItem:null,selected:null},true,label),null,label);
  assert.ok(repeatGuard({selectedItem:null,selected:1},true,'Place')());
  assert.ok(repeatGuard({selectedItem:{name:'Bow'},selected:null},true,'Shoot')());
 });
