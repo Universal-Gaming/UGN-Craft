@@ -1,4 +1,4 @@
-import {provisionArt} from './provision-art.js';
+import {itemSolidArt} from './item-solid-art.js';
 import {heldTool} from './held-tool.js';
 import {look} from './look.js';
 import * as THREE from 'three';
@@ -29,11 +29,11 @@ export function heldView(camera,materials,inv,furniture=()=>null,blocks=[],flora
   if(item!==previous){
    previous=item;gear.visible=!!item;
    if(item){
-    const tool=heldTool(item),provision=provisionArt(item.name);
+    const tool=heldTool(item),solid=itemSolidArt(item.name);
     gear.geometry.dispose();
-    // Held gear owns its geometry: clone shared provision art before normal disposal.
-    gear.geometry=tool??provision?.geometry.clone()??equipmentGeometry(itemCanvas(item).getContext('2d').getImageData(0,0,16,16));
-    gear.scale.setScalar(tool?1:provision ? .90 : .72);
+    // Held gear owns its geometry: clone shared resource and provision art before normal disposal.
+    gear.geometry=tool??solid?.geometry.clone()??equipmentGeometry(itemCanvas(item).getContext('2d').getImageData(0,0,16,16));
+    gear.scale.setScalar(tool?1:solid ? .90 : .72);
     gear.position.set(tool?-.025:.025,tool ? .085 : .01,-.145);
    }
   }
