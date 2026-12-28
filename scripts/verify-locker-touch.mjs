@@ -51,7 +51,7 @@ try{
  const ca=await context([['Bread',24],['Coal',5],['Legacy Relic',1],['Iron Pickaxe',1]]),cb=await context([['Bread',1]]);
  const a=await page(ca),b=await page(cb);
  await open(a);await open(b);
- await dialog(a).getByRole('button',{name:/Backpack ·/}).tap();
+ await dialog(a).getByText('Storage options',{exact:true}).tap();
  await dialog(a).getByPlaceholder('Find supplies').fill('Bread');
  assert.equal(await dialog(a).locator('[data-stack]').count(),1);
  await clickStack(a,'Store 8 Bread');await status(a).getByText('Stored 8 Bread').waitFor();
@@ -59,7 +59,7 @@ try{
  await dialog(b).getByRole('button',{name:'Take 8 Bread'}).waitFor();
  await clickStack(b,'Take 8 Bread');await status(b).getByText('Received 8 Bread').waitFor();
  assert.equal((await stock(b)).Bread,9);
- await dialog(a).getByRole('button',{name:/Room locker · 0/}).waitFor();
+ await dialog(a).locator('[data-tray=locker] .ugn-tray-count').getByText('0 types',{exact:true}).waitFor();
  console.log('PASS actual mobile shared locker: search, deposit, live peer update and withdrawal');
  // Quota failure before a reservation can be sent, then same-session repair.
  await a.evaluate(()=>window.blockLockerStock=true);
@@ -76,7 +76,7 @@ try{
  // browser sees the committed update; reload recovers the first receipt.
  await a.evaluate(()=>window.dropLockerReceipts=true);
  await clickStack(a,'Store 8 Bread');
- await dialog(b).locator('[data-stack="Bread"]').getByText('16 available').waitFor();
+ await dialog(b).locator('[data-items=locker] [data-stack="Bread"] .ugn-slot-count').getByText('16',{exact:true}).waitFor();
  assert.equal((await stock(a)).Bread,undefined);assert.equal((await pending(a)).phase,'await');
  await a.reload();await dialog(a).waitFor({state:'visible'});
  await status(a).getByText('Stored 8 Bread').waitFor();
@@ -84,7 +84,7 @@ try{
  console.log('PASS lost receipt and reload reconcile the same server transaction without double debit');
  for(const viewport of [{width:320,height:640},{width:640,height:280},{width:390,height:844}]){
   await a.setViewportSize(viewport);await a.waitForFunction(w=>innerWidth===w,viewport.width);
-  const info=await dialog(a).evaluate(d=>({client:d.clientWidth,scroll:d.scrollWidth,width:d.getBoundingClientRect().width,btn:d.querySelector('[data-side]').getBoundingClientRect().height}));
+  const info=await dialog(a).evaluate(d=>({client:d.clientWidth,scroll:d.scrollWidth,width:d.getBoundingClientRect().width,btn:d.querySelector('[data-close]').getBoundingClientRect().height}));
   assert.ok(info.scroll<=info.client+1&&info.width<=viewport.width&&info.btn>=44,'layout overflow: '+JSON.stringify(info));
  }
  console.log('PASS 320px portrait and compact landscape layout');

@@ -1,16 +1,16 @@
 import {lockerJournal} from './locker-journal.js';
 import {lockerItem,LOCKER_BATCH,validLockerStacks,validLockerReceipt} from './locker-protocol.js';
-import {displayName,nameMatches} from './content-names.js';
+import {displayName} from './content-names.js';
+import {makeStorageTrays,transferLabel} from './storage-trays.js';
 
 const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node};
-const number=new Intl.NumberFormat();
 const makeToken=()=>[...crypto.getRandomValues(new Uint8Array(32))].map(v=>v.toString(16).padStart(2,'0')).join('');
 export function installRoomLocker({network,profile,inv,keys,survival,notice=()=>{}}){
  if(!profile.online||!survival)return null;
  const storageKey=inv.stockKey+':room-locker-v1';
  let storage;try{storage=localStorage}catch{}
  let journal=null,lockStatus=navigator.locks?'checking':'unavailable',release=null,disposed=false;
- let stacks=null,revision=-1,lastSent=0,heldError=false,serverNotice='',side='locker',amount=8,dialog=null,button=null,hint=null;
+ let stacks=null,revision=-1,lastSent=0,heldError=false,serverNotice='',amount=8,trays=null,dialog=null,button=null,hint=null;
  const incomingRewards=[];
  const previousReceive=profile.receive;
 
@@ -36,17 +36,23 @@ export function installRoomLocker({network,profile,inv,keys,survival,notice=()=>
  function enabled(){return lockStatus==='owned'&&!!journal&&!journal.disabled&&network.locker&&stacks!==null&&!journal.pending}
  function ensureDialog(){
   if(dialog)return dialog;
-  const d=document.createElement('dialog');d.id='ugn-room-locker';d.className='ugn-menu ugn-storage ugn-locker';
+  const d=document.createElement('dialog');d.id='ugn-room-locker';d.className='ugn-menu ugn-storage ugn-locker ugn-dual-storage';
   d.setAttribute('aria-labelledby','ugn-room-locker-title');
-  d.innerHTML='<header class="ugn-storage-header"><div><h2 id="ugn-room-locker-title">Quartermaster locker</h2><small>Shared survival supplies</small></div><div class="ugn-storage-header-actions"><button type="button" data-layout aria-pressed="false">List view</button><button type="button" data-close>Close</button></div></header><p class="ugn-locker-note">Shared across this room, seed and world generation. Store common supplies; teammates can take them. Personal chests, gear and relics are separate.</p><div class="ugn-locker-pending" data-recovery hidden><p data-pending></p><button type="button" data-retry>Retry transfer</button></div><div class="ugn-storage-tabs" aria-label="Supply source"><button type="button" data-side="locker">Room locker</button><button type="button" data-side="backpack">Backpack</button></div><div class="ugn-storage-tools"><label>Search supplies<input type="search" placeholder="Find supplies" autocomplete="off"></label><label>Sort<select><option value="name">Name A–Z</option><option value="quantity">Largest stack</option></select></label></div><div class="ugn-amount" aria-label="Transfer amount"><span>Move</span></div><p data-storage-status role="status"></p><div class="ugn-storage-list" data-layout="grid" data-items></div>';
+  d.innerHTML='<header class="ugn-storage-header"><div><h2 id="ugn-room-locker-title">Quartermaster locker</h2><small>Shared room supplies</small></div><button type="button" data-close>Close</button></header><div class="ugn-locker-pending" data-recovery hidden><p data-pending></p><button type="button" data-retry>Retry transfer</button></div><div class="ugn-storage-trays" id="ugn-locker-trays"></div><div class="ugn-storage-footer"><div class="ugn-amount" aria-label="Transfer amount"><span>Move</span></div><p data-storage-status role="status"></p></div><details class="ugn-storage-options"><summary>Storage options</summary><p class="ugn-locker-note">Shared across this room, seed and generation. Teammates can withdraw supplies. Personal chests, gear and relics are separate.</p><div class="ugn-storage-tools"><label>Search supplies<input type="search" placeholder="Find supplies" autocomplete="off"></label><label>Sort<select><option value="name">Name A–Z</option><option value="quantity">Largest stack</option></select></label></div><div class="ugn-storage-header-actions"><button type="button" data-layout aria-pressed="false">List view</button><span>Shift-click or drag to transfer up to 64 supplies.</span></div></details>';
   document.body.append(d);
   const find=q=>d.querySelector(q);
+  trays=makeStorageTrays({root:find('.ugn-storage-trays'),inv,groups:[
+   {id:'locker',label:'Room locker',verb:'Take'},{id:'backpack',label:'Backpack',verb:'Store'}],limit:LOCKER_BATCH,
+   onMove:(side,name,n)=>{
+    if(!enabled())return;
+    serverNotice='';heldError=false;journal.begin(side==='locker'?'take':'store',name,n);
+    tick(true);render({side,name});
+   }});
   for(const n of [1,8,LOCKER_BATCH]){
-   const b=el('button',String(n));b.type='button';b.dataset.amount=String(n);b.onclick=()=>{amount=n;render()};find('.ugn-amount').append(b);
+   const b=el('button',transferLabel(n));b.type='button';b.dataset.amount=transferLabel(n);b.onclick=()=>{amount=n;render()};find('.ugn-amount').append(b);
   }
-  for(const b of d.querySelectorAll('[data-side]'))b.onclick=()=>{side=b.dataset.side;render();find('[data-items]').scrollTop=0};
-  find('input').oninput=()=>{render();find('[data-items]').scrollTop=0};find('select').onchange=render;
-  find('[data-layout]:not([data-items])').onclick=e=>{const list=find('[data-items]'),grid=list.dataset.layout==='grid';list.dataset.layout=grid?'list':'grid';e.currentTarget.textContent=grid?'Grid view':'List view';e.currentTarget.setAttribute('aria-pressed',String(grid));};
+  find('input').oninput=()=>{render();trays.resetScroll()};find('select').onchange=()=>{render();trays.resetScroll()};
+  find('[data-layout]:not([data-items])').onclick=e=>{const grid=trays.layout==='grid';trays.setLayout(grid?'list':'grid');e.currentTarget.textContent=grid?'Grid view':'List view';e.currentTarget.setAttribute('aria-pressed',String(grid))};
   find('[data-close]').onclick=()=>{if(!blockedGameplay())d.close()};
   d.addEventListener('cancel',e=>{if(blockedGameplay())e.preventDefault()});
   d.addEventListener('close',()=>{keys.clear();if(blockedGameplay())open()});
@@ -61,11 +67,11 @@ export function installRoomLocker({network,profile,inv,keys,survival,notice=()=>
   if(!d.open){keys.clear();document.exitPointerLock?.();d.showModal()}
   tick(true);render();
  }
- function render(focusName){
+ function render(focus){
   if(button){button.disabled=lockStatus==='checking'||lockStatus==='unavailable'||(!network.locker&&!journal?.pending&&lockStatus!=='contended');}
   if(hint)hint.textContent=localStatus();
   if(!dialog?.open)return;
-  const d=dialog,find=q=>d.querySelector(q),list=find('[data-items]'),query=find('input').value,sort=find('select').value;
+  const d=dialog,find=q=>d.querySelector(q),query=find('input').value,sort=find('select').value;
   const available=stacks??new Map(),backpack=new Map([...inv.stock].filter(([name,n])=>lockerItem(name)&&Number.isSafeInteger(n)&&n>0));
   const pending=journal?.pending,recovery=find('[data-recovery]'),retry=find('[data-retry]');
   recovery.hidden=!pending&&lockStatus!=='contended'&&!journal?.locked;
@@ -76,30 +82,8 @@ export function installRoomLocker({network,profile,inv,keys,survival,notice=()=>
   const status=find('[data-storage-status]');
   status.textContent=serverNotice||journal?.notice||(stacks===null&&network.locker?'Loading shared supplies…':localStatus());
   status.dataset.error=String(!!serverNotice||blockedGameplay()||!!journal?.disabled);
-  for(const [name,stock] of [['locker',available],['backpack',backpack]]){
-   const b=find('[data-side="'+name+'"]');
-   b.textContent=(name==='locker'?'Room locker':'Backpack')+' · '+stock.size;b.setAttribute('aria-pressed',String(side===name));
-  }
   for(const b of d.querySelectorAll('[data-amount]'))b.setAttribute('aria-pressed',String(Number(b.dataset.amount)===amount));
-  const source=side==='locker'?available:backpack,verb=side==='locker'?'Take':'Store',at=list.scrollTop;
-  const matches=[...source].filter(([name])=>nameMatches(name,query.trim())).sort((a,b)=>(sort==='quantity'?b[1]-a[1]:0)||displayName(a[0]).localeCompare(displayName(b[0])));
-  list.replaceChildren();let focus=null;
-  for(const [name,count] of matches){
-   const n=Math.min(amount,count),row=el('button','');row.type='button';row.className='ugn-storage-stack';row.dataset.stack=name;
-   row.disabled=!enabled();row.setAttribute('aria-label',verb+' '+n+' '+displayName(name));
-   const icon=inv.iconForName(name);if(icon){icon.alt='';icon.setAttribute('aria-hidden','true');row.append(icon)}
-   else{const marker=el('span','◆');marker.className='ugn-storage-unknown';row.append(marker)}
-   const label=el('span','');label.className='ugn-stack-label';label.append(el('strong',displayName(name)),el('small',number.format(count)+' available'));
-   const action=el('span',verb+' '+number.format(n));action.className='ugn-storage-action';row.append(label,action);
-   row.onclick=()=>{
-    if(!enabled())return;
-    serverNotice='';heldError=false;journal.begin(side==='locker'?'take':'store',name,n);
-    tick(true);render(name);
-   };
-   list.append(row);if(name===focusName)focus=row;
-  }
-  if(!matches.length)list.append(el('p',source.size?'No matching supplies.':side==='locker'?'No shared supplies yet.':'No supported supplies in your backpack.'));
-  list.scrollTop=at;if(focusName)(focus||find('[data-side="'+side+'"]')).focus({preventScroll:true});
+  trays.render({stocks:{locker:available,backpack},quantity:amount,disabled:!enabled(),query,sort,focus});
  }
  function recover(){
   if(lockStatus!=='owned'||!journal?.locked)return;

@@ -48,12 +48,12 @@ try{
  if(process.env.UGN_UI_SHOTS)await page.screenshot({path:process.env.UGN_UI_SHOTS+'/fieldwork-gear.png'});
  await pack.getByRole('button',{name:'Close ✕'}).tap();
  await page.locator('#chest').tap();const chest=page.locator('#ugn-station');await chest.waitFor({state:'visible'});
- assert.equal(await chest.locator('[data-items]').getAttribute('data-layout'),'grid');
+ assert.deepEqual(await chest.locator('[data-items]').evaluateAll(nodes=>nodes.map(n=>n.dataset.layout)),['grid','grid']);
  if(process.env.UGN_UI_SHOTS)await page.screenshot({path:process.env.UGN_UI_SHOTS+'/fieldwork-chest.png'});
- await chest.getByRole('button',{name:'Take 1 Bread',exact:true}).tap();assert.equal(Object.fromEntries(await read(stockKey)).Bread,8);
- await chest.getByRole('button',{name:'List view'}).tap();assert.equal(await chest.locator('[data-items]').getAttribute('data-layout'),'list');
+ await chest.getByRole('button',{name:'1',exact:true}).tap();await chest.getByRole('button',{name:'Take 1 Bread',exact:true}).tap();assert.equal(Object.fromEntries(await read(stockKey)).Bread,8);
+ await chest.getByText('Storage options',{exact:true}).tap();await chest.getByRole('button',{name:'List view'}).tap();assert.deepEqual(await chest.locator('[data-items]').evaluateAll(nodes=>nodes.map(n=>n.dataset.layout)),['list','list']);
  await chest.getByRole('button',{name:'Take 1 Coal',exact:true}).tap();assert.equal(Object.fromEntries(await read(stockKey)).Coal,7);
- await chest.getByRole('button',{name:'Grid view'}).tap();assert.equal(await chest.locator('[data-items]').getAttribute('data-layout'),'grid');
+ await chest.getByRole('button',{name:'Grid view'}).tap();assert.deepEqual(await chest.locator('[data-items]').evaluateAll(nodes=>nodes.map(n=>n.dataset.layout)),['grid','grid']);
  assert.deepEqual(Object.fromEntries(new Map(await read(chestKey)).get('0,43,7')),{Bread:2,Coal:4,'Oak Log':6,Torch:12,'Legacy Relic':1});
  await chest.getByRole('button',{name:'Close',exact:true}).tap();
  await page.reload();await bar.getByRole('button',{name:'Open inventory'}).tap();await pack.getByRole('heading',{name:'Field inventory'}).waitFor();
