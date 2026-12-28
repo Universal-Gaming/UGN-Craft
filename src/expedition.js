@@ -15,6 +15,11 @@ export const frontierGoals=[
  {id:'beacon',title:'Craft a Stellar Lantern',target:1,hint:'Combine the shards, star-iron and glass at your crafting station.',event:'craft',matches:n=>n==='Stellar Lantern'},
  {id:'outpost',title:'Light your outpost',target:1,hint:'Place your original UGN crystal lantern.',event:'place',matches:n=>n==='Stellar Lantern'}
 ];
+// Only actual crafting objectives may open an output-filtered recipe view.
+// Use the same matcher that records progress, so a displayed craft advances it.
+export function recipeGoal(id,frontier=false){
+  return (frontier?[...goals,...frontierGoals]:goals).find(g=>g.id===id&&g.event==='craft')??null;
+}
 export function createExpedition(saved={},goalsForWorld=goals){const goals=goalsForWorld;
   const counts=Object.fromEntries(goals.map(g=>[g.id,Math.max(0,Math.min(g.target,Number.isSafeInteger(saved?.[g.id])?saved[g.id]:0))]));
   return {
