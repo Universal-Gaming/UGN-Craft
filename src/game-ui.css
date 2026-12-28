@@ -458,3 +458,7 @@ body>canvas{position:fixed;inset:0;width:100vw!important;height:100vh!important;
  .ugn-storage-header-actions{margin-left:auto}
  :is(#ugn-station,#ugn-room-locker).ugn-storage .ugn-storage-list[data-layout="grid"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Trail controls: readable analog travel ring and a clear sprint state. */
+.ugn-touch-pad::before{content:"";position:absolute;inset:15%;border-radius:50%;border:1px dashed #a9d9e34a;pointer-events:none}
+.ugn-touch-pad.sprinting{border-color:#8df5dc!important;box-shadow:0 0 18px #78e8d44d}
