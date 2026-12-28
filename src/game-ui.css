@@ -335,3 +335,19 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
 #ugn-atlas form{flex-wrap:wrap}
 #ugn-atlas form input{flex:1 1 100%;width:100%;min-width:0;box-sizing:border-box}
 #ugn-atlas form button{flex:1 1 auto}
+
+/* Campworks: one active guide and a compact, touch-friendly project catalog. */
+#ugn-build-guide [data-active]{padding:12px;border:1px solid var(--ugn-line);border-radius:10px;margin-bottom:8px}
+#ugn-build-guide [data-active][hidden]{display:none}
+#ugn-build-guide progress{width:100%;height:10px;accent-color:#83e5d9;margin:8px 0}
+.ugn-build-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,174px),1fr));gap:8px;padding-bottom:10px}
+#ugn-build-guide .ugn-build-catalog button{min-width:0;margin:0;display:grid;gap:5px;align-content:start;padding:10px}
+#ugn-build-guide .ugn-build-catalog button span{overflow-wrap:anywhere;color:#c3cee3}
+#ugn-build-guide .ugn-build-catalog button small{margin:0;color:#adbbd7}
+#ugn-build-guide .ugn-build-catalog button[data-complete=true] small{color:#8af0ce}
+#ugn-build-guide .ugn-build-catalog button[aria-pressed=true]{border-color:#78d8d1;background:#213f52}
+.ugn-build-actions{display:flex;gap:6px;margin-top:10px}
+#ugn-build-guide .ugn-build-actions button{flex:1;min-width:0;text-align:center;margin:0}
+.ugn-build-material{display:flex;justify-content:space-between;gap:6px;font-size:12px;padding:5px 0;border-bottom:1px solid var(--ugn-line)}
+#ugn-build-guide .ugn-build-material strong{color:#ffcb88;font-size:12px;text-align:right}
+#ugn-build-guide .ugn-build-material[data-ready=true] strong{color:#97e8c9}
