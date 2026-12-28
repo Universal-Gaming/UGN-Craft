@@ -19,7 +19,7 @@ try{
  assert.ok(await belt.getByText('Iron Pickaxe',{exact:true}).isVisible());
  await page.locator('#hotbar').getByRole('button',{name:'Slot 2: Cobble',exact:true}).tap();
  await belt.getByText('7 carried',{exact:true}).waitFor();
- await swap.tap();await belt.getByText('3 carried',{exact:true}).waitFor();assert.ok(await belt.getByText('Bread',{exact:true}).isVisible());
+ await swap.tap();await belt.getByText('3 carried · +5 food',{exact:true}).waitFor();assert.ok(await belt.getByText('Bread',{exact:true}).isVisible());
  await swap.tap();await belt.getByText('7 carried',{exact:true}).waitFor();assert.ok(await belt.getByText('Cobble',{exact:true}).isVisible());
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('ugncraft-survival-bar:42')));assert.equal(saved.layout,'A');assert.equal(saved.active,1);assert.equal(saved.reserve.slots[0],'Bread');
  const stock=await page.evaluate(()=>Object.fromEntries(JSON.parse(localStorage.getItem('ugncraft-survival-stock:42'))));assert.deepEqual(stock,{'Iron Pickaxe':1,Cobble:7,Bread:3});
