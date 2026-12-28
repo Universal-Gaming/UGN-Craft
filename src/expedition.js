@@ -15,6 +15,11 @@ export const frontierGoals=[
  {id:'beacon',title:'Craft a Stellar Lantern',target:1,hint:'Combine the shards, star-iron and glass at your crafting station.',event:'craft',matches:n=>n==='Stellar Lantern'},
  {id:'outpost',title:'Light your outpost',target:1,hint:'Place your original UGN crystal lantern.',event:'place',matches:n=>n==='Stellar Lantern'}
 ];
+// Only actual crafting objectives may open an output-filtered recipe view.
+// Use the same matcher that records progress, so a displayed craft advances it.
+export function recipeGoal(id,frontier=false){
+  return (frontier?[...goals,...frontierGoals]:goals).find(g=>g.id===id&&g.event==='craft')??null;
+}
 export function createExpedition(saved={},goalsForWorld=goals){const goals=goalsForWorld;
   const counts=Object.fromEntries(goals.map(g=>[g.id,Math.max(0,Math.min(g.target,Number.isSafeInteger(saved?.[g.id])?saved[g.id]:0))]));
   return {
@@ -32,7 +37,7 @@ export function installExpedition(profile,stock){
   document.querySelector('#hud').append(card);
   const heading=document.createElement('strong'),label=document.createElement('span'),bar=document.createElement('progress');card.append(heading,label,bar);
   bar.setAttribute('aria-label','Current expedition objective progress');
-  let journal=null,pin=null;
+  let journal=null,pin=null,openRecipes=null;
   const pinKey=profile.key('ugncraft-objective-v1');
   try{pin=localStorage.getItem(pinKey)}catch{}
   function setPin(id){
@@ -48,11 +53,17 @@ export function installExpedition(profile,stock){
     bar.hidden=!next;if(next){bar.max=next.target;bar.value=next.count;}
     if(!journal)return;
     journal.replaceChildren();
+    const summary=journal.closest('details')?.querySelector('summary');
+    if(summary)summary.textContent='Expedition journal · '+entries.filter(g=>g.done).length+'/'+entries.length;
     if(next){
       const hint=document.createElement('p');
       hint.setAttribute('role','status');
       hint.textContent=next.title+' · '+next.hint;
       journal.append(hint);
+      if(openRecipes&&recipeGoal(next.id,profile.frontier)){
+        const action=document.createElement('button');action.type='button';action.className='ugn-goal-action';
+        action.textContent='Open matching recipes';action.onclick=()=>openRecipes(next.id);journal.append(action);
+      }
     }
     for(const g of entries){
       const row=document.createElement(g.done?'div':'button');
@@ -78,5 +89,5 @@ export function installExpedition(profile,stock){
   }
   function save(){try{localStorage.setItem(key,JSON.stringify(expedition.snapshot()))}catch{}}
   function record(event,name,count=1){if(expedition.record(event,name,count)){save();render();}}
-  render();save();return {record,mount(element){journal=element;render();},save};
+  render();save();return {record,mount(element,recipes){journal=element;openRecipes=recipes;render();},save};
 }

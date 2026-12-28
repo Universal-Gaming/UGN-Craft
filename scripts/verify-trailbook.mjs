@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright-core';
+import {preview} from 'vite';
+const server=await preview({preview:{host:'127.0.0.1',port:0,open:false}});
+const browser=await chromium.launch({executablePath:process.argv[2],headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.setDefaultTimeout(90000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{if(sessionStorage.getItem('trailbook-fixture'))return;sessionStorage.setItem('trailbook-fixture','1');
+  localStorage.setItem('ugncraft-graphics','0');localStorage.setItem('ugncraft-survival-stock:42',JSON.stringify([['Birch Log',3]]));
+  localStorage.setItem('ugncraft-checkpoint-v1:42:survival',JSON.stringify({position:[0,17.12,10],yaw:0,pitch:-.35,day:.25}));
+ });
+ await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/?seed=42&mode=survival&play=local&touch=1',{waitUntil:'domcontentloaded'});
+ const menu=()=>page.getByRole('button',{name:'Open game menu',exact:true}).tap();
+ await menu();await page.getByText('Expedition journal · 1/6',{exact:true}).tap();
+ await page.getByText('Craft 4 planks · Open Inventory → Crafting and convert logs into planks.',{exact:true}).waitFor();
+ if(process.env.UGN_UI_SHOTS)await page.screenshot({path:process.env.UGN_UI_SHOTS+'/journal.png',timeout:90000});
+ await page.getByRole('button',{name:'Open matching recipes',exact:true}).tap();
+ await page.locator('#ugn-recipe-goal').getByText('Craft 4 planks',{exact:true}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Ready now',exact:true}).getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#ugn-grid .ugn-item').count(),1);assert.match(await page.locator('#ugn-grid .ugn-item strong').textContent(),/Birch Planks/);
+ if(process.env.UGN_UI_SHOTS)await page.screenshot({path:process.env.UGN_UI_SHOTS+'/match.png',timeout:90000});
+ await page.locator('#ugn-grid .ugn-item').tap();
+ await page.getByText('Made 4 × Birch Planks',{exact:true}).waitFor();
+ assert.deepEqual(await page.evaluate(()=>Object.fromEntries(JSON.parse(localStorage.getItem('ugncraft-survival-stock:42')))),{'Birch Log':2,'Birch Planks':4});
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('ugncraft-expedition-v1:42')).planks),4);
+ await page.locator('#ugn-close').tap();await menu();await page.getByText('Expedition journal · 2/6',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Open matching recipes',exact:true}).tap();
+ await page.locator('#ugn-recipe-goal').getByText('Craft a pickaxe',{exact:true}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'All recipes',exact:true}).getAttribute('aria-pressed'),'true');
+ const titles=await page.locator('#ugn-grid .ugn-item strong').allTextContents();assert.ok(titles.length>1&&titles.every(t=>t.includes('Pickaxe')));
+ await page.getByRole('button',{name:'Clear objective',exact:true}).tap();assert.ok(await page.locator('#ugn-grid .ugn-item').count()>titles.length);
+ assert.deepEqual(errors,[]);console.log('PASS real mobile journal, exact objective recipes, progress saved, next goal and clear scope');
+}finally{await browser.close();await server.close()}
