@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><title>UGN Craft fluid fixture</title><style>body{margin:0;background:#14192a;color:#d3f1ef;font:15px system-ui}canvas{display:block}p{position:absolute;top:12px;left:24px;margin:0}</style></head><body><p>UGN STUDIOS · Tideglass · local renderer fixture</p><script type="module">
+import * as T from 'three';
+import {blocks} from '../src/world.js';
+import {buildFluidMesh} from '../src/fluid-mesh.js';
+import {fluidArt} from '../src/fluid-art.js';
+const scene=new T.Scene();scene.background=new T.Color(0x26344c);
+const camera=new T.OrthographicCamera(-8,8,4.1,-4.1,.1,50);camera.position.set(5,9,13);camera.lookAt(0,1,0);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);document.body.append(renderer.domElement);
+scene.add(new T.HemisphereLight(0xc1e6ff,0x89807f,2));const sun=new T.DirectionalLight(0xffe0ab,2);sun.position.set(-4,6,5);scene.add(sun);
+const world=new Map(),lists={water:[],lava:[]},id=n=>blocks.findIndex(b=>b.name===n);
+const stone=new T.MeshLambertMaterial({color:0x52616d}),sand=new T.MeshLambertMaterial({color:0xa99878}),cube=new T.BoxGeometry(1,1,1);
+function solid(x,y,z,mat){world.set([x,y,z].join(','),id('Stone'));const m=new T.Mesh(cube,mat);m.position.set(x,y,z);scene.add(m)}
+function fluid(x,y,z,kind,flow){world.set([x,y,z].join(','),id((flow?'Flowing ':'')+(kind==='water'?'Water':'Lava')));lists[kind].push([x,y,z])}
+for(const [kind,x0] of [['water',-4],['lava',2]]){
+ for(let x=x0;x<x0+4;x++)for(let z=-1;z<3;z++){solid(x,-1,z,sand);fluid(x,0,z,kind,z!==-1)}
+ for(let x=x0;x<x0+4;x++){solid(x,0,-2,stone);solid(x,1,-2,stone)}
+ for(let y=1;y<3;y++)fluid(x0+1,y,-1,kind,true);
+ fluid(x0+1,2,-2,kind,false);
+}
+const art=fluidArt();const meshes=Object.entries(lists).map(([kind,list])=>buildFluidMesh(world,blocks,list,art[kind]));scene.add(...meshes);
+renderer.render(scene,camera);
+const before=art.water.map.offset.x;art.update(.08);renderer.render(scene,camera);
+const pick=new T.Raycaster(new T.Vector3(-4,4,1),new T.Vector3(0,-1,0)).intersectObject(meshes[0])[0];
+window.fixtureStats={meshes:meshes.length,animated:art.water.map.offset.x!==before,picked:lists.water[pick.instanceId],triangles:renderer.info.render.triangles,draws:renderer.info.render.calls};
+</script></body></html>
