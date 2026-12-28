@@ -1,13 +1,14 @@
 import {roomInvite} from './room-invite.js';
 
 // Room setup is not identity verification. Players are listed by display name.
-export function installRoomPanel(network,profile,seed,preset,mode){
+export function installRoomPanel(network,profile,seed,preset,mode,locker){
  if(!profile.online)return;
  const menu=document.querySelector('#ugn-pause'),status=document.querySelector('#ugn-network-status');
  const panel=document.createElement('details');panel.id='ugn-room-panel';panel.open=true;
- panel.innerHTML='<summary>Hosted room</summary><p data-session-info></p><p data-connection role="status"></p><button type="button" data-retry>Reconnect now</button><h3>Players</h3><ul data-roster></ul><label>Room invite code<input readonly data-code></label><button type="button" data-copy>Copy room code</button><small role="status"></small><p>Share the code with players on the same host. Anyone with it can attempt to join. Inventory and chests still save on this device.</p>';
+ panel.innerHTML='<summary>Hosted room</summary><p data-session-info></p><p data-connection role="status"></p><button type="button" data-retry>Reconnect now</button><h3>Players</h3><ul data-roster></ul><label>Room invite code<input readonly data-code></label><button type="button" data-copy>Copy room code</button><small role="status"></small><p>Share the code with players on the same host. Anyone with it can attempt to join. Your backpack and terrain chests remain personal on this device. The room locker shares supplies among Survival players.</p>';
  menu.querySelector('[data-settings]').before(panel);
  const info=panel.querySelector('[data-session-info]'),feedback=panel.querySelector('small'),input=panel.querySelector('[data-code]'),retry=panel.querySelector('[data-retry]'),copy=panel.querySelector('[data-copy]');
+ if(locker){const button=document.createElement('button'),hint=document.createElement('small');button.type='button';button.textContent='Open room locker';button.onclick=()=>locker.open();panel.querySelector('[data-copy]').after(button,hint);locker.bind(button,hint);}
  const code=roomInvite({room:profile.room,seed,preset,mode});
  info.textContent=profile.room+' · Seed '+seed+' · '+preset+' · '+mode;
  input.value=code??'';copy.disabled=!code;

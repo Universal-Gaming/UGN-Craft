@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Locker test fixture</title></head>
+<body><div id="hud"></div><button id="menu">Menu</button><dialog id="ugn-pause" class="ugn-menu"><h2>Game menu</h2><div data-settings></div><button id="close-menu">Close menu</button></dialog><script type="module">
+import * as THREE from 'three';
+import '../src/game-ui.css';
+import {saveProfile} from '../src/save-profile.js';
+import {multiplayer} from '../src/multiplayer.js';
+import {installRoomLocker} from '../src/locker-view.js';
+import {installRoomPanel} from '../src/room-panel.js';
+const params=new URLSearchParams(location.search),profile=saveProfile(params,location.hostname,42);
+const stockKey=profile.key('ugncraft-survival-stock','42');
+const stock=new Map(JSON.parse(localStorage.getItem(stockKey)??'[]'));
+const inv={stock,stockKey,refresh(){localStorage.setItem(stockKey,JSON.stringify([...stock]))},iconForName(){return null}};
+const keys=new Set(),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera();
+const network=multiplayer(scene,camera,42,()=>{},profile);
+const locker=installRoomLocker({network,profile,inv,keys,survival:true});
+installRoomPanel(network,profile,42,'classic','survival',locker);
+const receive=profile.onLockerMessage;
+profile.onLockerMessage=m=>{if(m.type==='locker-receipt'&&window.dropLockerReceipts)return;receive(m)};
+document.querySelector('#menu').onclick=()=>document.querySelector('#ugn-pause').showModal();
+document.querySelector('#close-menu').onclick=()=>document.querySelector('#ugn-pause').close();
+</script></body></html>

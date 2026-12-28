@@ -2,6 +2,7 @@ import {outfit,nameLabel} from './avatar.js';
 import {chat} from './chat.js';
 import {roomName,guestName} from './session.js';
 import {roomConnection,roomActionGate} from './room-connection.js';
+import {LOCKER_VERSION} from './locker-protocol.js';
 import * as THREE from 'three';
 
 export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
@@ -15,7 +16,7 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  catch{label.textContent='Invalid multiplayer endpoint · world actions paused';return unavailable}
  const peers=new Map(),geo=new THREE.BoxGeometry(1,1,1),skin=new THREE.MeshLambertMaterial({color:0xcda17e});
  const self=guestName(params.get('name')),gate=roomActionGate();
- let lastSent=null,timer=0,heartbeat=0;
+ let lastSent=null,timer=0,heartbeat=0,lockerVersion=false;
  function setLabel(text,online=false){
   if(label.textContent!==text)label.textContent=text;
   label.classList.toggle('online',online);
@@ -47,18 +48,19 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  const messages=chat(text=>connection.send({type:'chat',text}));
  const connection=roomConnection({
   socketFactory:()=>new WebSocket(url),
-  join:()=>({type:'join',protocol:108,snapshot:1,preset:profile.vault?'vaults':profile.wild?'wilds':'classic',seed,survival:params.get('mode')==='survival',room:roomName(params,seed),name:self}),
+  join:()=>({type:'join',protocol:108,snapshot:1,locker:LOCKER_VERSION,preset:profile.vault?'vaults':profile.wild?'wilds':'classic',seed,survival:params.get('mode')==='survival',room:roomName(params,seed),name:self}),
   onState(phase){
-   if(phase==='ready'){summarize();return}
+   if(phase==='ready'){summarize();profile.onLockerState?.();return}
    setLabel(({connecting:'Connecting to hosted room',joining:'Joining hosted room',syncing:'Synchronizing terrain',retry:'Disconnected · reconnecting',stopped:'Room suspended'})[phase]+' · world actions paused');
   },
   onSnapshot:entries=>profile.onSnapshot?.(entries),
   onLost(){
    for(const id of peers.keys())remove(id);
-   profile.trees=false;profile.onRoomLost?.();lastSent=null;gate.reset();
+   profile.trees=false;lockerVersion=false;profile.onRoomLost?.();profile.onLockerState?.();lastSent=null;gate.reset();
   },
   onMessage(m){
-   if(m.type==='welcome'){profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();if(connection.ready)summarize();return}
+   if(m.type==='welcome'){lockerVersion=m.locker===LOCKER_VERSION;profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();if(connection.ready){summarize();profile.onLockerState?.()}return}
+   if(['locker-state','locker-receipt','locker-error'].includes(m.type)){if(lockerVersion)profile.onLockerMessage?.(m);return}
    if(m.type==='edit-rejected'){profile.onRoomRejected?.();connection.retry();return}
    if(['population','reward','hurt','pulse'].includes(m.type)){profile.receive?.(m);return}
    if(m.type==='grove'){profile.onTree?.(m);return}
@@ -72,8 +74,8 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  addEventListener('pagehide',()=>connection.stop());
  addEventListener('pageshow',e=>{if(e.persisted)connection.retry()});
  return {
-  get ready(){return connection.ready},get phase(){return connection.phase},
-  retry:()=>connection.retry(),roster:()=>connection.ready?[{name:self,self:true},...[...peers.values()].map(p=>({name:p.name,self:false}))]:[],
+  get ready(){return connection.ready},get locker(){return connection.ready&&lockerVersion},get phase(){return connection.phase},
+  retry:()=>connection.retry(),suspend:()=>connection.stop(),roster:()=>connection.ready?[{name:self,self:true},...[...peers.values()].map(p=>({name:p.name,self:false}))]:[],
   tryAction:()=>gate.take(connection.writable,performance.now()),
   peers:()=>[...peers.values()].map(p=>p.target),
   send:message=>connection.send(message),
