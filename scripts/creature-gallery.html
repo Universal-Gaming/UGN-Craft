@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><title>UGN Craft creature gallery — local verification</title><style>body{margin:0;background:#14192a;color:#d3f1ef;font:15px system-ui}canvas{display:block}p{position:absolute;top:12px;left:24px;margin:0}#labels{position:absolute;bottom:30px;left:0;right:0;display:flex;justify-content:space-around}</style></head><body><p>UGN STUDIOS · Living Forms · local renderer fixture</p><div id="labels"></div><script type="module">
+import * as T from 'three';
+import {shardborn} from '../src/hostile-forms.js';
+import {pastureModel} from '../src/animal-forms.js';
+import {rig,animate} from '../src/animation.js';
+const scene=new T.Scene();scene.background=new T.Color(0x232b45);
+const camera=new T.OrthographicCamera(-7.7,7.7,3.65,-3.65,.1,50);camera.position.set(3,5,12);camera.lookAt(0,.9,0);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);document.body.append(renderer.domElement);
+scene.add(new T.HemisphereLight(0xc1e6ff,0x80787f,2.1));const sun=new T.DirectionalLight(0xffe0ab,2);sun.position.set(-4,6,5);scene.add(sun);
+const names=['Strider','Skitter','Sentinel','Cow','Pig','Sheep','Chicken','Glintback','Bristlewing'];
+const models=names.map((kind,i)=>{
+ const m={kind,id:i+1,x:(i%5-2)*2.5,y:0,z:i<5?-1.65:2.1,yaw:.15,wind:i===0?.4:0};
+ const v=(i<3?shardborn:pastureModel)(scene,m);rig(v,m);animate(v,m,.12);
+ const podium=new T.Mesh(new T.BoxGeometry(2,.19,2),new T.MeshLambertMaterial({color:0x415b60}));podium.position.set(m.x,-.12,m.z);scene.add(podium);
+ return v;
+});
+for(const name of names){const span=document.createElement('span');span.textContent=name;document.querySelector('#labels').append(span)}
+renderer.render(scene,camera);
+window.fixtureStats={models:models.length,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles};
+</script></body></html>
