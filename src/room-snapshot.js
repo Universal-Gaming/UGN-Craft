@@ -33,3 +33,16 @@ export function snapshotReader(count){
   ended=true;return {entries};
  }};
 }
+
+// Compare the complete server edit map with the local cache and every
+// optimistic position touched since the last successful server confirmation.
+// An absent position means procedural terrain, not air; null means mined air.
+export function terrainReconciliation(previous,incoming,pending,isKnown){
+ const next=new Map([...incoming].filter(([,name])=>name===null||isKnown(name)));
+ const changes=new Map();
+ for(const pos of new Set([...previous.keys(),...next.keys(),...pending])){
+  if(!pending.has(pos)&&previous.has(pos)===next.has(pos)&&previous.get(pos)===next.get(pos))continue;
+  changes.set(pos,next.get(pos));
+ }
+ return {next,changes};
+}
