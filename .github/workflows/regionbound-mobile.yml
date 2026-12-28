@@ -1,0 +1,47 @@
+name: UGN Craft Regionbound mobile replay
+on:
+  pull_request:
+    branches: [main, development/preview-19.3-packmate]
+    paths:
+      - 'src/discoveries.js'
+      - 'src/atlas.js'
+      - 'src/game-ui.css'
+      - 'scripts/verify-regionbound.mjs'
+      - '.github/workflows/regionbound-mobile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: regionbound-mobile-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_DISCORD_CLIENT_ID: '1586280252575981580'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm test
+      - name: Install browser test dependency without changing project manifests
+        run: npm install --no-save --package-lock=false playwright-core@1.51.1
+      - name: Select Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          chrome="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$chrome" ]; then
+            npx playwright-core install --with-deps chromium
+            chrome="$(node --input-type=module -e "import {chromium} from 'playwright-core'; console.log(chromium.executablePath())")"
+          fi
+          test -x "$chrome"
+          echo "UGN_CHROMIUM=$chrome" >> "$GITHUB_ENV"
+      - run: npm run build -- --base=./
+      - name: Replay mobile region memory and navigation
+        run: timeout 180s node scripts/verify-regionbound.mjs "$UGN_CHROMIUM"
+      - name: Replay camp navigation regression
+        run: timeout 300s node scripts/verify-signpost.mjs "$UGN_CHROMIUM"
