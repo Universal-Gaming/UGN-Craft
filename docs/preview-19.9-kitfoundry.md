@@ -1,0 +1,3 @@
+# Preview 19.9 candidate — Kitfoundry
+
+Every registered resource (except fish and filled water bottles already covered by Hearthware) has original solid UGN geometry: coiled fiber, ingots, ore fragments, faceted gems, regional trophies, book, paper, bottle, quills, bone and spindle-like supplies. Canonical item IDs remain untouched. A shared item art dispatch supplies identical models for hotbar, inventory, pick-up and held view; switching held items clones rather than disposes the canonical geometry. Tests cover 45 models and verify rendering, icons, exact collection and held swaps. Existing food and mobile controls replay again. This is not a live deployment.
