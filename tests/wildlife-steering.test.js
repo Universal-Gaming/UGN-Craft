@@ -37,3 +37,11 @@ test('population baby follows nearest adult rather than insertion order',()=>{
  sim.step(.1,[{x:0,y:2,z:0,survival:true}],1,assert.fail);
  assert.ok(calf.x>0);
 });
+
+test('new ordinary spawns reject occupied body columns without changing saved records',()=>{
+ const sim=population({ground:()=>.5,solid:(x,y,z)=>x===2&&y===1&&z===0});
+ assert.equal(sim.spawn('Cow',2,0),undefined);assert.equal(sim.mobs.length,0);
+ assert.equal(sim.spawn('Cow',0,0).id,1);
+ const saved=JSON.parse(JSON.stringify(sim.snapshot()));
+ const restored=population({ground:()=>.5,state:saved});assert.equal(restored.mobs[0].id,1);
+});

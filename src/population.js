@@ -2,7 +2,7 @@ import {vaults,vaultFor} from './vaults.js';
 import {guardianStep} from './guardian.js';
 import {wilds,wildRegion} from './wilds.js';
 import {climateMap} from './climate.js';
-import {advance,pursue,visible} from './encounters.js';
+import {advance,pursue,visible,bodyClear} from './encounters.js';
 import {products} from './fieldwork.js';
 import {animalFood} from './breeding.js';
 import {frontierRegion} from './frontier.js';
@@ -20,7 +20,8 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
  const mobs=(state?.mobs||[]).filter(m=>Object.hasOwn(loot,m.kind)&&[m.x,m.y,m.z,m.id,m.hp,m.yaw].every(Number.isFinite)&&m.hp>0).slice(0,48);
  let serial=Math.max(0,state?.serial||0,...mobs.map(m=>m.id)),clock=0,cycle=0;
  function spawn(kind,x,z,baby=false){
-  const y=ground(x,z);if(y==null||mobs.length>=(vault&&!vaultFor({kind})?45:48)||!Object.hasOwn(loot,kind))return;
+  const y=ground(x,z);if(!Number.isFinite(y)||mobs.length>=(vault&&!vaultFor({kind})?45:48)||!Object.hasOwn(loot,kind))return;
+  if(!vaultFor({kind})&&!bodyClear({kind,baby},x,y,z,solid))return;
   const m={id:++serial,kind,x,y,z,yaw:random()*6.28,hp:vaultFor({kind})?.hp||({Chicken:4,Sentinel:12,Strider:16})[kind]||10,baby:baby?120:0,love:0,cool:0,harvest:0,turn:0,flee:0};
   mobs.push(m);return m;
  }
