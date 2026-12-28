@@ -14,7 +14,7 @@ writeFileSync(dir+'/full.json',JSON.stringify([...source]));
 writeFileSync(dir+'/bad.json','unreadable-world');
 writeFileSync(dir+'/disk.json',JSON.stringify([['0,0,0','Stone']]));
 mkdirSync(dir+'/disk.json.tmp');
-const proc=spawn(process.execPath,['server/index.js'],{env:{...process.env,PORT:String(port),WORLD_DIR:dir},stdio:['ignore','pipe','inherit']});
+const proc=spawn(process.execPath,[process.env.UGN_SERVER_ENTRY||'server/index.js'],{env:{...process.env,PORT:String(port),WORLD_DIR:dir},stdio:['ignore','pipe','inherit']});
 const clients=[];
 async function getClient(room,snapshot=true){
  const ws=new WebSocket('ws://127.0.0.1:'+port);clients.push(ws);let messages=[];
