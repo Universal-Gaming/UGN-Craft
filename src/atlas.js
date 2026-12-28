@@ -1,3 +1,5 @@
+import {mountWayfinder} from './wayfinder.js';
+import {look} from './look.js';
 import {atlasViewport,atlasMultiGesture} from './atlas-viewport.js';
 import {nightSky} from './night-cycle.js';
 import {starfallMenu} from './starfall-menu.js';
@@ -21,7 +23,7 @@ export function installAtlas({getDay,profile,guide,stock,seed,world,blocks,camer
  const find=s=>dialog.querySelector(s),canvas=find('canvas'),p=camera.position;
  const view=atlasViewport(canvas.width,canvas.height,limit),gesture=atlasMultiGesture();
  let drawQueued=false;
- const hud=document.createElement('div');hud.id='ugn-route';hud.hidden=true;document.querySelector('#hud').append(hud);
+ const hud=document.createElement('div');hud.id='ugn-route';hud.hidden=true;document.querySelector('#hud').append(hud);const compass=mountWayfinder(document.querySelector('#hud'));
  const pause=document.querySelector('#ugn-pause'),entry=document.createElement('button');
  entry.textContent='Expedition atlas';entry.className='ugn-full';pause.querySelector('[data-resume]').after(entry);
  let back=false,arrivalUntil=0;
@@ -185,7 +187,7 @@ export function installAtlas({getDay,profile,guide,stock,seed,world,blocks,camer
   stopReturn(){map.track(null);save()},
   death(restored){if(trail.path.length)trail.pause();if(!restored||!death)death={name:'Last fall',y:Math.round(p.y),x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save();return death},
   update(dt){
-   clock-=dt;if(clock>0||document.body.classList.contains('ugn-title-flow'))return;clock=.2;
+   compass(dt,camera,trail.target??map.target,look.compass);clock-=dt;if(clock>0||document.body.classList.contains('ugn-title-flow'))return;clock=.2;
    if(dialog.open)forecast();
    discover(!dialog.open&&!pause.open);
    if(!dialog.open&&trail.step(p)){dirty=true;if(trail.mode==='arrived')arrivalUntil=performance.now()+4500}
