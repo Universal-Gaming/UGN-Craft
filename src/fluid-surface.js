@@ -5,7 +5,8 @@ const open=b=>!b||!!b.shape||/Leaves$|Glass/.test(b.name);
 const at=(world,blocks,x,y,z)=>blocks[world.get(x+','+y+','+z)];
 function height(world,blocks,x,y,z,kind){
  const above=at(world,blocks,x,y+1,z);
- return (fluidKind(above)===kind||!open(above))?.5:kind==='water'?.42:.39;
+ if(fluidKind(above)===kind||!open(above))return .5;
+ return kind==='water'?.42:.39;
 }
 export function fluidFaces(world,blocks,x,y,z){
  const kind=fluidKind(at(world,blocks,x,y,z));if(!kind)return [];
