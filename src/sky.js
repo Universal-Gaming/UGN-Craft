@@ -26,8 +26,10 @@ export function skyDetails(scene,camera,seed){
  const sun=disc(0xffefb0,8),moon=disc(0xc8ceff,8);
  const axis=new THREE.Vector3();
  let drift=0;
- return {update(dt,daylight,day){
-  night(day);
+ return {update(dt,daylight,day,immersed=false){
+  night(day,immersed);
+  clouds.visible=!immersed;
+  if(immersed){stars.visible=sun.visible=moon.visible=false;return;}
   const p=camera.position;
   drift=(drift+dt*.32)%192;
   let n=0;

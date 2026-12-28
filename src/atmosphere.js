@@ -22,7 +22,7 @@ export function atmosphere(scene,camera,seed,frontier,wild=false){
  const p=camera.position;
  for(let i=0;i<data.length;i+=3)coords.setXYZ(i/3,p.x+Math.random()*20-10,p.y+Math.random()*10-4,p.z+Math.random()*20-10);
  let x,z,name,theme,clock=0,exposed=false;
- return function update(dt,daylight,quality,world){
+ return function update(dt,daylight,quality,world,immersed=false){
   const a=Math.round(p.x),b=Math.round(p.z);
   if(a!==x||b!==z||clock<=0){
    x=a;z=b;clock=.4;
@@ -34,7 +34,7 @@ export function atmosphere(scene,camera,seed,frontier,wild=false){
   }
   clock-=dt;tint.lerp(target,1-Math.exp(-dt*1.4));
   scene.background.lerp(tint,.28*daylight);
-  dust.visible=exposed;mat.opacity=.24+.48*daylight;
+  dust.visible=exposed&&!immersed;mat.opacity=.24+.48*daylight;
   const count=quality===0?42:quality===1?88:140;geo.setDrawRange(0,count);
   if(exposed)for(let i=0;i<count*3;i+=3){
    data[i]+=dt*theme[3];data[i+1]+=dt*theme[2];data[i+2]+=dt*.12;

@@ -24,7 +24,8 @@ export function starfallSky(scene,camera,seed){
  streaks.setAttribute('position',trails);streaks.setAttribute('color',colors);
  const stars=new T.LineSegments(streaks,new T.LineBasicMaterial(opts));
  for(const m of [ribbon,stars]){m.frustumCulled=false;m.visible=false;scene.add(m)}
- return day=>{
+ return (day,immersed=false)=>{
+  if(immersed){ribbon.visible=stars.visible=false;return;}
   const {rise,shower,angle}=nightSky(seed,day);
   ribbon.visible=rise>.002;stars.visible=shower>.01;
   if(!ribbon.visible)return;

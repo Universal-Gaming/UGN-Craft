@@ -26,3 +26,16 @@ test('real survival physics gently surfaces from deep water, floats at the surfa
   assert.equal(swimVelocity(new Set(),true),.75);assert.equal(swimVelocity(new Set(),false),0);
  }finally{delete globalThis.document;delete globalThis.location;delete globalThis.addEventListener}
 });
+import {Scene,Color,Fog,PerspectiveCamera} from 'three';
+import {immersionView} from '../src/liquid-view.js';
+import {skyDetails} from '../src/sky.js';
+test('liquid fog restores all graphics presets and hides atmospheric objects only while submerged',()=>{
+ const scene=new Scene();scene.background=new Color(0x91c9f2);scene.fog=new Fog(0,30,48);const view=immersionView(scene);
+ const sky=skyDetails(scene,new PerspectiveCamera(75,1,.1,65));
+ for(const [q,normalNear,normalFar,waterFar] of [[0,18,42,14],[1,30,48,19],[2,45,64,25]]){
+  view('water',q,1);assert.equal(scene.fog.far,waterFar);assert.equal(scene.fog.near,.8);assert.ok(scene.fog.color.equals(scene.background));
+  sky.update(.05,1,.25,true);assert.ok(scene.children.filter(o=>o.isInstancedMesh||o.isPoints||o.geometry.type==='CircleGeometry').every(o=>!o.visible));
+  view('lava',q,1);assert.equal(scene.fog.far,3.2);assert.notEqual(scene.background.getHex(),0x3b8296);
+  scene.background.setHex(0x91c9f2);view(null,q,1);sky.update(.05,1,.25);assert.equal(scene.fog.near,normalNear);assert.equal(scene.fog.far,normalFar);assert.equal(scene.background.getHex(),0x91c9f2);assert.ok(scene.children.find(o=>o.isInstancedMesh).visible);
+ }
+});

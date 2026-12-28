@@ -2,7 +2,7 @@ import {look} from './look.js';
 import {supported,safeAxis,canVaultStep} from './footing.js';
 import {fluidAtPoint} from './fluid-surface.js';
 // Swim up to breathe when idle, or intentionally descend with Edge.
-export function swimVelocity(keys,headWet){return keys.has('Space')?3:keys.has('ControlLeft')?-3:headWet?.75:0;}
+export function swimVelocity(keys,headWet){return keys.has('Space')?3:keys.has('ControlLeft')?-3:headWet ? .75 : 0;}
 export function playerPhysics(world,camera,keys,inv,blocks=[]){
 const survival=new URLSearchParams(location.search).get('mode')==='survival';let flying=!survival,vy=0,grounded=false;
 const solid=(x,y,z)=>{const id=world.get([x,y,z].join(','));return id!==undefined&&id!==8&&!blocks[id]?.fluid&&!['button','plate'].includes(blocks[id]?.shape)&&!['Ladder','Scaffolding'].includes(blocks[id]?.name)&&!blocks[id]?.open&&blocks[id]?.shape!=='plant';};

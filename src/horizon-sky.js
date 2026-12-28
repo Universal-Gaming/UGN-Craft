@@ -27,12 +27,12 @@ export function horizonSky(scene,camera){
  const dome=new THREE.Mesh(new THREE.SphereGeometry(1,24,12),material);
  dome.renderOrder=-1000;dome.frustumCulled=false;scene.add(dome);
  const night=new THREE.Color(0x111e42),day=new THREE.Color(0x3989c4),dusk=new THREE.Color(0xdd9b8e);
- return cycle=>{
+ return (cycle,immersed=false)=>{
   dome.position.copy(camera.position);dome.scale.setScalar(camera.far*.97);
   uniforms.horizon.value.copy(scene.background);
-  uniforms.zenith.value.copy(night).lerp(day,cycle.daylight);
+  if(immersed)uniforms.zenith.value.copy(scene.background);else uniforms.zenith.value.copy(night).lerp(day,cycle.daylight);
   uniforms.twilight.value.copy(dusk);
-  uniforms.glow.value=cycle.twilight*.8;
+  uniforms.glow.value=immersed?0:cycle.twilight*.8;
   // The warm glow follows the actual sun, not the moon direction.
   uniforms.sunAxis.value.set(Math.cos(cycle.phase*Math.PI*2),cycle.elevation,.375).normalize();
  };
