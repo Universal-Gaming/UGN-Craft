@@ -1,18 +1,7 @@
 import {newWorldId,normalizeWorld,validWorldId} from './world-library.js';
 
-const library='ugncraft-world-library-v1';
-// Never enumerate storage. Only copy known game state for this exact solo ID.
-function keys({id,seed,mode}){
- const suffix=':'+seed+':world:'+id;
- const result=['world-v5','atlas-v1','bed','chests','crafting-stock','creative-bar','expedition-v1',
-  'farm','starfall-v1','mobs-v1','objective-v1','perk-v1','sightings-v1','survival-bar','survival-stock',
-  'build-v1','build-record-v1','honors-v1','tidecast-v1','trials-v1','trail-color-v1','vitals','xp'].map(name=>'ugncraft-'+name+suffix);
- for(const stock of ['crafting-stock','survival-stock']){
-  for(const field of ['plan','armor','wear'])result.push('ugncraft-'+stock+suffix+':'+field);
- }
- result.push('ugncraft-chests'+suffix+':looted','ugncraft-checkpoint-v1:'+seed+':'+mode+':world:'+id);
- return result;
-}
+import {worldLibraryKey as library,worldStateKeys as keys} from './world-state.js';
+
 export function copyWorld(storage,sourceId,newId=newWorldId()){
  const written=[];
  try{
