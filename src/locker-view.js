@@ -38,7 +38,7 @@ export function installRoomLocker({network,profile,inv,keys,survival,notice=()=>
   if(dialog)return dialog;
   const d=document.createElement('dialog');d.id='ugn-room-locker';d.className='ugn-menu ugn-storage ugn-locker';
   d.setAttribute('aria-labelledby','ugn-room-locker-title');
-  d.innerHTML='<header class="ugn-storage-header"><div><h2 id="ugn-room-locker-title">Quartermaster locker</h2><small>Shared survival supplies</small></div><button type="button" data-close>Close</button></header><p class="ugn-locker-note">Shared across this room, seed and world generation. Store common supplies; teammates can take them. Personal chests, gear and relics are separate.</p><div class="ugn-locker-pending" data-recovery hidden><p data-pending></p><button type="button" data-retry>Retry transfer</button></div><div class="ugn-storage-tabs" aria-label="Supply source"><button type="button" data-side="locker">Room locker</button><button type="button" data-side="backpack">Backpack</button></div><div class="ugn-storage-tools"><label>Search supplies<input type="search" placeholder="Find supplies" autocomplete="off"></label><label>Sort<select><option value="name">Name A–Z</option><option value="quantity">Largest stack</option></select></label></div><div class="ugn-amount" aria-label="Transfer amount"><span>Move</span></div><p data-storage-status role="status"></p><div class="ugn-storage-list" data-items></div>';
+  d.innerHTML='<header class="ugn-storage-header"><div><h2 id="ugn-room-locker-title">Quartermaster locker</h2><small>Shared survival supplies</small></div><div class="ugn-storage-header-actions"><button type="button" data-layout aria-pressed="false">List view</button><button type="button" data-close>Close</button></div></header><p class="ugn-locker-note">Shared across this room, seed and world generation. Store common supplies; teammates can take them. Personal chests, gear and relics are separate.</p><div class="ugn-locker-pending" data-recovery hidden><p data-pending></p><button type="button" data-retry>Retry transfer</button></div><div class="ugn-storage-tabs" aria-label="Supply source"><button type="button" data-side="locker">Room locker</button><button type="button" data-side="backpack">Backpack</button></div><div class="ugn-storage-tools"><label>Search supplies<input type="search" placeholder="Find supplies" autocomplete="off"></label><label>Sort<select><option value="name">Name A–Z</option><option value="quantity">Largest stack</option></select></label></div><div class="ugn-amount" aria-label="Transfer amount"><span>Move</span></div><p data-storage-status role="status"></p><div class="ugn-storage-list" data-layout="grid" data-items></div>';
   document.body.append(d);
   const find=q=>d.querySelector(q);
   for(const n of [1,8,LOCKER_BATCH]){
@@ -46,6 +46,7 @@ export function installRoomLocker({network,profile,inv,keys,survival,notice=()=>
   }
   for(const b of d.querySelectorAll('[data-side]'))b.onclick=()=>{side=b.dataset.side;render();find('[data-items]').scrollTop=0};
   find('input').oninput=()=>{render();find('[data-items]').scrollTop=0};find('select').onchange=render;
+  find('[data-layout]:not([data-items])').onclick=e=>{const list=find('[data-items]'),grid=list.dataset.layout==='grid';list.dataset.layout=grid?'list':'grid';e.currentTarget.textContent=grid?'Grid view':'List view';e.currentTarget.setAttribute('aria-pressed',String(grid));};
   find('[data-close]').onclick=()=>{if(!blockedGameplay())d.close()};
   d.addEventListener('cancel',e=>{if(blockedGameplay())e.preventDefault()});
   d.addEventListener('close',()=>{keys.clear();if(blockedGameplay())open()});
@@ -88,7 +89,7 @@ export function installRoomLocker({network,profile,inv,keys,survival,notice=()=>
    row.disabled=!enabled();row.setAttribute('aria-label',verb+' '+n+' '+displayName(name));
    const icon=inv.iconForName(name);if(icon){icon.alt='';icon.setAttribute('aria-hidden','true');row.append(icon)}
    else{const marker=el('span','◆');marker.className='ugn-storage-unknown';row.append(marker)}
-   const label=el('span','');label.append(el('strong',displayName(name)),el('small',number.format(count)+' available'));
+   const label=el('span','');label.className='ugn-stack-label';label.append(el('strong',displayName(name)),el('small',number.format(count)+' available'));
    const action=el('span',verb+' '+number.format(n));action.className='ugn-storage-action';row.append(label,action);
    row.onclick=()=>{
     if(!enabled())return;
