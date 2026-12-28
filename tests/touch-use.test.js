@@ -4,7 +4,7 @@ import {repeatGuard,useLabel} from '../src/touch-use.js';
 
 test('one press uses one consumable or toggles armor once, even when a crop doubles as food',()=>{
  for(const [name,category,label] of [
-  ['Bread','Food','Eat'],['Reed Cake','Food','Eat'],['Carrot','Food','Place'],
+  ['Bread','Food','Eat'],['Reed Cake','Food','Eat'],['Carrot','Food','Eat'],
   ['Milk Bucket','Resources','Drink'],['Water Bottle','Resources','Drink'],['Iron Helmet','Armor','Equip']
  ]){
   const selectedItem={name,category};
@@ -50,6 +50,8 @@ test('touch context follows in-range creatures and the real station/tool action'
  assert.equal(useLabel({name:'Iron Hoe',kind:'Hoe'},true,false,{block:'Grass',canTill:true}),'Till');
  assert.equal(useLabel({name:'Iron Hoe',kind:'Hoe'},true,false,{crop:{},solo:true,block:'Wheat Crop'}),'Harvest');
  assert.equal(useLabel({name:'Wheat',category:'Resources'},true,false,{block:'Farmland',canPlant:true}),'Plant');
+ assert.equal(useLabel({name:'Carrot',category:'Food'},true,false,{block:'Farmland',canPlant:true}),'Plant');
+ assert.equal(useLabel({name:'Carrot',category:'Food'},true,false,{block:'Stone'}),'Eat');
  assert.equal(useLabel({name:'Water Bucket'},true,false,{block:'Oak Sapling'}),'Water');
 });
 test('context-specific secondary actions cannot auto-repeat or retarget',()=>{
