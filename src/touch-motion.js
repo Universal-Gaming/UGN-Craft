@@ -6,7 +6,7 @@ export function joystick(dx,dy,radius,wasSprinting=false){
  const strength=Math.max(0,(cap-dead)/(1-dead));
  // Fine movement near center; the outer ring still reaches normal walk speed.
  const gain=strength**1.25,den=distance||1;
- const strafe=dx/den*gain,forward=-dy/den*gain;
+ const strafe=dx/den*gain||0,forward=-dy/den*gain||0;
  const sprint=forward>(wasSprinting?.71:.86)&&Math.abs(strafe)<.62;
  return {strafe,forward,sprint,knobX:dx/den*cap*radius,knobY:dy/den*cap*radius};
 }
