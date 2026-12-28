@@ -1,3 +1,4 @@
+import {canonicalName,facingFromName,facingNames} from './build-direction.js';
 // Player-facing UGN names. Canonical legacy identifiers remain unchanged for
 // old local saves, recipe keys and mixed-version network compatibility.
 const exact={
@@ -12,5 +13,5 @@ const exact={
  'Froglight Ochre':'Amber Lumina','Froglight Verdant':'Verdant Lumina','Froglight Pearlescent':'Pearl Lumina',
  'Ender Pearl':'Rift Orb'
 };
-export function displayName(name){if(typeof name!=='string')return '';return exact[name]??name.replace(/^Netherite(?= |$)/,'Voidsteel');}
+export function displayName(name){if(typeof name!=='string')return '';const turn=facingFromName(name),base=canonicalName(name);return (exact[base]??base.replace(/^Netherite(?= |$)/,'Voidsteel'))+(turn===null?'':' · '+facingNames[turn]);}
 export function nameMatches(name,query){const q=String(query||'').toLowerCase();return displayName(name).toLowerCase().includes(q)||String(name).toLowerCase().includes(q);}

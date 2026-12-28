@@ -7,10 +7,10 @@ export function connectionMask(world,blocks,shape,[x,y,z]){
  for(let i=0;i<4;i++){
   const [dx,dz]=dirs[i],neighbor=blocks[world.get([x+dx,y,z+dz].join(','))];
   if(!neighbor)continue;
-  // Gates have a fixed east-west span in the existing save/protocol model.
+  // Gates connect along their actual crossbar, including the rotated states.
   const gate=neighbor.shape==='gate'||neighbor.shape==='gateOpen';
   const full=!neighbor.shape&&!neighbor.fluid&&!/Leaves$|Glass|Water|Lava/.test(neighbor.name);
-  if(neighbor.shape===shape||gate&&i<2||full)mask|=1<<i;
+  if(neighbor.shape===shape||gate&&(neighbor.turn%2===1?i>=2:i<2)||full)mask|=1<<i;
  }
  return mask;
 }
