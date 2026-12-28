@@ -9,6 +9,7 @@ export function rig(v,m){
  const {g,legs,type}=v,body=v.body||g;
  v.clock=m.id*1.73;v.stride=0;v.walk=0;v.pace=0;
  g.rotation.y=m.yaw;
+ if(v.preRigged)return;
  if(type===undefined){
   v.head=joint(g,0,v.headHeight??.95,.5,g.children.filter(p=>p.position.z>.56&&p.position.y>(v.headHeight?.34:.55)));
   v.wings=m.kind==='Bristlewing'||m.kind==='Chicken'?g.children.filter(p=>Math.abs(p.position.x)>.42&&p.position.y>.6):[];
@@ -34,6 +35,7 @@ export function animate(v,m,dt){
  const stride=Math.sin(v.stride)*v.walk;
  const tell=m.wind>0?1:0,impact=m.strike>0?Math.sin(Math.PI*m.strike/.24):0;
  v.pace+=(tell-v.pace)*k;
+ if(v.signal)v.signal.scale.setScalar(1+v.pace*(.22+.12*Math.sin(v.clock*18))+.18*impact);
  if(v.warning){
   v.warning.visible=tell>0;
   if(tell){
@@ -51,7 +53,7 @@ export function animate(v,m,dt){
  g.rotation.z=!v.warning&&m.stun>0?Math.sin(m.stun*11)*.16:0;
  v.tails?.forEach((tail,i)=>{tail.rotation.y=Math.sin(v.clock*3)*.38+(v.tails.length===2?(i?.36:-.36):0);tail.rotation.x=.28+.12*Math.cos(v.clock*4)});
  if(m.kind==='Gloam Hare')g.position.y+=Math.abs(stride)*.035;
- if(v.head)v.head.rotation.x+=((m.graze>0?1.02:.06*Math.sin(v.clock*2))-v.head.rotation.x)*k;
+ if(v.head)v.head.rotation.x+=((v.type===2?-v.pace*.18+impact*.12:m.graze>0?1.02:.06*Math.sin(v.clock*2))-v.head.rotation.x)*k;
  v.wings?.forEach(w=>w.rotation.z=Math.sign(w.position.x)*(.23+.24*Math.sin(v.clock*7)));
  v.arms?.forEach(a=>a.rotation.x=-v.pace*1.7-impact*.7+stride*Math.sign(a.position.x)*.32);
  if(v.type===0){v.body.position.y=Math.sin(v.clock*2.4)*.12+.25*v.pace;v.body.rotation.y+=dt*(.65+v.pace*5)}
