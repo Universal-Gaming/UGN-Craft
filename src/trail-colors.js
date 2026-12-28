@@ -10,10 +10,12 @@ export const colors=[
  {id:'eclipse',name:'Eclipse',base:'#342449',edge:'#f7da75',stat:'guardians',target:3,label:'guardians defeated',vault:true},
  {id:'solstice',name:'Solstice',base:'#38558e',edge:'#ffd487',stat:'honorTrail',target:3,label:'Wayfinder tasks',honor:true},
  {id:'abyssal',name:'Abyssal',base:'#143e66',edge:'#7afaec',stat:'honorTide',target:3,label:'Tidekeeper tasks',honor:true},
- {id:'foundry',name:'Foundry',base:'#854022',edge:'#ffc48a',stat:'honorForge',target:3,label:'Artificer tasks',honor:true}
+ {id:'foundry',name:'Foundry',base:'#854022',edge:'#ffc48a',stat:'honorForge',target:3,label:'Artificer tasks',honor:true},
+ {id:'dispatch',name:'Dispatch',base:'#23566a',edge:'#ffca74',stat:'commissionTypes',target:3,label:'commission types completed',commission:true},
+ {id:'starlancer',name:'Starlancer',base:'#55357e',edge:'#71f7d9',stat:'commissionStamps',target:10,label:'commission stamps',commission:true}
 ];
 export function collection(stats,vault,wild=vault){
- return colors.filter(c=>(!c.solo||vault&&stats.trials!==undefined)&&(!c.vault||vault)&&(!c.wild||wild)&&(!c.honor||Object.hasOwn(stats,c.stat))).map(c=>{
+ return colors.filter(c=>(!c.solo||vault&&stats.trials!==undefined)&&(!c.vault||vault)&&(!c.wild||wild)&&(!(c.honor||c.commission)||Object.hasOwn(stats,c.stat))).map(c=>{
   const value=stats[c.stat];
   const count=Number.isSafeInteger(value)?Math.max(0,Math.min(value,c.target)):0;
   return {...c,count,unlocked:!c.stat||count===c.target};

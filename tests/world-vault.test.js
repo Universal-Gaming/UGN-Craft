@@ -16,6 +16,7 @@ const fixtureState={
  'mobs-v1':{serial:1,mobs:[{id:1,kind:'Cow',x:2,y:43,z:8,hp:10,yaw:2}],clears:[],rest:{}},
  'sightings-v1':['Cow'],'survival-bar':{...bar,layout:'A',reserve:bar},'survival-stock':stock,
  'build-v1':{index:0,turn:0,x:0,y:43,z:10},'build-record-v1':[0],
+ 'commissions-v1':{active:'lights',counts:[4,0],finished:{forge:1},last:'forge',track:true},
  'honors-v1':{crafts:['Torch'],repairs:1,cooked:0,metal:0},'tidecast-v1':{fish:{Cod:2},waters:{},best:1},
  'trials-v1':{'Vesper Knight':900},vitals:{health:20,hunger:18,meal:null},
  'crafting-stock:plan':[false,'Torch',4,[['Stick',1],['Coal',1]]],

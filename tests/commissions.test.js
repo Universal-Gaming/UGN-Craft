@@ -45,3 +45,11 @@ test('malformed saved values are clamped and never grant an implicit completion'
  const complete=commissionBook({active:'lights',counts:[8,2],finished:{}});
  assert.equal(complete.active,null);assert.equal(complete.total,0);
 });
+import {collection,equipped} from '../src/trail-colors.js';
+test('commission cosmetics reflect local stamps and distinct completed types only',()=>{
+ const none=collection({},false);assert.ok(!none.some(c=>c.id==='dispatch'||c.id==='starlancer'));
+ const incomplete=collection({commissionStamps:9,commissionTypes:2},false);
+ assert.equal(equipped(incomplete,'dispatch').id,'nova');assert.equal(equipped(incomplete,'starlancer').id,'nova');
+ const done=collection({commissionStamps:10,commissionTypes:3},false);
+ assert.equal(equipped(done,'dispatch').id,'dispatch');assert.equal(equipped(done,'starlancer').id,'starlancer');
+});

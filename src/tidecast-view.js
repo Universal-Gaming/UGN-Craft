@@ -45,8 +45,9 @@ export function installTidecast({profile,scene,camera,world,blocks,inv,notice,fx
   if(!result)return;
   if(result.type==='bite'){fx.sound('place');}
   if(result.type==='caught'){
-   fx.sound('place');if(survival)onCatch?.(2);
+   fx.sound('place');
    notice('+1 '+result.fish+' · '+result.habitat+' · Streak '+book.streak);
+   if(survival)onCatch?.(2,result.fish);
    save();drawJournal();
   }else if(result.type==='escaped')notice('The fish slipped away. Cast again.');
   else if(result.type==='early')notice('Reeled too soon. Wait for the bite.');
