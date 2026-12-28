@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hearthware art verification</title><style>
+body{margin:0;background:#111a2c;color:#d8f0ec;font:14px system-ui}h1{font-size:20px;margin:16px}canvas{display:block;max-width:100%;height:auto}#icons{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;padding:12px}figure{margin:0;background:#26364b;border-radius:5px;padding:5px;text-align:center}img{width:48px;height:48px;display:block;margin:auto}figcaption{font-size:11px}
+</style></head><body><h1>UGN Studios · Hearthware</h1><div id="icons"></div><script type="module">
+import * as T from 'three';
+import {blocks} from '../src/world.js';
+import {items} from '../src/items.js';
+import {provisionArt} from '../src/provision-art.js';
+import {floraIcon} from '../src/flora-icon.js';
+import {createDrops} from '../src/drops.js';
+const size=112,cols=8,plants=items.filter(i=>i.category==='Food'||['Milk Bucket','Water Bottle','River Trout','Silverfin'].includes(i.name)).map(b=>({b})),rows=Math.ceil(plants.length/cols);
+const materials=blocks.map(()=>new T.MeshLambertMaterial());
+const scene=new T.Scene();scene.background=new T.Color(0x26364b);
+const renderer=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setSize(cols*size,rows*size);renderer.setScissorTest(true);renderer.info.autoReset=false;
+document.body.insertBefore(renderer.domElement,document.querySelector('#icons'));
+scene.add(new T.HemisphereLight(0xdffaff,0x83715a,2));const sun=new T.DirectionalLight(0xffe7c5,2);sun.position.set(-2,5,3);scene.add(sun);
+const camera=new T.OrthographicCamera(-.66,.66,.66,-.66,.1,20);camera.position.set(2.7,1.8,3.2);camera.lookAt(0,-.08,0);
+const gl=renderer.getContext(),pixels=new Uint8Array(size*size*4),details=[];
+renderer.info.reset();
+for(let i=0;i<plants.length;i++){
+ const {b}=plants[i],art=provisionArt(b.name),x=(i%cols)*size,y=(rows-1-Math.floor(i/cols))*size,mesh=new T.Mesh(art.geometry,art.material);scene.add(mesh);
+ renderer.setViewport(x,y,size,size);renderer.setScissor(x,y,size,size);renderer.render(scene,camera);
+ gl.readPixels(x,y,size,size,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+ let visible=0;for(let p=0;p<pixels.length;p+=4)if(Math.abs(pixels[p]-pixels[0])+Math.abs(pixels[p+1]-pixels[1])+Math.abs(pixels[p+2]-pixels[2])>15)visible++;
+ scene.remove(mesh);
+ const icon=floraIcon(art.geometry),img=new Image();img.src=icon;await img.decode();
+ const cv=document.createElement('canvas');cv.width=cv.height=48;const ctx=cv.getContext('2d');ctx.drawImage(img,0,0);const image=ctx.getImageData(0,0,48,48).data;let opacity=0;for(let p=3;p<image.length;p+=4)if(image[p]>32)opacity++;
+ const figure=document.createElement('figure'),caption=document.createElement('figcaption');caption.textContent=b.name;img.alt=b.name;figure.append(img,caption);document.querySelector('#icons').append(figure);
+ details.push({name:b.name,visible,opacity,cache:icon===floraIcon(art.geometry),triangles:art.geometry.attributes.position.count/3});
+}
+const draws=renderer.info.render.calls,triangles=renderer.info.render.triangles;
+const dropScene=new T.Scene(),dropCam=new T.PerspectiveCamera(),collected=[];dropCam.position.set(0,1,0);
+const drops=createDrops(dropScene,dropCam,blocks,name=>{collected.push(name);return true},materials,()=>null,()=>null);
+const plant=plants.find(({b})=>b.name==='Bread');drops.spawn([0,0,0],plant.b.name,plant.b.color);
+const pickupSharesGeometry=dropScene.children[0].geometry===provisionArt(plant.b.name).geometry;
+drops.update(.4);drops.update(.4);
+window.fixtureStats={details,draws,triangles,pickupSharesGeometry,collected};
+</script></body></html>
