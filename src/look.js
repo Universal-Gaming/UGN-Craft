@@ -3,7 +3,7 @@ const key='ugncraft-look-v1';
 export function normalizeLook(raw){
  const amount=(n,min,max,initial)=>Number.isFinite(n)?Math.max(min,Math.min(max,Math.round(n))):initial;
  const speed=n=>amount(n,25,200,100);
- return {autoJump:raw?.autoJump===true,autoSprint:raw?.autoSprint!==false,compass:raw?.compass!==false,placementGuide:raw?.placementGuide!==false,nightVisibility:amount(raw?.nightVisibility,0,100,35),touch:speed(raw?.touch),mouse:speed(raw?.mouse),invert:raw?.invert===true,leftHanded:raw?.leftHanded===true,touchScale:amount(raw?.touchScale,85,140,100),touchOpacity:amount(raw?.touchOpacity,45,100,100),touchLift:amount(raw?.touchLift,0,64,0)};
+ return {autoJump:raw?.autoJump===true,autoSprint:raw?.autoSprint!==false,compass:raw?.compass!==false,placementGuide:raw?.placementGuide!==false,plantMotion:raw?.plantMotion!==false,nightVisibility:amount(raw?.nightVisibility,0,100,35),touch:speed(raw?.touch),mouse:speed(raw?.mouse),invert:raw?.invert===true,leftHanded:raw?.leftHanded===true,touchScale:amount(raw?.touchScale,85,140,100),touchOpacity:amount(raw?.touchOpacity,45,100,100),touchLift:amount(raw?.touchLift,0,64,0)};
 }
 export function readLook(){
  try{return normalizeLook(JSON.parse(localStorage.getItem(key)))}catch{return normalizeLook()}
