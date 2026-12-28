@@ -21,9 +21,11 @@ jobs:
       - run: npm install
       - run: npm test
       - run: timeout 90s node scripts/verify-room-snapshot.mjs
+      - run: timeout 90s node scripts/verify-room-locker.mjs
       - run: npm run build:server
       - run: cp server/discord-auth.js dist-server/discord-auth.js
       - run: UGN_SERVER_ENTRY=dist-server/index.js timeout 90s node scripts/verify-room-snapshot.mjs
+      - run: UGN_SERVER_ENTRY=dist-server/index.js timeout 90s node scripts/verify-room-locker.mjs
       - run: npm run build -- --base=./
       - uses: actions/upload-artifact@v4
         with:

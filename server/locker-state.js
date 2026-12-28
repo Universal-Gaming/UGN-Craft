@@ -45,13 +45,13 @@ export function lockerState(dir){
   const state=load(scope),receipts=new Map(state.receipts),client=hash(m.client),previous=receipts.get(client);
   if(previous&&m.seq===previous.seq&&sameLockerMove(m,previous))return {receipt:{...previous},changed:false};
   if(m.seq!==(previous?.seq??0)+1)return {error:'Transfer sequence could not be verified',retry:false};
-  if(!previous&&receipts.size>=LOCKER_MEMBERS)return {error:'Room locker device limit reached',retry:false};
+  if(!previous&&receipts.size>=LOCKER_MEMBERS)return {error:'Room locker device limit reached',retry:false,uncommitted:true};
   const stacks=new Map(state.stacks),n=stacks.get(m.item)??0,next=n+(m.direction==='store'?m.amount:-m.amount);
   const error=next<0?'Not enough supplies in room locker':next>LOCKER_STACK?'Room locker stack is full':null;
   const receipt={seq:m.seq,direction:m.direction,item:m.item,amount:m.amount,accepted:error===null,error};
   if(!error){if(next===0)stacks.delete(m.item);else stacks.set(m.item,next)}
   receipts.set(client,receipt);
-  if(!Number.isSafeInteger(state.revision+1))return {error:'Room locker revision limit reached',retry:false};
+  if(!Number.isSafeInteger(state.revision+1))return {error:'Room locker revision limit reached',retry:false,uncommitted:true};
   const nextState={version:LOCKER_VERSION,revision:state.revision+1,stacks:[...stacks],receipts:[...receipts]};
   // Mutation is only published after durable rename; exceptions leave the
   // old state and receipt unchanged. Every accepted or rejected result is
