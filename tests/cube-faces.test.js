@@ -18,3 +18,14 @@ test('all six face centers sample their original texture and retain edit normals
  }
  assert.equal(cube.groups.length,6);
 });
+
+test('atlas UV corners leave a half-texel margin inside their own tile',()=>{
+ const geometry=faceGeometry(new BoxGeometry(),[0,0,1,2,0,0]);
+ const uv=geometry.attributes.uv;
+ for(let i=0;i<uv.count;i++){
+  for(const value of [uv.getX(i),uv.getY(i)]){
+   const cell=value*2-Math.floor(value*2);
+   assert.ok(cell>=.5/16-1e-7&&cell<=15.5/16+1e-7);
+  }
+ }
+});

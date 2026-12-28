@@ -10,8 +10,9 @@ export function faceGeometry(cube,faces){
   const vertices=new Set();
   for(let i=start;i<start+count;i++)vertices.add(geometry.index.getX(i));
   for(const i of vertices){
-   // Inset by a fraction of a texel to keep exact edges inside the tile.
-   const inset=v=>.0001+v*.9998;
+   // Keep the outer half texel inside each material tile. This avoids sampling
+   // adjacent atlas cells at grazing angles or after UV interpolation.
+   const inset=v=>(.5+15*v)/16;
    uv.setXY(i,((cell%2)+inset(uv.getX(i)))/2,(1-Math.floor(cell/2)+inset(uv.getY(i)))/2);
   }
  }

@@ -23,7 +23,11 @@ const barkColors={'Wood':0x755434,'Oak Log':0x775b3c,'Birch Log':0xd1c8b5,'Spruc
 const foliageColors={'Leaves':0x537a49,'Oak Leaves':0x527a45,'Birch Leaves':0x819854,'Spruce Leaves':0x416956,'Dark Oak Leaves':0x345b49,'Jungle Leaves':0x477e56,'Acacia Leaves':0x879052,'Cherry Leaves':0xbd7292};
 const fieldGrass=0x789751,fieldDirt=0x8b6549;
 function earth(x,y){const n=shades(x,y,4),speck=hash(x,y,18);return color(speck>.96?0xaca089:fieldDirt,.75+steps(n,6)*.49,(speck-.5)*8)}
-function turf(x,y){const n=shades(x,y,9),blade=hash(x,y,31);const palette=n<.37?0x4e7548:n>.64?0x91ac59:fieldGrass;return color(palette,.9+steps(n,5)*.16+(blade>.9?.10:blade<.08?-.09:0))}
+function turf(x,y){
+ const n=.27*noise(x,y,4,9)+.43*noise(x,y,8,17)+.30*hash(x,y,31),fine=hash(x,y,32);
+ const palette=n<.3?0x66884e:n>.72?0x89a458:fieldGrass;
+ return color(palette,.94+(n-.5)*.19+(fine>.92?.075:fine<.08?-.065:0),(fine-.5)*5);
+}
 function stratum(x,y,base,seed=18){const n=shades(x,y,seed),line=noise(x,y,4,seed+25);const seam= Math.abs(line-.52)<.025 && n<.49;return color(base,.77+steps(n,7)*.4-(seam?.13:0),(n-.5)*9)}
 const grain=(x,y,base,seed)=>color(base,.88+steps(shades(x,y,seed),5)*.21+(hash(x,y,seed+4)>.95?.08:0),(noise(x,y,4,seed)-.5)*4);
 function woodSide(x,y,name){
