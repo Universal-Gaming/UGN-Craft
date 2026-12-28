@@ -34,3 +34,9 @@ test('night visibility defaults, bounds and invalid saved values',()=>{
  assert.equal(normalizeLook().nightVisibility,35);assert.equal(normalizeLook({nightVisibility:200}).nightVisibility,100);
  assert.equal(normalizeLook({nightVisibility:-1}).nightVisibility,0);assert.equal(normalizeLook({nightVisibility:'50'}).nightVisibility,35);
 });
+
+test('placement guide is opt-out and legacy preferences stay compatible',()=>{
+ assert.equal(normalizeLook().placementGuide,true);
+ assert.equal(normalizeLook({placementGuide:false}).placementGuide,false);
+ assert.equal(normalizeLook({placementGuide:'off'}).placementGuide,true);
+});
