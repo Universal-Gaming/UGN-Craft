@@ -385,3 +385,6 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
 #world-menu [data-invite] summary{cursor:pointer;color:var(--trail-edge)}
 #world-menu [data-invite] label{margin-top:8px}
 #hud #ugn-network-status:not(.online){color:#ffcc91;overflow-wrap:anywhere}
+/* Keep WebGL's inline pixel dimensions from expanding the mobile layout viewport
+   during orientation changes. The renderer still updates its drawing buffer. */
+body>canvas{position:fixed;inset:0;width:100vw!important;height:100dvh!important}
