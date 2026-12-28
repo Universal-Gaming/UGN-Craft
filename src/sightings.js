@@ -12,6 +12,7 @@ export function species(profile){
  if(profile.vault)names.push(...vaults.map(v=>v.boss));
  return names;
 }
+export function speciesGroup(kind){return vaults.some(v=>v.boss===kind)?"Guardians":hostileNames.includes(kind)?"Threats":"Wildlife"}
 export function notes(kind){
  const wild=wilds.find(w=>w.animal===kind);
  const vault=vaults.find(v=>v.boss===kind);
