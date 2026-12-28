@@ -8,7 +8,8 @@
     <a href="https://craft.sdk.universalgaming.us/"><strong>Play UGN Craft</strong></a> ·
     <a href="https://discord.universalgaming.us/">Join Discord</a> ·
     <a href="https://universalgaming.us/">Official Website</a> ·
-    <a href="docs/VAULTLANDS.md">Field Guide</a>
+    <a href="docs/VAULTLANDS.md">Field Guide</a> ·
+    <a href="LICENSE">License</a>
   </p>
 </div>
 
@@ -83,6 +84,18 @@ Run the multiplayer backend separately with `npm run server`. Use `npm test` for
 - [Backend deployment guide](deploy/pterodactyl/README.md) — Pterodactyl deployment and safe update workflow.
 - [Issue tracker](https://github.com/Universal-Gaming/UGN-Craft/issues) — Report a bug or suggest a feature.
 - [Universal Gaming Network Discord](https://discord.universalgaming.us/) — Join the community and follow development updates.
+
+## Licensing and intellectual property
+
+UGN Craft's UGN-owned software, original assets, branding and associated documentation are released under the **UGN Studios Mod and Digital Asset License (UGN-MDAL), Version 1.0**.
+
+Copyright © 2026 Universal Gaming Network (UGN Studios). All rights reserved in UGN-owned content except as expressly permitted by the license.
+
+Personal noncommercial use and private modifications are permitted under its terms; gameplay screenshots, videos, livestreams and reviews (including monetized gameplay videos) are also permitted. Public redistribution, commercialization of restricted UGN-owned content, and misleading use of UGN branding require authorization as specified in the license.
+
+Third-party and openly licensed components remain subject to their own respective licenses; UGN-MDAL does not override those permissions.
+
+**[Read the full UGN Studios license](LICENSE)** · [Contact UGN Studios](https://discord.universalgaming.us/)
 
 ---
 
