@@ -494,3 +494,9 @@ body.ugn-title-flow #ugn-survival-overlay{visibility:hidden}
 #ugn-pickup-feed span{padding:5px 8px;color:#c5fff0;background:#15283ee8;border:1px solid #577d83;border-radius:7px;font:650 11px/1.35 system-ui;text-align:right;overflow-wrap:anywhere;box-shadow:0 3px 10px #0003}
 #ugn-pickup-feed[hidden],body.ugn-title-flow #ugn-pickup-feed,body:has(dialog[open],#ugn-inventory:not([hidden])) #ugn-pickup-feed{display:none}
 @media(max-width:450px){#ugn-pickup-feed{max-width:108px}#ugn-pickup-feed span{font-size:10px;padding:4px 6px}}
+.ugn-defense-guard,.ugn-defense-impact{display:flex;align-items:center;gap:6px;font-size:11px;line-height:1.35;margin-top:3px;padding:3px 5px;border-radius:5px}
+.ugn-defense-guard{color:#c6d6e8;background:#1c344566}
+.ugn-defense-guard.active,.ugn-defense-impact.guarded{color:#b0ffeb;background:#16483eaa}
+.ugn-defense-guard progress{min-width:24px;flex:1;height:5px;accent-color:#6de4c6}
+.ugn-defense-impact{color:#ffc5ba;background:#783a456e}
+.ugn-defense-guard[hidden],.ugn-defense-guard progress[hidden],.ugn-defense-impact[hidden]{display:none}
