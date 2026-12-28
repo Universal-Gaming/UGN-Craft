@@ -26,7 +26,8 @@ try{
  if(process.env.UGN_UI_SHOTS)await page.screenshot({path:process.env.UGN_UI_SHOTS+'/blocked.png',timeout:90000});
  await place.tap();assert.equal((await stock()).Cobble,1);assert.equal(await page.evaluate(()=>Object.fromEntries(JSON.parse(localStorage.getItem('ugncraft-world-v5:42')))['0,17,10']),null);
  await page.locator('#hotbar .ugn-slot').nth(1).tap();await guide.waitFor({state:'hidden'});await page.locator('#hotbar .ugn-slot').first().tap();await guide.waitFor();
- await page.getByRole('button',{name:'Open game menu',exact:true}).tap();await page.locator('.ugn-look summary').tap();const pref=page.getByRole('button',{name:'Block placement guide',exact:true});assert.equal(await pref.getAttribute('aria-pressed'),'true');await pref.tap();assert.equal(await pref.getAttribute('aria-pressed'),'false');
+ console.log('PASS placed two blocks and blocked overlap without consuming the last block; item selection hides guide');
+ await page.getByRole('button',{name:'Open game menu',exact:true}).tap();const look=page.locator('#ugn-pause .ugn-look');if(!await look.evaluate(el=>el.open))await look.locator('summary').tap();const pref=look.getByRole('button',{name:/Block placement guide/});assert.equal(await pref.getAttribute('aria-pressed'),'true');await pref.tap();assert.equal(await pref.getAttribute('aria-pressed'),'false');
  await page.getByRole('button',{name:'Resume game',exact:true}).tap();await guide.waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('ugncraft-look-v1')).placementGuide),false);
  assert.deepEqual(errors,[]);console.log('PASS actual mobile guide matches both placed cells, prevents self-collision without consuming stock, hides for items and saves preference');
 }finally{await browser.close();await server.close()}
