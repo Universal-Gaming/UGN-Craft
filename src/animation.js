@@ -48,6 +48,8 @@ export function animate(v,m,dt){
    }
   }
   v.body.rotation.x=impact*.32-v.pace*.16;
+  v.body.rotation.y=m.move==='Sweep'?-v.pace*.24+impact*.46:0;
+  v.body.rotation.z=m.move==='Lance'?-v.pace*.11+impact*.14:0;
  }
  g.rotation.x=v.warning?0:impact*.32-v.pace*.23-(m.stun>0?.24:0);
  g.rotation.z=!v.warning&&m.stun>0?Math.sin(m.stun*11)*.16:0;
@@ -55,7 +57,18 @@ export function animate(v,m,dt){
  if(m.kind==='Gloam Hare')g.position.y+=Math.abs(stride)*.035;
  if(v.head)v.head.rotation.x+=((v.type===2?-v.pace*.18+impact*.12:m.graze>0?1.02:.06*Math.sin(v.clock*2))-v.head.rotation.x)*k;
  v.wings?.forEach(w=>w.rotation.z=Math.sign(w.position.x)*(.23+.24*Math.sin(v.clock*7)));
- v.arms?.forEach(a=>a.rotation.x=-v.pace*1.7-impact*.7+stride*Math.sign(a.position.x)*.32);
+ v.arms?.forEach(a=>{
+  const s=Math.sign(a.position.x);
+  a.rotation.x=-v.pace*1.7-impact*.7+stride*s*.32;
+  if(v.warning){
+   // Different readable attack preparations; telegraph and damage timings
+   // remain authoritative and unchanged.
+   if(m.move==='Burst'){a.rotation.x=-v.pace*.48-impact*.7;a.rotation.z=s*(v.pace*1.12+impact*.34)}
+   else if(m.move==='Lance'){a.rotation.x=-v.pace*(s>0?1.56:.62)-impact*.62;a.rotation.z=s*v.pace*.15}
+   else if(m.move==='Sweep'){a.rotation.x=-v.pace*.76-impact*.62;a.rotation.z=s*(v.pace*.64+impact*.25)}
+   else a.rotation.z=0;
+  }
+ });
  if(v.type===0){v.body.position.y=Math.sin(v.clock*2.4)*.12+.25*v.pace;v.body.rotation.y+=dt*(.65+v.pace*5)}
  v.hips.forEach((hip,i)=>{
   const sign=(v.hips.length===4?(i===0||i===3):i%2===0)?1:-1;

@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><title>UGN Craft Guardian Forge verification</title><style>body{margin:0;background:#101924;color:#d3f1ef;font:16px system-ui}canvas{display:block}p{position:absolute;top:14px;left:24px;margin:0}#labels{position:absolute;bottom:25px;left:0;right:0;display:flex;justify-content:space-around}#labels span{text-align:center;background:#132039;padding:10px 25px;border:1px solid #527288;border-radius:8px}</style></head><body><p>UGN STUDIOS · Guardian Forge · renderer fixture</p><div id="labels"></div><script type="module">
+import * as T from 'three';
+import {hostiles} from '../src/hostiles.js';
+import {vaults} from '../src/vaults.js';
+import {rig,animate} from '../src/animation.js';
+import {creatureBodyMeshes,pickCreature} from '../src/creature-pick.js';
+const scene=new T.Scene();scene.background=new T.Color(0x222c43);
+const camera=new T.OrthographicCamera(-8,8,4.5,-4.5,.1,50);camera.position.set(0,6,14);camera.lookAt(0,1.0,0);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);document.body.append(renderer.domElement);
+scene.add(new T.HemisphereLight(0xc1e6ff,0x80787f,2.1));const sun=new T.DirectionalLight(0xffe0ab,2);sun.position.set(-4,6,5);scene.add(sun);
+const spawn=hostiles(scene),moves=['Sweep','Burst','Lance'];
+const models=vaults.map((vault,i)=>{
+ const m={kind:vault.boss,id:i+1,x:(i-1)*4.9,y:0,z:0,yaw:.16,wind:.65,move:moves[i]};
+ const v=spawn(m);v.m=m;rig(v,m);animate(v,m,.12);
+ const podium=new T.Mesh(new T.BoxGeometry(4.4,.19,3.6),new T.MeshLambertMaterial({color:0x334650}));podium.position.set(m.x,-.12,m.z);scene.add(podium);
+ const span=document.createElement('span');span.textContent=vault.boss+' · '+moves[i];document.querySelector('#labels').append(span);
+ return v;
+});
+renderer.render(scene,camera);
+window.fixtureStats={models:models.length,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,bodyMeshes:models.map(v=>creatureBodyMeshes(v).length),visibleWarnings:models.map(v=>v.warning.children.filter(c=>c.visible).length)};
+</script></body></html>
