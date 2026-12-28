@@ -2,7 +2,7 @@ import {medals} from './guardian-trials.js';
 import {collection,equipped} from './trail-colors.js';
 import {vaults} from './vaults.js';
 
-export function installWardrobe(profile,atlas,xp,creatures,held,trial){
+export function installWardrobe(profile,atlas,xp,creatures,held,trial,honors){
  const key=profile.key('ugncraft-trail-color-v1');
  let chosen='nova';
  try{chosen=localStorage.getItem(key)||chosen}catch{}
@@ -12,7 +12,7 @@ export function installWardrobe(profile,atlas,xp,creatures,held,trial){
  document.querySelector('#ugn-pause [data-settings]').before(panel);
  const grid=panel.querySelector('div');
  function refresh(){
-  const stats={...atlas.stats(),trials:trial?medals(trial):undefined,level:xp.level,guardians:vaults.filter(v=>creatures.clears.includes(v.boss)).length};
+  const stats={...atlas.stats(),...(honors?.stats()??{}),trials:trial?medals(trial):undefined,level:xp.level,guardians:vaults.filter(v=>creatures.clears.includes(v.boss)).length};
   const list=collection(stats,profile.vault,profile.wild);
   const active=equipped(list,chosen);
   document.body.style.setProperty('--trail-base',active.base);

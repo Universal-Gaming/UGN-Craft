@@ -86,5 +86,5 @@ export function installTidecast({profile,scene,camera,world,blocks,inv,notice,fx
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cast.cancel()});
  addEventListener('blur',()=>{cast.cancel()});
  drawJournal();
- return {use,update,mount(menu){menu.querySelector('[data-journey]').before(journal)},get reeling(){return !!cast.active}};
+ return {use,update,stats:()=>book.snapshot(),mount(menu){menu.querySelector('[data-journey]').before(journal)},get reeling(){return !!cast.active}};
 }
