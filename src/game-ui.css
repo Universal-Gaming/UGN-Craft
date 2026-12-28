@@ -500,3 +500,11 @@ body.ugn-title-flow #ugn-survival-overlay{visibility:hidden}
 .ugn-defense-guard progress{min-width:24px;flex:1;height:5px;accent-color:#6de4c6}
 .ugn-defense-impact{color:#ffc5ba;background:#783a456e}
 .ugn-defense-guard[hidden],.ugn-defense-guard progress[hidden],.ugn-defense-impact[hidden]{display:none}
+.ugn-toolbelt-info{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 5px;margin-top:4px;color:#e1e7ff;line-height:1.25;font-size:11px}
+.ugn-toolbelt-info strong{font-weight:650;overflow-wrap:anywhere}
+.ugn-toolbelt-info small{font-size:10px;color:#b0c4d9}
+.ugn-toolbelt-info.critical small{color:#ffbcab}
+#ugn-bar-swap{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(20px + clamp(32px,8vw,48px) + 12px);min-width:44px;height:44px;padding:0 8px;border:1px solid #b8a8ed99;border-radius:11px;background:#263452e8;color:#f1eafd;font:650 13px system-ui;touch-action:manipulation;box-shadow:0 4px 10px #07172a44}
+#ugn-bar-swap:focus-visible{outline:2px solid #94efdd;outline-offset:2px}
+body:has(.ugn-touch-pad) #ugn-bar-swap{bottom:calc(8px + clamp(32px,8vw,48px) + 10px + env(safe-area-inset-bottom))}
+body.ugn-title-flow #ugn-bar-swap,body:has(dialog[open],#ugn-inventory:not([hidden]),#ugn-death) #ugn-bar-swap{display:none}
