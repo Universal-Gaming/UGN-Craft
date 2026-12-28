@@ -20,7 +20,7 @@ try{
  await page.goto(origin,{waitUntil:'domcontentloaded'});
  await page.locator('#ugn-home[open]').waitFor();
  const stats=await page.evaluate(()=>({ms:Math.round(performance.now()),canvases:document.querySelectorAll('canvas').length,stored:Object.fromEntries(Object.entries(localStorage))}));
- console.log("Cold title",stats.ms+" ms",stats.canvases+" canvases");assert.equal(stats.canvases,0);assert.ok(!requests.some(u=>/\/assets\/game-[^/]+\.js/.test(u)),'game bundle must not load on the title');
+ console.log("Cold title",stats.ms+" ms",stats.canvases+" canvases");assert.equal(stats.canvases,0);assert.ok(!requests.some(u=>/\/assets\/(?:game|voxel-core|voxel-renderer)-[^/]+\.js/.test(u)),'game and engine bundles must not load on the title');
  assert.equal(JSON.parse(stats.stored['ugncraft-world-library-v1'])[0].lastPlayed,123);
  assert.equal(stats.stored['ugncraft-recent-seeds'],'[42,99]');
  assert.equal(stats.stored['ugncraft-world-v5:42:world:fixture-world'],'[["0,18,10","Stone"]]');
@@ -45,6 +45,7 @@ try{
  await page.locator('body > canvas').first().waitFor();
  await page.locator('#ugn-loading').waitFor({state:'detached'});
  await page.locator('#hotbar .ugn-slot').first().waitFor();
+ if(process.env.UGN_VERIFY_ENGINE_CHUNKS)for(const chunk of ['voxel-core','voxel-renderer'])assert.ok(requests.some(u=>u.includes('/assets/'+chunk+'-')&&u.endsWith('.js')),chunk+' requested by actual world launch');
  assert.match(page.url(),/world_id=fixture-world/);assert.equal(await page.locator('#ugn-sound-toggle').textContent(),'Sound: Off');assert.equal(await page.locator('#ugn-graphics-toggle').textContent(),'Graphics: Balanced');
  assert.equal(await page.evaluate(()=>localStorage.getItem('ugncraft-world-v5:42:world:fixture-world')),'[["0,18,10","Stone"]]');
  assert.deepEqual(errors,[]);
