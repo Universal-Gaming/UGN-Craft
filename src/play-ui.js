@@ -14,6 +14,7 @@ export function installPause({keys,online,flush,isBusy,journey,skillMenu,openRec
   const settings=dialog.querySelector('[data-settings]');
   mountLook(settings);
   if(journey){
+   const rations=document.createElement('details');rations.innerHTML='<summary>Field rations</summary><p>Food restores hunger and adds a travel reserve. Cooked meals supply more reserve, which drains before food while traveling. Eat when at least one food point is missing. Aim edible seeds and crops at farmland to plant instead of eating; aim elsewhere to eat.</p>';dialog.querySelector('[data-journey]').before(rations);
    const guide=document.createElement('details');
    guide.innerHTML='<summary>Trail meals</summary><p>Craft three of the same regional plant into a meal. Eat when hungry for two minutes of benefit. Another trail meal replaces it. Respawning clears it.</p>';
    for(const [name,food] of Object.entries(meals)){

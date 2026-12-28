@@ -96,3 +96,5 @@
 #ugn-inventory #ugn-recipe-goal{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:6px;padding:5px 8px;background:#203c4d;border:1px solid #4f918d;border-radius:8px;font-size:12px;color:#c9fffa}
 #ugn-inventory #ugn-recipe-goal[hidden]{display:none}
 #ugn-inventory #ugn-recipe-goal button{flex:none;min-height:36px;font-size:11px;padding:6px 8px}
+
+#ugn-inventory .ugn-ration-info{font:600 10px/1.2 system-ui;color:#9fe3d8;overflow-wrap:anywhere}

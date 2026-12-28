@@ -10,3 +10,5 @@ test('quick bar readout is derived from existing stock and wear without mutation
  assert.equal(selectedToolbelt('Diamond',stock,wear,false).detail,'');
  assert.deepEqual([...stock],[['Iron Pickaxe',1],['Cobble',7]]);assert.deepEqual([...wear],[['Iron Pickaxe',230]]);
 });
+
+test('food details appear in the survival toolbelt without changing creative catalog',()=>{const stock=new Map([['Bread',3]]);assert.equal(selectedToolbelt('Bread',stock,new Map(),true).detail,'3 carried · +5 food · +2 reserve');assert.equal(selectedToolbelt('Bread',stock,new Map(),false).detail,'');});

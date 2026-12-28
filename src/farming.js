@@ -17,6 +17,7 @@ export function farmState(initial=[]){
  }
  return {
   inspect,
+  canPlant(pos,food){return Object.hasOwn(crops,food)&&!planted.has(pos)},
   plant(pos,food,now){
    if(!Object.hasOwn(crops,food)||planted.has(pos))return false;
    planted.set(pos,{food,ready:now+duration});return true;
