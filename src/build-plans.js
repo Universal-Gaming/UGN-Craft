@@ -52,10 +52,10 @@ export function materialCount(stock,need){
 // One record per design, not repeated rewards or free inventory. The caller
 // checks that every plan cell is in a loaded chunk before inspecting it.
 export function constructionLog(saved){
- const completed=new Set(Array.isArray(saved)?saved.filter(i=>Number.isSafeInteger(i)&&plans[i]):[]);
+ const completed=new Set(Array.isArray(saved)?saved.slice(0,128).filter(i=>Number.isSafeInteger(i)&&plans[i]):[]);
  return {has:i=>completed.has(i),get count(){return completed.size},snapshot:()=>[...completed].sort((a,b)=>a-b),
   record(index,done,total){
-   if(!plans[index]||completed.has(index)||total!==plans[index].parts.length||done!==total)return false;
+   if(!Number.isSafeInteger(index)||!plans[index]||completed.has(index)||total!==plans[index].parts.length||done!==total)return false;
    completed.add(index);return true;
   }
  };
