@@ -211,7 +211,13 @@ body .ugn-slot.active{border-color:var(--trail-edge,#d3c4ff)!important;backgroun
 #ugn-postcard summary{padding:14px 0;color:var(--ugn-mint);font-weight:700}
 #ugn-postcard img{width:100%;max-height:45vh;object-fit:contain;user-select:auto;-webkit-touch-callout:default}
 #ugn-postcard a:not([hidden]){display:block;background:#88f1e3;color:#182139;text-align:center;padding:14px;border-radius:8px;font-weight:700;margin-top:8px}
-.ugn-world-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.ugn-world-actions{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
+.ugn-world-actions>button:not(.ugn-world-card){padding-inline:10px;min-height:44px}
+.ugn-world-vault{border:1px solid #5b73a266;border-radius:12px;padding:10px;margin:0 0 16px;background:#111e32}
+.ugn-world-vault summary{cursor:pointer;color:var(--ugn-mint);font-weight:650;padding:4px 0}
+.ugn-world-vault input[type=file]{box-sizing:border-box;max-width:100%;font-size:13px}
+.ugn-world-vault [data-vault-preview]{overflow-wrap:anywhere}
+@media(max-width:420px){.ugn-world-actions{grid-template-columns:1fr 1fr}.ugn-world-actions .ugn-world-card{grid-column:1/-1}}
 .ugn-world-actions .ugn-world-card{overflow-wrap:anywhere}
 .ugn-world-actions button:last-child{color:var(--ugn-mint)}
 #ugn-dodge{position:fixed;left:50%;top:calc(50% - 65px);transform:translateX(-50%);z-index:5;pointer-events:none;text-align:center;padding:6px 12px;background:#341b2cf5;color:#ffdfaa;border:1px solid #ffa37a;border-radius:10px;white-space:pre;font:600 14px system-ui}
