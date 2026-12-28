@@ -178,6 +178,7 @@ export function installAtlas({getDay,profile,guide,stock,seed,world,blocks,camer
  let clock=0,notice='',noticeUntil=0;
  return {
   studies,
+  flush(){if(dirty)save()},
   stats(){return {studies:studies?.total()||0,regions:journal.found.size,sites:sites.count}},
   stopReturn(){map.track(null);save()},
   death(restored){if(trail.path.length)trail.pause();if(!restored||!death)death={name:'Last fall',y:Math.round(p.y),x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save();return death},

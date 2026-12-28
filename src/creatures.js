@@ -65,5 +65,5 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
   if(sim){const result=sim.act({...camera.position,survival},msg);if(!result)return false;reward(result);save()}else network.send?.(msg);
   return true;
  }
- return {update,focus,interact,get clears(){return sim?[...sim.clears]:clears},get rest(){return sim?.rest||rest},get day(){return day},positions:()=>frame};
+ return {update,focus,interact,flush:save,get clears(){return sim?[...sim.clears]:clears},get rest(){return sim?.rest||rest},get day(){return day},positions:()=>frame};
 }
