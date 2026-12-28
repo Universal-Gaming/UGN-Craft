@@ -1,6 +1,7 @@
 import {copyWorld} from './world-copy.js';
 import {createWorldBackup,readWorldBackup,restoreWorldBackup,MAX_BACKUP_BYTES} from './world-vault.js';
 import {roomName} from './session.js';
+import {readRoomInvite} from './room-invite.js';
 import {worldSeed,newWorldId,readWorldLibrary,writeWorld} from './world-library.js';
 
 export function installWorldMenu(seed,flush,profile){
@@ -10,7 +11,7 @@ export function installWorldMenu(seed,flush,profile){
   const active=profile.worldId?readWorldLibrary(storage).find(world=>world.id===profile.worldId):null;
   if(active)writeWorld(storage,{...active,lastPlayed:Date.now()});
   let recent=[seed];try{recent=[...new Set([seed,...JSON.parse(localStorage.getItem('ugncraft-recent-seeds')||'[]')])].filter(Number.isSafeInteger).slice(0,12);localStorage.setItem('ugncraft-recent-seeds',JSON.stringify(recent));}catch{}
-  function launch({seed:value,mode,worldId=null,worldSize='infinite',preset='classic',online=false,roomInput='',playerName='Guest'}){
+  function launch({seed:value,mode,worldId=null,worldSize='infinite',preset='classic',online=false,roomInput='',playerName='Guest',exactRoom=null}){
     flush();const url=new URL(location.href);
     url.searchParams.set('seed',String(value));url.searchParams.set('mode',mode);url.searchParams.set('play',online?'online':'local');
     if(online){
@@ -20,7 +21,8 @@ export function installWorldMenu(seed,flush,profile){
       url.searchParams.set('name',playerName.trim().slice(0,32)||'Guest');
       const room=current.get('room')||(profile.discord?roomName(current,seed):'ugn-test'),suffix='-'+seed;
       const original=room.endsWith(suffix)?room.slice(0,-suffix.length):room;
-      if((profile.online||profile.discord)&&value===seed&&roomInput===original){if(current.has('room'))url.searchParams.set('room',current.get('room'));else url.searchParams.delete('room');}
+      if(exactRoom!==null)url.searchParams.set('room',exactRoom);
+      else if((profile.online||profile.discord)&&value===seed&&roomInput===original){if(current.has('room'))url.searchParams.set('room',current.get('room'));else url.searchParams.delete('room');}
       else{const suffix='-'+value,base=roomInput.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,Math.max(1,48-suffix.length))||'ugn-test';url.searchParams.set('room',base+suffix);}
     }else{
       url.searchParams.delete('server');url.searchParams.delete('room');url.searchParams.delete('name');
@@ -32,7 +34,7 @@ export function installWorldMenu(seed,flush,profile){
     if(document.querySelector('#world-menu'))return;
     document.exitPointerLock?.();
     const dialog=document.createElement('dialog');dialog.id='world-menu';dialog.className='ugn-menu';dialog.setAttribute('aria-labelledby','ugn-world-title');
-    dialog.innerHTML='<h2 id="ugn-world-title">Worlds</h2><p data-current></p><button data-return class="ugn-primary ugn-full">Return to game</button><section data-local><h3>Your worlds</h3><div class="ugn-world-list" data-library></div><details class="ugn-world-vault"><summary>Restore a world backup</summary><p>Restores a new independent world. Existing worlds stay untouched.</p><label>UGN Craft backup file<input type="file" accept=".json,application/json" data-vault-file></label><p role="status" data-vault-preview></p><button type="button" data-vault-restore disabled class="ugn-primary ugn-full">Restore as new world</button></details></section><h3 data-form-title>Create a world</h3><form><label data-world-name>World name<input name="worldName" maxlength="48" placeholder="My expedition"></label><div class="ugn-seed-row"><label>World seed<input name="seed" required maxlength="80" autocomplete="off"></label><button type="button" data-random>Random</button></div><div class="ugn-form-row"><label>Game mode<select name="mode"><option value="survival">Survival</option><option value="creative">Creative</option></select></label><label>Connection<select name="connection"><option value="local">Single-player</option><option value="online">Hosted multiplayer</option></select></label></div><label data-preset>World generation<select name="preset"><option value="vaults">Vaultlands · dungeons and bosses</option><option value="wilds">Starfall Wilds · 4 new habitats</option><option value="living">Living Frontier · regional wildlife and resources</option><option value="frontier">Aurora Frontier · original</option><option value="classic">Classic · original terrain</option></select></label><label data-size>Playable area<select name="size"><option value="infinite">Endless exploration</option><option value="256">Compact · 256 × 256</option><option value="1024">Frontier · 1024 × 1024</option><option value="4096">Expanse · 4096 × 4096</option></select></label><div class="ugn-form-row" data-room><label>Player name<input name="playerName" maxlength="32" placeholder="Guest"></label><label>Room name<input name="room" maxlength="32" value="ugn-test"></label></div><button type="submit" class="ugn-primary" data-launch>Start new world</button><p data-error hidden role="alert"></p></form><section data-legacy><h3>Previous seeds</h3><div class="ugn-world-list" data-recent></div></section><nav><a href="https://craft.sdk.universalgaming.us/terms.html" target="_blank" rel="noopener noreferrer">Terms</a><a href="https://craft.sdk.universalgaming.us/privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a></nav>';
+    dialog.innerHTML='<h2 id="ugn-world-title">Worlds</h2><p data-current></p><button data-return class="ugn-primary ugn-full">Return to game</button><section data-local><h3>Your worlds</h3><div class="ugn-world-list" data-library></div><details class="ugn-world-vault"><summary>Restore a world backup</summary><p>Restores a new independent world. Existing worlds stay untouched.</p><label>UGN Craft backup file<input type="file" accept=".json,application/json" data-vault-file></label><p role="status" data-vault-preview></p><button type="button" data-vault-restore disabled class="ugn-primary ugn-full">Restore as new world</button></details></section><h3 data-form-title>Create a world</h3><form><label data-world-name>World name<input name="worldName" maxlength="48" placeholder="My expedition"></label><div class="ugn-seed-row"><label>World seed<input name="seed" required maxlength="80" autocomplete="off"></label><button type="button" data-random>Random</button></div><div class="ugn-form-row"><label>Game mode<select name="mode"><option value="survival">Survival</option><option value="creative">Creative</option></select></label><label>Connection<select name="connection"><option value="local">Single-player</option><option value="online">Hosted multiplayer</option></select></label></div><label data-preset>World generation<select name="preset"><option value="vaults">Vaultlands · dungeons and bosses</option><option value="wilds">Starfall Wilds · 4 new habitats</option><option value="living">Living Frontier · regional wildlife and resources</option><option value="frontier">Aurora Frontier · original</option><option value="classic">Classic · original terrain</option></select></label><label data-size>Playable area<select name="size"><option value="infinite">Endless exploration</option><option value="256">Compact · 256 × 256</option><option value="1024">Frontier · 1024 × 1024</option><option value="4096">Expanse · 4096 × 4096</option></select></label><div class="ugn-form-row" data-room><label>Player name<input name="playerName" maxlength="32" placeholder="Guest"></label><label>Room name<input name="room" maxlength="32" value="ugn-test"></label></div><details data-invite><summary>Join with a room code</summary><label>Room code<input name="invite" maxlength="120" autocomplete="off" placeholder="UGN1|room|seed|preset|mode"></label><button type="button" data-join-invite class="ugn-full">Join coded room</button><p data-invite-status role="status"></p></details><button type="submit" class="ugn-primary" data-launch>Start new world</button><p data-error hidden role="alert"></p></form><section data-legacy><h3>Previous seeds</h3><div class="ugn-world-list" data-recent></div></section><nav><a href="https://craft.sdk.universalgaming.us/terms.html" target="_blank" rel="noopener noreferrer">Terms</a><a href="https://craft.sdk.universalgaming.us/privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a></nav>';
     document.body.append(dialog);
     dialog.querySelector('[data-current]').textContent=(active?.name||(profile.online?'Hosted room':'Local world'))+' · Seed '+seed+' · '+(currentMode==='survival'?'Survival':'Creative');
     const form=dialog.querySelector('form'),fields=form.elements,room=current.get('room')||(profile.discord?roomName(current,seed):'ugn-test'),suffix='-'+seed;
@@ -41,12 +43,20 @@ export function installWorldMenu(seed,flush,profile){
     function sync(){
       const online=fields.connection.value==='online';
       dialog.querySelector('[data-local]').hidden=online;dialog.querySelector('[data-legacy]').hidden=online;dialog.querySelector('[data-world-name]').hidden=online;dialog.querySelector('[data-size]').hidden=online;for(const o of fields.preset.options)o.disabled=o.hidden=online&&!['classic','wilds','vaults'].includes(o.value);
-      fields.preset.value=online?(['vaults','wilds'].includes(current.get('world_preset'))?current.get('world_preset'):'classic'):'vaults';dialog.querySelector('[data-room]').hidden=!online;
+      fields.preset.value=online?(['vaults','wilds'].includes(current.get('world_preset'))?current.get('world_preset'):'classic'):'vaults';dialog.querySelector('[data-room]').hidden=!online;dialog.querySelector('[data-invite]').hidden=!online;
       dialog.querySelector('[data-form-title]').textContent=online?'Hosted room · match room, seed and generation':'Create a world';
       dialog.querySelector('[data-launch]').textContent=online?'Enter room':'Start new world';
     }
     fields.connection.onchange=sync;sync();
     dialog.querySelector('[data-return]').onclick=()=>dialog.close();
+    const joinInvite=()=>{
+      if(fields.connection.value!=='online')return;
+      const decoded=readRoomInvite(fields.invite.value);
+      if(!decoded){dialog.querySelector('[data-invite-status]').textContent='Invalid room code. Ask your host for their UGN Craft room code.';return}
+      launch({seed:decoded.seed,mode:decoded.mode,online:true,preset:decoded.preset,exactRoom:decoded.room,playerName:fields.playerName.value});
+    };
+    dialog.querySelector('[data-join-invite]').onclick=joinInvite;
+    fields.invite.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();joinInvite()}};
     dialog.querySelector('[data-random]').onclick=()=>{fields.seed.value=String(Math.floor(Math.random()*2147483647));};
     const list=dialog.querySelector('[data-library]');
     const result=document.createElement('p');result.setAttribute('role','status');list.after(result);

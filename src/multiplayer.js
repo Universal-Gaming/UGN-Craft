@@ -1,13 +1,96 @@
 import {outfit,nameLabel} from './avatar.js';
 import {chat} from './chat.js';
 import {roomName,guestName} from './session.js';
+import {roomConnection,roomActionGate} from './room-connection.js';
 import * as THREE from 'three';
+
 export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
-const params=new URLSearchParams(location.search),insideActivity=params.has('frame_id')&&location.hostname.endsWith('.discordsays.com'),endpoint=insideActivity?`wss://${location.host}/.proxy/multiplayer`:(params.get('server')||import.meta.env.VITE_MULTIPLAYER_URL);if(profile&&!profile.online||!endpoint)return {update(){},edit(){}};
-const label=document.createElement('div');label.id='ugn-network-status';document.querySelector('#hud').append(label);label.textContent='Multiplayer connecting…';let socket,url;try{url=new URL(endpoint);if(!['ws:','wss:'].includes(url.protocol))throw Error();socket=null}catch{label.textContent='Invalid multiplayer endpoint';return {update(){},edit(){}}}
-const peers=new Map(),geo=new THREE.BoxGeometry(1,1,1),mat=new THREE.MeshLambertMaterial({color:0x6553bc}),skin=new THREE.MeshLambertMaterial({color:0xcda17e});let timer=0,lastSent=null,heartbeat=0;
-function remove(id){const p=peers.get(id);if(p){scene.remove(p.group);p.outfit.dispose();p.tag.material.map.dispose();p.tag.material.dispose();peers.delete(id)}}
-function position(m){if(![m.x,m.y,m.z,m.yaw].every(Number.isFinite)||typeof m.id!=='string')return;let p=peers.get(m.id);if(!p){const group=new THREE.Group(),name=guestName(m.name),clothes=new THREE.MeshLambertMaterial({color:outfit(name)}),limbs=[];function part(material,x,y,w,h,d){const mesh=new THREE.Mesh(geo,material);mesh.position.set(x,y,0);mesh.scale.set(w,h,d);group.add(mesh);return mesh}part(skin,0,0,.45,.45,.45);part(clothes,0,-.55,.55,.65,.3);for(const x of [-.16,.16])limbs.push(part(clothes,x,-1.15,.23,.55,.25));for(const x of [-.39,.39])limbs.push(part(skin,x,-.55,.18,.65,.22));group.position.set(m.x,m.y,m.z);scene.add(group);const tag=nameLabel(name);group.add(tag);p={group,target:new THREE.Vector3(),yaw:0,limbs,tag,outfit:clothes,phase:0};messages.receive('System',name+' joined the world');peers.set(m.id,p)}p.target.set(m.x,m.y,m.z);p.yaw=m.yaw;p.name=guestName(m.name)}
-let retry=0,connected=false;const messages=chat(text=>{if(!connected||socket.readyState!==WebSocket.OPEN)return false;socket.send(JSON.stringify({type:'chat',text}));return true});function connect(){socket=new WebSocket(url);socket.onopen=()=>socket.send(JSON.stringify({type:'join',protocol:108,preset:profile?.vault?'vaults':profile?.wild?'wilds':'classic',seed,survival:params.get('mode')==='survival',room:roomName(params,seed),name:guestName(params.get('name'))}));socket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(['population','reward','hurt','pulse'].includes(m.type)){profile.receive?.(m);return}if(m.type==='grove'){profile.onTree?.(m);return}if(m.type==='welcome'){profile.trees=m.trees===true;for(const p of m.players||[])position(p);connected=true;retry=0;lastSent=null;label.textContent='Multiplayer connected'}else if(m.type==='position')position(m);else if(m.type==='chat')messages.receive(guestName(m.name),String(m.text||'').slice(0,240));else if(m.type==='edit')onEdit(m.pos,m.name);else if(m.type==='leave'){const p=peers.get(m.id);if(p)messages.receive('System',p.name+' left the world');remove(m.id)}};socket.onclose=()=>{for(const id of peers.keys())remove(id);connected=false;profile.trees=false;label.classList.remove('online');label.textContent='Multiplayer disconnected · reconnecting';setTimeout(connect,Math.min(15000,1000*2**Math.min(retry++,4)))};socket.onerror=()=>{label.textContent='Multiplayer connection failed'};}connect();
-return {peers:()=>[...peers.values()].map(p=>p.target),send(message){if(connected&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(message))},edit(pos,name){if(connected&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:'edit',pos,name}))},update(dt){timer+=dt;heartbeat+=dt;if(connected&&timer>=.1){const names=[...peers.values()].map(p=>p.name).join(', ');const summary='Online: '+(peers.size+1)+(names?' · '+names:'');if(label.textContent!==summary)label.textContent=summary;label.classList.add('online')}if(timer>=.1&&socket.readyState===WebSocket.OPEN){timer=0;const next=[camera.position.x,camera.position.y,camera.position.z,camera.rotation.y];if(socket.bufferedAmount<16384&&(!lastSent||heartbeat>2||next.some((n,i)=>Math.abs(n-lastSent[i])>.025))){socket.send(JSON.stringify({type:'position',x:next[0],y:next[1],z:next[2],yaw:next[3]}));lastSent=next;heartbeat=0;}}for(const p of peers.values()){const moving=p.group.position.distanceToSquared(p.target)>.002;p.phase+=dt*9;p.limbs.forEach((l,i)=>l.rotation.x=moving?Math.sin(p.phase+i*Math.PI)*.45:0);p.group.position.lerp(p.target,Math.min(1,dt*12));p.group.rotation.y=p.yaw}}}
+ const params=new URLSearchParams(location.search),insideActivity=params.has('frame_id')&&location.hostname.endsWith('.discordsays.com');
+ const endpoint=insideActivity?`wss://${location.host}/.proxy/multiplayer`:(params.get('server')||import.meta.env.VITE_MULTIPLAYER_URL);
+ if(!profile?.online)return {ready:true,update(){},edit(){},tryAction(){return 'ok'}};
+ const label=document.createElement('div');label.id='ugn-network-status';label.setAttribute('role','status');document.querySelector('#hud').append(label);
+ const unavailable={ready:false,update(){},edit(){return false},send(){return false},tryAction(){return 'unavailable'},roster:()=>[],retry(){},phase:'invalid'};
+ let url;
+ try{url=new URL(endpoint);if(!['ws:','wss:'].includes(url.protocol)||url.username||url.password)throw Error()}
+ catch{label.textContent='Invalid multiplayer endpoint · world actions paused';return unavailable}
+ const peers=new Map(),geo=new THREE.BoxGeometry(1,1,1),skin=new THREE.MeshLambertMaterial({color:0xcda17e});
+ const self=guestName(params.get('name')),gate=roomActionGate();
+ let lastSent=null,timer=0,heartbeat=0;
+ function setLabel(text,online=false){
+  if(label.textContent!==text)label.textContent=text;
+  label.classList.toggle('online',online);
+ }
+ function summarize(){
+  const names=[...peers.values()].map(p=>p.name);
+  setLabel('Online: '+(names.length+1)+(names.length?' · '+names.join(', '):''),true);
+ }
+ function remove(id){
+  const p=peers.get(id);if(!p)return;
+  scene.remove(p.group);p.outfit.dispose();p.tag.material.map.dispose();p.tag.material.dispose();peers.delete(id);
+ }
+ function position(m){
+  if(![m.x,m.y,m.z,m.yaw].every(n=>Number.isFinite(n)&&Math.abs(n)<1e7)||typeof m.id!=='string')return;
+  let p=peers.get(m.id);
+  if(!p){
+   if(peers.size>=24)return;
+   const group=new THREE.Group(),name=guestName(m.name),clothes=new THREE.MeshLambertMaterial({color:outfit(name)}),limbs=[];
+   function part(material,x,y,w,h,d){const mesh=new THREE.Mesh(geo,material);mesh.position.set(x,y,0);mesh.scale.set(w,h,d);group.add(mesh);return mesh}
+   part(skin,0,0,.45,.45,.45);part(clothes,0,-.55,.55,.65,.3);
+   for(const x of [-.16,.16])limbs.push(part(clothes,x,-1.15,.23,.55,.25));
+   for(const x of [-.39,.39])limbs.push(part(skin,x,-.55,.18,.65,.22));
+   group.position.set(m.x,m.y,m.z);scene.add(group);const tag=nameLabel(name);group.add(tag);
+   p={group,target:new THREE.Vector3(),yaw:0,limbs,tag,outfit:clothes,phase:0,name};
+   peers.set(m.id,p);messages.receive('System',name+' joined the world');summarize();
+  }
+  p.target.set(m.x,m.y,m.z);p.yaw=m.yaw;
+ }
+ const messages=chat(text=>connection.send({type:'chat',text}));
+ const connection=roomConnection({
+  socketFactory:()=>new WebSocket(url),
+  join:()=>({type:'join',protocol:108,preset:profile.vault?'vaults':profile.wild?'wilds':'classic',seed,survival:params.get('mode')==='survival',room:roomName(params,seed),name:self}),
+  onState(phase){
+   if(phase==='ready'){summarize();return}
+   setLabel(({connecting:'Connecting to hosted room',joining:'Joining hosted room',retry:'Disconnected · reconnecting',stopped:'Room suspended'})[phase]+' · world actions paused');
+  },
+  onLost(){
+   for(const id of peers.keys())remove(id);
+   profile.trees=false;profile.onRoomLost?.();lastSent=null;gate.reset();
+  },
+  onMessage(m){
+   if(m.type==='welcome'){profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();summarize();return}
+   if(['population','reward','hurt','pulse'].includes(m.type)){profile.receive?.(m);return}
+   if(m.type==='grove'){profile.onTree?.(m);return}
+   if(m.type==='position')position(m);
+   else if(m.type==='chat')messages.receive(guestName(m.name),String(m.text||'').slice(0,240));
+   else if(m.type==='edit')onEdit(m.pos,m.name);
+   else if(m.type==='leave'){const p=peers.get(m.id);if(p)messages.receive('System',p.name+' left the world');remove(m.id);summarize()}
+  }
+ });
+ connection.start();
+ addEventListener('pagehide',()=>connection.stop());
+ addEventListener('pageshow',e=>{if(e.persisted)connection.retry()});
+ return {
+  get ready(){return connection.ready},get phase(){return connection.phase},
+  retry:()=>connection.retry(),roster:()=>connection.ready?[{name:self,self:true},...[...peers.values()].map(p=>({name:p.name,self:false}))]:[],
+  tryAction:()=>gate.take(connection.writable,performance.now()),
+  peers:()=>[...peers.values()].map(p=>p.target),
+  send:message=>connection.send(message),
+  edit:(pos,name)=>connection.send({type:'edit',pos,name}),
+  update(dt){
+   timer+=dt;heartbeat+=dt;
+   if(timer>=.1){timer=0;
+    if(connection.ready){
+     const next=[camera.position.x,camera.position.y,camera.position.z,camera.rotation.y];
+     if(!lastSent||heartbeat>2||next.some((n,i)=>Math.abs(n-lastSent[i])>.025)){
+      if(connection.send({type:'position',x:next[0],y:next[1],z:next[2],yaw:next[3]})){lastSent=next;heartbeat=0}
+     }
+    }
+   }
+   for(const p of peers.values()){
+    const moving=p.group.position.distanceToSquared(p.target)>.002;p.phase+=dt*9;
+    p.limbs.forEach((l,i)=>l.rotation.x=moving?Math.sin(p.phase+i*Math.PI)*.45:0);
+    p.group.position.lerp(p.target,Math.min(1,dt*12));p.group.rotation.y=p.yaw;
+   }
+  }
+ };
 }

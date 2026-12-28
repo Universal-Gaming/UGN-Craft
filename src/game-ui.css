@@ -373,3 +373,15 @@ body:has(#ugn-dodge:not([hidden])) #ugn-quiver,body.ugn-title-flow #ugn-dodge,bo
 #hud:has(#ugn-commission-hud:not([hidden])) #vault-hud:has(progress[hidden]){display:none}
 #hud:has(#ugn-plan:not([hidden]),#ugn-route:not([hidden]),#ugn-build-step:not([hidden]),#vault-hud progress:not([hidden])) #ugn-commission-hud{display:none}
 #hud:has(#ugn-route:not([hidden]),#ugn-build-step:not([hidden])) #vault-hud:has(progress[hidden]){display:none}
+#ugn-room-panel{border:1px solid var(--ugn-line);border-radius:12px;padding:0 12px 12px;margin:12px 0;background:rgba(21,33,54,.65)}
+#ugn-room-panel summary{padding:12px 0;font-weight:700;color:var(--trail-edge)}
+#ugn-room-panel [data-session-info],#ugn-room-panel [data-connection]{overflow-wrap:anywhere;font-size:12px}
+#ugn-room-panel [data-connection]{color:#a8e8d9}
+#ugn-room-panel ul{max-height:120px;overflow:auto;padding-left:22px;font-size:13px}
+#ugn-room-panel button{min-height:44px;width:100%;margin:6px 0}
+#ugn-room-panel input{width:100%;font-size:12px;box-sizing:border-box}
+#ugn-room-panel small{display:block;color:#a8e8d9}
+#world-menu [data-invite]{margin:8px 0;border:1px solid var(--ugn-line);border-radius:9px;padding:10px}
+#world-menu [data-invite] summary{cursor:pointer;color:var(--trail-edge)}
+#world-menu [data-invite] label{margin-top:8px}
+#hud #ugn-network-status:not(.online){color:#ffcc91;overflow-wrap:anywhere}

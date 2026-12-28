@@ -29,8 +29,9 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
   for(const name of m.items)if(m.at)drops.spawn(m.at,name,0x9cc5b5);else inv.collect(name);
  }
  let clears=[],rest={};
+ profile.onRoomLost=()=>{if(profile.online){frame=[];day=null;clears=[];rest={};for(const [id,v] of visuals){v.dispose?.();scene.remove(v.g);visuals.delete(id)}shadows(visuals,1)}};
  profile.receive=m=>{
-  if(m.type==='population'){frame=m.mobs;day=m.day;clears=m.clears||[];rest=m.rest||{}}
+  if(m.type==='population'&&Array.isArray(m.mobs)){frame=m.mobs.filter(v=>v&&typeof v.kind==='string'&&[v.x,v.y,v.z].every(Number.isFinite)).slice(0,48);day=Number.isFinite(m.day)?m.day:null;clears=Array.isArray(m.clears)?m.clears:[];rest=m.rest&&typeof m.rest==='object'?m.rest:{}}
   if(m.type==='hurt'&&survival)damage(m.amount);
   if(m.type==='reward')reward(m);
   if(m.type==='pulse')profile.pulse?.(m.pos);
