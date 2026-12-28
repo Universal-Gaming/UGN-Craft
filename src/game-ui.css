@@ -490,3 +490,7 @@ body.ugn-title-flow #ugn-survival-overlay{visibility:hidden}
 #ugn-placement{position:fixed;bottom:calc(50% + 20px);left:50%;transform:translateX(-50%);z-index:3;padding:4px 8px;max-width:70vw;border:1px solid #75c9c6;border-radius:7px;color:#d5fff7;background:#122735df;font:600 11px/1.35 system-ui;text-align:center;pointer-events:none}
 #ugn-placement[data-valid=false]{border-color:#e48b91;background:#452436e8;color:#ffe1e1}
 #ugn-placement[hidden],body.ugn-title-flow #ugn-placement{display:none}
+#ugn-pickup-feed{position:fixed;top:calc(var(--ugn-top) + 54px);right:var(--ugn-right);z-index:4;display:grid;gap:4px;max-width:min(150px,32vw);pointer-events:none}
+#ugn-pickup-feed span{padding:5px 8px;color:#c5fff0;background:#15283ee8;border:1px solid #577d83;border-radius:7px;font:650 11px/1.35 system-ui;text-align:right;overflow-wrap:anywhere;box-shadow:0 3px 10px #0003}
+#ugn-pickup-feed[hidden],body.ugn-title-flow #ugn-pickup-feed,body:has(dialog[open],#ugn-inventory:not([hidden])) #ugn-pickup-feed{display:none}
+@media(max-width:450px){#ugn-pickup-feed{max-width:108px}#ugn-pickup-feed span{font-size:10px;padding:4px 6px}}
