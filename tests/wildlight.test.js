@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lightCycle} from '../src/wildlight.js';
+import {lightCycle,nightAmbient} from '../src/wildlight.js';
 test('Wildlight keeps the existing gameplay daylight curve and wraps the saved clock',()=>{
  for(let i=0;i<=480;i++){
   const d=i/480,c=lightCycle(d),v=Math.max(0,Math.min(1,(Math.sin(d*Math.PI*2)+.15)/.5));
@@ -20,4 +20,15 @@ test('Night is distinct but readable, with cool directional fill and no disconti
   assert.ok(Math.abs(before.ambient-after.ambient)<.01);
   assert.ok(Math.abs(before.sunlight+before.moonlight-after.sunlight-after.moonlight)<.01);
  }
+});
+
+test('night visibility only raises dark-scene ambient fill and never changes full daylight',()=>{
+ const night=lightCycle(.75),day=lightCycle(.25);
+ assert.equal(nightAmbient(night,0),night.ambient);
+ assert.ok(nightAmbient(night,35)>night.ambient);
+ assert.ok(nightAmbient(night,100)>nightAmbient(night,35));
+ assert.equal(nightAmbient(night,200),nightAmbient(night,100));
+ assert.equal(nightAmbient(night,-100),night.ambient);
+ assert.equal(nightAmbient(day,100),day.ambient);
+ assert.equal(night.daylight,0);assert.equal(night.moonlight,.35);
 });

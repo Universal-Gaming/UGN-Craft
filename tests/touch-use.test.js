@@ -34,3 +34,23 @@ test('a held fishing rod never automatically reels or casts again',()=>{
  assert.equal(useLabel(inv.selectedItem,false,true),'Reel');
  assert.equal(repeatGuard(inv,true),null);
 });
+test('touch context follows in-range creatures and the real station/tool action',async()=>{
+ const {primaryLabel}=await import('../src/touch-use.js');
+ assert.equal(primaryLabel({creature:{kind:'Strider'}}),'Strike');
+ assert.equal(primaryLabel({block:'Grass'}),'Mine');
+ assert.equal(useLabel(null,true,false,{block:'Chest'}),'Open');
+ assert.equal(useLabel(null,true,false,{block:'Chest',building:true}),'Place');
+ assert.equal(useLabel(null,false,false,{block:'Switch'}),'Toggle');
+ assert.equal(useLabel({name:'Wheat',category:'Resources'},true,false,{creature:{kind:'Cow'}}),'Feed');
+ assert.equal(useLabel({name:'Shears'},true,false,{creature:{kind:'Sheep'}}),'Gather');
+ assert.equal(useLabel({name:'Shield'},true,false,{creature:{kind:'Strider'}}),'Block');
+ assert.equal(useLabel({name:'Iron Hoe',kind:'Hoe'},true,false,{block:'Grass',canTill:true}),'Till');
+ assert.equal(useLabel({name:'Iron Hoe',kind:'Hoe'},true,false,{crop:{},solo:true,block:'Wheat Crop'}),'Harvest');
+ assert.equal(useLabel({name:'Wheat',category:'Resources'},true,false,{block:'Farmland',canPlant:true}),'Plant');
+ assert.equal(useLabel({name:'Water Bucket'},true,false,{block:'Oak Sapling'}),'Water');
+});
+test('context-specific secondary actions cannot auto-repeat or retarget',()=>{
+ for(const label of ['Toggle','Open','Use','Read','Feed','Gather','Plant','Fill','Harvest','Rest'])assert.equal(repeatGuard({selectedItem:null,selected:null},true,label),null,label);
+ assert.ok(repeatGuard({selectedItem:null,selected:1},true,'Place')());
+ assert.ok(repeatGuard({selectedItem:{name:'Bow'},selected:null},true,'Shoot')());
+});

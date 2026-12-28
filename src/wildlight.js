@@ -11,3 +11,9 @@ export function lightCycle(day){
   ambient:.78+1.19*daylight, // keep navigation legible without removing the night cycle
   direction:[Math.cos(angle)*(elevation<0?-1:1),Math.abs(elevation),.375*(elevation<0?-1:1)]};
 }
+
+// A device-only accessibility control. Never changes world time or daylight rules.
+export function nightAmbient(cycle,visibility=35){
+ const preference=Number.isFinite(visibility)?Math.max(0,Math.min(100,visibility)):35;
+ return cycle.ambient+.65*(1-cycle.daylight)**2*(preference/100);
+}

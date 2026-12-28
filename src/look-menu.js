@@ -4,7 +4,7 @@ import {applyTouchLayout} from './touch-layout.js';
 export function mountLook(settings){
  const panel=document.createElement('details');
  panel.className='ugn-look';
- panel.innerHTML=`<summary>Camera &amp; touch controls</summary>
+ panel.innerHTML=`<summary>Camera, visibility &amp; touch controls</summary>
  <div class="ugn-settings">
  <button data-invert>Invert vertical look</button>
  <button data-swap>Left-handed layout</button>
@@ -20,7 +20,7 @@ export function mountLook(settings){
   return ()=>button.setAttribute('aria-pressed',String(look[field]));
  };
  const sync=[option('[data-hop]','autoJump'),option('[data-sprint]','autoSprint'),option('[data-compass]','compass'),option('[data-invert]','invert'),option('[data-swap]','leftHanded')];
- for(const [field,label,min,max,unit] of [['touch','Touch sensitivity',25,200,'%'],['mouse','Mouse sensitivity',25,200,'%'],['touchScale','Touch control size',85,140,'%'],['touchOpacity','Touch background visibility',45,100,'%'],['touchLift','Raise touch controls',0,64,'px']]){
+ for(const [field,label,min,max,unit] of [['touch','Touch sensitivity',25,200,'%'],['mouse','Mouse sensitivity',25,200,'%'],['nightVisibility','Night visibility',0,100,'%'],['touchScale','Touch control size',85,140,'%'],['touchOpacity','Touch background visibility',45,100,'%'],['touchLift','Raise touch controls',0,64,'px']]){
   const row=document.createElement('label');
   row.innerHTML=label+' <span></span><input type="range" min="'+min+'" max="'+max+'" step="1">';
   const slider=row.querySelector('input');
