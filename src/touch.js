@@ -45,13 +45,14 @@ b.onpointerdown=e=>{
  if(activePointer!==null)return;
  e.preventDefault();activePointer=e.pointerId;b.setPointerCapture(e.pointerId);
  if(key){keys.add(key);return}
- const canRepeat=repeatGuard(inv,label==='Place');
+ const actionLabel=b.textContent;
+ const canRepeat=repeatGuard(inv,label==='Place',actionLabel);
  action();
  if(!canRepeat||activePointer===null)return;
  repeatStart=setTimeout(()=>{
   if(activePointer===null)return;
   repeatInterval=setInterval(()=>{
-   if(!canRepeat()||inv.opened||document.querySelector('dialog[open]')){stop();return}
+   if(!canRepeat()||b.textContent!==actionLabel||inv.opened||document.querySelector('dialog[open]')){stop();return}
    action();
   },180);
  },350);

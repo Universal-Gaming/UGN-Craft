@@ -1,23 +1,49 @@
 import {crops} from './farming.js';
 import {rangedDelay} from './ranged.js';
+import {products} from './fieldwork.js';
+import {animalFood} from './breeding.js';
+import {sprouts} from './orchard.js';
 
 const drink=name=>name==='Water Bottle'||name==='Milk Bucket';
 
-export function useLabel(item,survival,reeling=false){
- if(item?.name==='Fishing Rod')return reeling?'Reel':'Cast';
- if(rangedDelay(item?.name))return 'Shoot';
- if(!survival||!item)return 'Place';
- if(item.name==='Shield')return 'Block';
- if(item.category==='Armor')return 'Equip';
- if(drink(item.name))return 'Drink';
- if(item.category==='Food'&&!Object.hasOwn(crops,item.name))return 'Eat';
+// Match the existing interaction priorities; context is descriptive, never a
+// different command. A target is supplied only after the real scene raycast.
+export function primaryLabel(target){return target?.creature?'Strike':'Mine'}
+export function useLabel(item,survival,reeling=false,target=null){
+ const name=item?.name,block=target?.block;
+ if(name==='Fishing Rod')return reeling?'Reel':'Cast';
+ if(survival&&name==='Shield')return 'Block';
+ if(survival&&item?.category==='Armor')return 'Equip';
+ if(['Map','Compass','Clock'].includes(name))return 'Read';
+ if(survival&&target?.creature){
+  const kind=target.creature.kind,held=name??target.heldName??null;
+  if(animalFood[kind]===held)return 'Feed';
+  if(products[kind]?.[0]===held)return 'Gather';
+ }
+ if(survival&&drink(name))return 'Drink';
+ if(survival&&item?.category==='Food'&&!Object.hasOwn(crops,name))return 'Eat';
+ if(rangedDelay(name))return 'Shoot';
+ if(!target||!block)return 'Place';
+ if(survival&&target.crop&&target.solo&&item?.kind==='Hoe')return 'Harvest';
+ if(name==='Water Bucket'&&sprouts.has(block))return 'Water';
+ if(item?.kind==='Axe'&&/ Log$/.test(block)&&!block.includes('Stripped'))return 'Strip';
+ if(target.building)return 'Place';
+ if(/^Switch( On)?$| Button$/.test(block))return 'Toggle';
+ if(name==='Bucket'&&['Water','Lava'].includes(block)||name==='Glass Bottle'&&block==='Water')return 'Fill';
+ if(['Water Bucket','Lava Bucket'].includes(name))return 'Pour';
+ if(!item&&/Door|Trapdoor|Fence Gate/.test(block))return 'Use';
+ if(survival&&(!item||name==='Flint and Steel'&&block==='Furnace')&&['Chest','Furnace','Crafting Table'].includes(block))return 'Open';
+ if(survival&&!item&&block==='Red Bed')return 'Rest';
+ if(survival&&item?.kind==='Hoe'&&target.canTill)return 'Till';
+ if(survival&&Object.hasOwn(crops,name)&&block==='Farmland'&&target.canPlant)return 'Plant';
  return 'Place';
 }
 
 // Capture before the first edit, which may consume the last item or
 // change the selection. Never transfer a held action to another item.
-export function repeatGuard(inv,secondary){
+export function repeatGuard(inv,secondary,label){
  const item=inv.selectedItem,block=inv.selected;
+ if(secondary&&label&&!['Place','Block','Shoot'].includes(label))return null;
  if(secondary&&item&&(item.category==='Armor'||item.category==='Food'||item.name==='Fishing Rod'||drink(item.name)))return null;
  return ()=>inv.selectedItem===item&&inv.selected===block;
 }

@@ -53,11 +53,12 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
   for(const [id,v] of visuals)if(!active.has(id)){v.dispose?.();scene.remove(v.g);visuals.delete(id)}
   shadows(visuals,light);
  }
- function focus(ray,range){
+ function focusHit(ray,range){
   let target;
-  for(const v of visuals.values()){if(v.g.position.distanceToSquared(ray.ray.origin)>(range+3)**2)continue;const hit=ray.intersectObject(v.g,true)[0];if(hit&&hit.distance<range){range=hit.distance;target=v.m}}
+  for(const v of visuals.values()){if(v.g.position.distanceToSquared(ray.ray.origin)>(range+3)**2)continue;const hit=ray.intersectObject(v.g,true)[0];if(hit&&hit.distance<range){range=hit.distance;target={creature:v.m,distance:hit.distance}}}
   return target;
  }
+ function focus(ray,range){return focusHit(ray,range)?.creature}
  function interact(ray,range,action,tool){
   const target=focus(ray,range);
   if(!target)return false;
@@ -66,5 +67,5 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
   if(sim){const result=sim.act({...camera.position,survival},msg);if(!result)return false;reward(result);save()}else network.send?.(msg);
   return true;
  }
- return {update,focus,interact,flush:save,get clears(){return sim?[...sim.clears]:clears},get rest(){return sim?.rest||rest},get day(){return day},positions:()=>frame};
+ return {update,focus,focusHit,interact,flush:save,get clears(){return sim?[...sim.clears]:clears},get rest(){return sim?.rest||rest},get day(){return day},positions:()=>frame};
 }
