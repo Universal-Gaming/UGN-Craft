@@ -39,3 +39,9 @@ test('liquid fog restores all graphics presets and hides atmospheric objects onl
   scene.background.setHex(0x91c9f2);view(null,q,1);sky.update(.05,1,.25);assert.equal(scene.fog.near,normalNear);assert.equal(scene.fog.far,normalFar);assert.equal(scene.background.getHex(),0x91c9f2);assert.ok(scene.children.find(o=>o.isInstancedMesh).visible);
  }
 });
+test('near underwater stone receives liquid tint; dry lighting is not modified',async()=>{
+ const {immersionLights}=await import('../src/liquid-view.js');
+ const ambient={color:new Color(0xffffff),groundColor:new Color(0xffffff),intensity:2},sun={color:new Color(0xffffff),intensity:2};
+ immersionLights(null,ambient,sun);assert.equal(ambient.color.getHex(),0xffffff);assert.equal(sun.intensity,2);
+ immersionLights('water',ambient,sun);assert.ok(ambient.color.r<ambient.color.b);assert.ok(ambient.groundColor.r<ambient.groundColor.b);assert.equal(sun.intensity,1.3);
+});
