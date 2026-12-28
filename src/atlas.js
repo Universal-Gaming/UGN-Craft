@@ -9,7 +9,8 @@ import {discoveries} from './discoveries.js';
 import {chart,cartographer,tile,point} from './cartography.js';
 import {drawAtlas} from './atlas-view.js';
 import {vaults} from './vaults.js';
-export function installAtlas({getDay,profile,guide,stock,seed,world,blocks,camera,limit,keys,creatures,isBusy,onDiscovery}){
+import {campDestination,reconcileCampTarget} from './camp-navigation.js';
+export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,world,blocks,camera,limit,keys,creatures,isBusy,onDiscovery}){
  const key=profile.key('ugncraft-atlas-v1');
  let raw;try{raw=JSON.parse(localStorage.getItem(key))}catch{}
  const trail=returnTrail(raw?.trail);
@@ -18,7 +19,7 @@ export function installAtlas({getDay,profile,guide,stock,seed,world,blocks,camer
  let death=point(raw?.death)?raw.death:null,last='',dirty=false;
  const dialog=document.createElement('dialog');dialog.id='ugn-atlas';dialog.className='ugn-menu';
  dialog.setAttribute('aria-label','Expedition atlas');
- dialog.innerHTML='<header><h2>Expedition atlas</h2><button data-back>Back</button></header><div data-place></div><div data-forecast></div><canvas width="640" height="336" tabindex="0" aria-label="North-up terrain map. Drag or use arrow keys to pan. Pinch to zoom. Tap or press Enter to mark a destination."></canvas><div class="atlas-toolbar"><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-home>My location</button><button data-focus>Find target</button></div><div class="atlas-toolbar atlas-map-actions"><button data-center>Mark center</button><button data-clear>Stop tracking</button></div><p data-map-center aria-live="polite"></p><p data-caption>Drag or pinch to explore; tap to track a destination. Dark regions are unexplored.</p><details data-trail><summary>Return trail</summary><p data-info></p><div class="atlas-toolbar"><button data-record>Start recording</button><button data-retrace>Retrace</button><button data-erase>Clear trail</button></div></details><form><input maxlength="24" placeholder="Name this location" aria-label="Waypoint name" required><button type="submit" value="here">Save here</button><button type="submit" value="target" data-save-target>Save target</button></form><button class="ugn-full" data-scan>Find a nearby cabin or ruin</button><p data-survey></p><div data-pins></div><h3>Regions discovered</h3><p data-regions></p><p data-alert role="status"></p>';
+ dialog.innerHTML='<header><h2>Expedition atlas</h2><button data-back>Back</button></header><div data-place></div><div data-forecast></div><canvas width="640" height="336" tabindex="0" aria-label="North-up terrain map. Drag or use arrow keys to pan. Pinch to zoom. Tap or press Enter to mark a destination."></canvas><div class="atlas-toolbar"><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-home>My location</button><button data-focus>Find target</button></div><div class="atlas-toolbar atlas-map-actions"><button data-center>Mark center</button><button data-clear>Stop tracking</button><button data-camp hidden>Track camp</button></div><p data-map-center aria-live="polite"></p><p data-caption>Drag or pinch to explore; tap to track a destination. Dark regions are unexplored.</p><details data-trail><summary>Return trail</summary><p data-info></p><div class="atlas-toolbar"><button data-record>Start recording</button><button data-retrace>Retrace</button><button data-erase>Clear trail</button></div></details><form><input maxlength="24" placeholder="Name this location" aria-label="Waypoint name" required><button type="submit" value="here">Save here</button><button type="submit" value="target" data-save-target>Save target</button></form><button class="ugn-full" data-scan>Find a nearby cabin or ruin</button><p data-survey></p><div data-pins></div><h3>Regions discovered</h3><p data-regions></p><p data-alert role="status"></p>';
  document.body.append(dialog);
  const find=s=>dialog.querySelector(s),canvas=find('canvas'),p=camera.position;
  const view=atlasViewport(canvas.width,canvas.height,limit),gesture=atlasMultiGesture();
@@ -58,7 +59,9 @@ export function installAtlas({getDay,profile,guide,stock,seed,world,blocks,camer
   const el=find('[data-forecast]');
   if(el.textContent!==text)el.textContent=text;
  }
- function landmarks(all=false){return [{name:'Spawn',x:0,z:10},...(death?[death]:[]),...(profile.vault?vaults:[]),...(all?sites.locations():sites.nearby(p))]}
+ function camp(){return campDestination(getCamp(),limit)}
+ function syncCamp(){const next=reconcileCampTarget(map.target,camp());if(next!==map.target){map.track(next);dirty=true}}
+ function landmarks(all=false){const base=camp();return [{name:'Spawn',x:0,z:10},...(base?[base]:[]),...(death?[death]:[]),...(profile.vault?vaults:[]),...(all?sites.locations():sites.nearby(p))]}
  function draw(){
   drawAtlas(canvas,map,sample,camera,view,landmarks(true),limit,trail.path);
   const q=view.center,text='Map center · X '+Math.round(q.x)+' Z '+Math.round(q.z);
@@ -67,6 +70,7 @@ export function installAtlas({getDay,profile,guide,stock,seed,world,blocks,camer
  }
  function redraw(){if(drawQueued)return;drawQueued=true;requestAnimationFrame(()=>{drawQueued=false;if(dialog.open)draw()})}
  function render(){
+  syncCamp();
   forecast();
   studies?.render();
   trailPanel();
@@ -79,11 +83,12 @@ export function installAtlas({getDay,profile,guide,stock,seed,world,blocks,camer
   find('[data-focus]').disabled=!map.target&&!trail.target;
   find('[data-save-target]').disabled=!map.target;
   find('[data-clear]').disabled=!map.target&&!trail.target;
+  find('[data-camp]').hidden=!camp();
   const list=find('[data-pins]');list.replaceChildren();
   for(const q of [...map.pins,...pins]){
    const row=document.createElement('div'),button=document.createElement('button');row.className='atlas-row';
    button.textContent=(q.boss&&creatures.clears.includes(q.boss)?'✓ ':'')+q.name+' · '+directions(camera,q);
-   button.className=q.boss?'atlas-vault':'';
+   button.className=q.boss?'atlas-vault':q.camp?'atlas-camp':'';
    button.onclick=()=>{view.focus(q);track(q)};row.append(button);
    if(map.pins.includes(q)){
     const del=document.createElement('button');del.textContent='×';del.setAttribute('aria-label','Remove '+q.name);
@@ -105,6 +110,7 @@ export function installAtlas({getDay,profile,guide,stock,seed,world,blocks,camer
   dialog.scrollTop=0;
  };
  find('[data-clear]').onclick=()=>track(null);
+ find('[data-camp]').onclick=()=>{const q=camp();if(q){view.focus(q);track(q)}};
  find('[data-in]').onclick=()=>{view.zoom(1);draw()};
  find('[data-out]').onclick=()=>{view.zoom(-1);draw()};
  find('[data-home]').onclick=()=>{view.focus(p);draw()};
@@ -188,6 +194,7 @@ export function installAtlas({getDay,profile,guide,stock,seed,world,blocks,camer
   death(restored){if(trail.path.length)trail.pause();if(!restored||!death)death={name:'Last fall',y:Math.round(p.y),x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save();return death},
   update(dt){
    compass(dt,camera,trail.target??map.target,look.compass);clock-=dt;if(clock>0||document.body.classList.contains('ugn-title-flow'))return;clock=.2;
+   syncCamp();
    if(dialog.open)forecast();
    discover(!dialog.open&&!pause.open);
    if(!dialog.open&&trail.step(p)){dirty=true;if(trail.mode==='arrived')arrivalUntil=performance.now()+4500}

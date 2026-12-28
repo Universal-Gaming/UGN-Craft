@@ -25,7 +25,7 @@ export function chart(saved={}){
  }
  return {seen,pins,mark,visit,get target(){return target},
   track(p){target=point(p)?p:null},
-  remove(p){const i=pins.indexOf(p);if(i<0)return;if(target?.name===p.name)target=null;pins.splice(i,1)},
+  remove(p){const i=pins.indexOf(p);if(i<0)return;if(!target?.camp&&target?.name===p.name)target=null;pins.splice(i,1)},
   snapshot:()=>({seen:[...seen],pins,target})};
 }
 export function cartographer(seed,profile,world,blocks){
