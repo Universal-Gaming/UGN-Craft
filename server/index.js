@@ -3,6 +3,7 @@ import {vaults} from '../src/vaults.js';
 import {habitat} from './habitat.js';
 import {discordAuth} from './discord-auth.js';
 import {worldState} from './world-state.js';
+import {snapshotFrames} from '../src/room-snapshot.js';
 // Node 22: load the ignored, server-local environment without changing the Pterodactyl startup command.
 try { process.loadEnvFile('.env'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 const worlds=worldState(process.env.WORLD_DIR||'./worlds');
@@ -35,7 +36,17 @@ if(modern&&!room.simulation){
  try{room.simulation=habitat(process.env.WORLD_DIR||'./worlds',key,Number.isSafeInteger(m.seed)?m.seed:42,worlds.get(key),wild,vault)}
  catch{ws.close(1011,'Population unavailable');return}
 }
-room.set(id,{ws,state:null,name,modern,survival:m.survival===true});send(ws,{type:'welcome',trees:true,protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))});for(const [pos,name] of worlds.get(key))send(ws,{type:'edit',pos,name});return}if(m.type==='pulse'){
+const edits=worlds.get(key),frames=m.snapshot===1?snapshotFrames(edits):null;
+if(m.snapshot===1&&!frames){ws.close(1011,'Snapshot unavailable');return}
+room.set(id,{ws,state:null,name,modern,survival:m.survival===true});
+const welcome={type:'welcome',trees:true,protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))};
+if(frames){welcome.snapshot=1;welcome.count=edits.size;}
+send(ws,welcome);
+// Queue an entire bounded snapshot in one event-loop turn. A live edit can
+// only be broadcast after the snapshot-end frame, never between its chunks.
+if(frames){for(const frame of frames){if(ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>4*1024*1024){ws.close(1013,'Snapshot backpressure');return}ws.send(JSON.stringify(frame));}}
+else{for(const [pos,name] of edits){if(ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>4*1024*1024){ws.close(1013,'Snapshot backpressure');return}ws.send(JSON.stringify({type:'edit',pos,name}));}}
+return}if(m.type==='pulse'){
  if(Date.now()-lastEdit>=80&&typeof m.pos==='string'&&m.pos.length<50&&/ Button$/.test(worlds.get(key).get(m.pos))){lastEdit=Date.now();broadcast(room,{type:'pulse',pos:m.pos},ws)}return;
 }
 if(m.type==='grow'){
