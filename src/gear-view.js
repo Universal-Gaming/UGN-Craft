@@ -1,6 +1,7 @@
 import {armorSlot,armorSlots,armorProtection} from './armor.js';
 import {displayName,nameMatches} from './content-names.js';
 import {condition,repairPlan} from './toolcare.js';
+import {drawLoadout} from './loadout-art.js';
 
 const node=(tag,className,text)=>{
  const n=document.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;
@@ -23,7 +24,10 @@ export function gearView(grid,{entries,stock,wear,equipment,allowed,icon,query,s
   else card.append(node('span','','Empty'));
   slots.append(card);
  }
- summary.append(slots);grid.append(summary);
+ const loadout=node('div','ugn-loadout');
+ const portrait=document.createElement('canvas');portrait.width=64;portrait.height=80;portrait.className='ugn-loadout-portrait';portrait.setAttribute('aria-label','UGN expedition suit loadout preview');portrait.setAttribute('role','img');
+ const theme=getComputedStyle(document.body);drawLoadout(portrait.getContext('2d'),equipment,theme.getPropertyValue('--trail-base').trim()||'#6250a1',theme.getPropertyValue('--trail-edge').trim()||'#d3c4ff');
+ loadout.append(portrait,slots);summary.append(loadout);grid.append(summary);
  const status=node('p','ugn-gear-status',notice||'Select armor to equip it directly. Repair a worn tool with its matching resource.');status.setAttribute('role','status');grid.append(status);
  const owned=entries.map((e,id)=>({e,id})).filter(({e})=>allowed(e.name)&&stock.get(e.name)>0);
  const matches=({e})=>nameMatches(e.name,query);
