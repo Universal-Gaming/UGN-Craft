@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const source='abcdefgh',target='abcd1234',library='ugncraft-world-library-v1';
 function fixture(){
  const values=new Map([[library,JSON.stringify([{id:source,seed:42,name:'Home',mode:'survival',preset:'vaults',size:'256'}])]]);
- for(const key of ['world-v5:42','survival-stock:42','chests:42','checkpoint-v1:42:survival','trail-color-v1:42','tidecast-v1:42']){
+ for(const key of ['world-v5:42','survival-stock:42','chests:42','checkpoint-v1:42:survival','trail-color-v1:42','tidecast-v1:42','honors-v1:42']){
   values.set('ugncraft-'+key+':world:'+source,key);
  }
  values.set('ugncraft-chests:42:world:'+source+':looted','claimed');
