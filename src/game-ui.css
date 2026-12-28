@@ -510,6 +510,11 @@ body.ugn-title-flow #ugn-survival-overlay{visibility:hidden}
 #ugn-bar-swap:focus-visible{outline:2px solid #94efdd;outline-offset:2px}
 body:has(.ugn-touch-pad) #ugn-bar-swap{bottom:calc(8px + clamp(32px,8vw,48px) + 10px + env(safe-area-inset-bottom))}
 body.ugn-title-flow #ugn-bar-swap,body:has(dialog[open],#ugn-inventory:not([hidden]),#ugn-death) #ugn-bar-swap{display:none}
+#ugn-orient{position:fixed;z-index:5;left:calc(50% + 29px);transform:translateX(-50%);bottom:calc(20px + clamp(32px,8vw,48px) + 12px);min-width:68px;height:44px;padding:0 6px;border:1px solid #7bd7d0aa;border-radius:11px;background:#234a55ed;color:#d5fff7;font:650 12px system-ui;touch-action:manipulation;box-shadow:0 4px 10px #07172a44}
+body:has(#ugn-orient:not([hidden])) #ugn-bar-swap{left:calc(50% - 34px)}
+body:has(.ugn-touch-pad) #ugn-orient{bottom:calc(8px + clamp(32px,8vw,48px) + 10px + env(safe-area-inset-bottom))}
+#ugn-orient[hidden],body.ugn-title-flow #ugn-orient,body:has(dialog[open],#ugn-inventory:not([hidden]),#ugn-death) #ugn-orient{display:none}
+#ugn-orient:focus-visible{outline:2px solid #94efdd;outline-offset:2px}
 #ugn-field-guide progress{width:100%;height:8px;accent-color:#87e8da}
 #ugn-field-guide .journal-filters{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
 #ugn-field-guide .journal-filters button{flex:1 1 auto;min-height:36px}
