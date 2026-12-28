@@ -1,3 +1,4 @@
+import {provisionArt} from './provision-art.js';
 import {displayName} from './content-names.js';
 import {items,itemCanvas} from './items.js';
 import {pickupFeed} from './pickup-feed.js';
@@ -12,7 +13,7 @@ export function createDrops(scene,camera,blocks,collect,blockMaterials=[],furnit
   notice.replaceChildren(...rows.map(({name,count})=>{const row=document.createElement('span');row.textContent='+'+count+' '+displayName(name);return row}));
  }
  function object(name,color){
-  const blockId=blockByName.get(name),prop=furniture(name)??(blockId===undefined?null:flora(blockId));if(prop){const model=new THREE.Mesh(prop.geometry,prop.material);model.scale.setScalar(.27);return model;}
+  const blockId=blockByName.get(name),provision=provisionArt(name),prop=furniture(name)??(blockId===undefined?null:flora(blockId))??provision;if(prop){const model=new THREE.Mesh(prop.geometry,prop.material);model.scale.setScalar(provision ? .72 : .27);return model;}
   const item=itemByName.get(name);let material=materials.get(name);
   if(!material){
    if(item){const map=new THREE.CanvasTexture(itemCanvas(item));map.colorSpace=THREE.SRGBColorSpace;map.magFilter=THREE.NearestFilter;map.minFilter=THREE.NearestFilter;
