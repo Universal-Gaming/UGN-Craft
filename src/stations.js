@@ -11,7 +11,7 @@ export function stations(seed,inv,keys,profile,preset,{validFurnace,validChest,n
  return {
   open(type,pos){
    if(type==='Furnace')return furnace.open(pos);
-   if(type==='Chest')openChest({keys,inv,model,pos,online:profile.online});
+   if(type==='Chest')openChest({keys,inv,model,pos,online:profile.online,openShared:profile.roomLockerAvailable?.()?profile.openRoomLocker:null});
   },
   spill(pos){
    const result=model.spill(pos);

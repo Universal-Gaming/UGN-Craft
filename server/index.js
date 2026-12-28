@@ -58,6 +58,11 @@ return}if(m.type==='locker-read'||m.type==='locker-op'){
  if(Date.now()-lastLocker<180)return;lastLocker=Date.now();
  try{
   if(m.type==='locker-read'){send(ws,lockers.snapshot(scope));return}
+  // Bound disk writes even when many sockets submit valid-looking moves.
+  const second=Math.floor(Date.now()/1000);
+  if(!room.lockerRate||room.lockerRate.second!==second)room.lockerRate={second,count:0};
+  if(room.lockerRate.count>=8){send(ws,{type:'locker-error',seq:Number.isSafeInteger(m.seq)?m.seq:null,error:'Room locker busy · retrying',retry:true});return}
+  room.lockerRate.count++;
   const result=lockers.move(scope,m);
   if(result.receipt){
    send(ws,{type:'locker-receipt',...result.receipt});

@@ -7,7 +7,7 @@ const countTypes=stock=>stackRequests(stock).length;
 const element=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el};
 const amountLabel=n=>n===Infinity?'All':String(n);
 const number=new Intl.NumberFormat();
-export function openChest({keys,inv,model,pos,online}){
+export function openChest({keys,inv,model,pos,online,openShared}){
  if(document.querySelector('#ugn-station'))return;
  keys.clear();document.exitPointerLock?.();
  const d=document.createElement('dialog');d.id='ugn-station';d.className='ugn-menu ugn-storage';
@@ -16,6 +16,7 @@ export function openChest({keys,inv,model,pos,online}){
  document.body.append(d);
  const find=q=>d.querySelector(q),list=find('[data-items]'),status=find('[data-storage-status]'),search=find('input'),sort=find('select');
  find('[data-storage-location]').textContent=(online?'Personal room storage':'Personal world storage')+' · '+pos.split(',').join(' / ');
+ if(openShared){const b=element('button','Open shared room locker');b.type='button';b.className='ugn-chest-shared';b.onclick=()=>{d.close();openShared()};find('.ugn-storage-header').after(b)}
  const prepared=model.prepare(pos);
  let side=model.contents(pos).size?'chest':'backpack',quantity=1,disabled=!prepared.ok;
  function setStatus(result){
