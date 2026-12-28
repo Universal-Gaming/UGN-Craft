@@ -56,11 +56,11 @@ export function installAtlas({getDay,profile,guide,stock,seed,world,blocks,camer
   const el=find('[data-forecast]');
   if(el.textContent!==text)el.textContent=text;
  }
- function landmarks(){return [{name:'Spawn',x:0,z:10},...(death?[death]:[]),...(profile.vault?vaults:[]),...sites.nearby(p)]}
+ function landmarks(all=false){return [{name:'Spawn',x:0,z:10},...(death?[death]:[]),...(profile.vault?vaults:[]),...(all?sites.locations():sites.nearby(p))]}
  function draw(){
-  drawAtlas(canvas,map,sample,camera,view,landmarks(),limit,trail.path);
-  const q=view.center;
-  find('[data-map-center]').textContent='Map center · X '+Math.round(q.x)+' Z '+Math.round(q.z);
+  drawAtlas(canvas,map,sample,camera,view,landmarks(true),limit,trail.path);
+  const q=view.center,text='Map center · X '+Math.round(q.x)+' Z '+Math.round(q.z);
+  if(find('[data-map-center]').textContent!==text)find('[data-map-center]').textContent=text;
   find('[data-in]').disabled=!view.canZoomIn;find('[data-out]').disabled=!view.canZoomOut;
  }
  function redraw(){if(drawQueued)return;drawQueued=true;requestAnimationFrame(()=>{drawQueued=false;if(dialog.open)draw()})}
@@ -113,7 +113,7 @@ export function installAtlas({getDay,profile,guide,stock,seed,world,blocks,camer
  }
  function select(e){
   const [x,y]=coordinates(e);
-  const nearby=[...map.pins,...landmarks()].find(q=>{const [a,b]=view.project(q);return Math.hypot(a-x,b-y)<18});
+  const nearby=[...map.pins,...landmarks(true)].find(q=>{const [a,b]=view.project(q);return Math.hypot(a-x,b-y)<18});
   track(nearby??{name:'Trail marker',...view.marker(x,y)});
  }
  canvas.onpointerdown=e=>{

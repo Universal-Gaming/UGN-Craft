@@ -43,8 +43,8 @@ export function drawAtlas(canvas,chart,sample,camera,view,landmarks,limit,path=[
  const markerX=Math.max(22,Math.min(2*u-22,px)),markerY=Math.max(22,Math.min(2*v-22,pz));
  c.save();c.translate(markerX,markerY);c.rotate(outside?Math.atan2(px-markerX,-(pz-markerY)):-camera.rotation.y);
  c.beginPath();c.moveTo(0,-17);c.lineTo(-11,11);c.lineTo(0,6);c.lineTo(11,11);c.closePath();c.fillStyle='#fff';c.fill();c.strokeStyle='#131c40';c.stroke();c.restore();
- if(outside){c.fillStyle='#131c40';c.fillRect(markerX-20,markerY+13,40,20);c.fillStyle='#fff';c.font='bold 13px system-ui';c.fillText('YOU',markerX-13,markerY+27)}
+ if(outside){const labelY=markerY>2*v-45?markerY-35:markerY+13;c.fillStyle='#131c40';c.fillRect(markerX-20,labelY,40,20);c.fillStyle='#fff';c.font='bold 13px system-ui';c.fillText('YOU',markerX-13,labelY+14)}
  c.strokeStyle='#e0eafa83';c.lineWidth=2;c.beginPath();c.moveTo(u-6,v);c.lineTo(u+6,v);c.moveTo(u,v-6);c.lineTo(u,v+6);c.stroke();
- c.fillStyle='#0a1235ce';c.fillRect(8,8,54,36);c.fillRect(8,v*2-44,125,36);
+ c.fillStyle='#0a1235ce';c.fillRect(8,8,54,36);c.fillRect(8,v*2-44,166,36);
  c.fillStyle='#fff';c.font='bold 21px system-ui';c.fillText('N ↑',15,34);c.fillText((2*u/step)+' m wide',15,2*v-18);
 }
