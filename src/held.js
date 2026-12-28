@@ -1,3 +1,4 @@
+import {heldTool} from './held-tool.js';
 import {look} from './look.js';
 import * as THREE from 'three';
 import {itemCanvas} from './items.js';
@@ -5,17 +6,19 @@ import {equipmentGeometry,handPose} from './equipment.js';
 
 export function heldView(camera,materials,inv){
  const layer=new THREE.Scene(),lens=new THREE.PerspectiveCamera();
- const group=new THREE.Group();layer.add(group);
+ const group=new THREE.Group();layer.add(group);layer.add(new THREE.HemisphereLight(0xd8eeff,0x6f678e,1.8));const keyLight=new THREE.DirectionalLight(0xffecd9,1.25);keyLight.position.set(-2,4,3);layer.add(keyLight);
  function part(size,color,position){
-  const mesh=new THREE.Mesh(new THREE.BoxGeometry(...size),new THREE.MeshBasicMaterial({color}));
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(...size),new THREE.MeshLambertMaterial({color}));
   mesh.position.set(...position);group.add(mesh);return mesh;
  }
  part([.22,.22,.38],0xc79b78,[.14,-.13,.045]);
+ part([.23,.235,.085],0x37415d,[.14,-.13,.215]);
+ part([.11,.025,.072],0x8edace,[.14,-.003,.215]);
  const sleeve=part([.24,.24,1],0x51408c,[0,0,0]);
  layer.add(sleeve);
  const wrist=new THREE.Vector3(),elbow=new THREE.Vector3();
  const cube=part([.32,.32,.32],0xffffff,[-.02,.03,-.18]);
- const gear=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true}));
+ const gear=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial({vertexColors:true}));
  gear.position.set(-.025,.085,-.145);gear.rotation.set(.15,.5,.14);
  group.add(gear);gear.visible=false;
  let previous=null,last=-2,swing=0,guard=0,aspect=0,pose;
@@ -24,9 +27,11 @@ export function heldView(camera,materials,inv){
   if(item!==previous){
    previous=item;gear.visible=!!item;
    if(item){
-    const pixels=itemCanvas(item).getContext('2d').getImageData(0,0,16,16);
+    const tool=heldTool(item);
     gear.geometry.dispose();
-    gear.geometry=equipmentGeometry(pixels);
+    gear.geometry=tool??equipmentGeometry(itemCanvas(item).getContext('2d').getImageData(0,0,16,16));
+    gear.scale.setScalar(tool?1:.72);
+    gear.position.set(tool?-.025:.025,tool ? .085 : .01,-.145);
    }
   }
   if(last!==inv.selected){
