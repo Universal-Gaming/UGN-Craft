@@ -25,6 +25,7 @@ try{
    await page.getByRole('button',{name:'Expedition atlas',exact:true}).tap();
    await canvas.waitFor();
   }
+  await page.locator('.ugn-wayfinder[aria-label*="tracked destination"]').waitFor();
   await open();const start=await center(),old=(await saved()).target;
   const cdp=await page.context().newCDPSession(page);
   const box=await canvas.boundingBox(),x=box.x+box.width*.6,y=box.y+box.height*.45;
@@ -38,7 +39,15 @@ try{
   const b=await canvas.boundingBox(),a=b.x+b.width*.5,k=b.y+b.height*.5;
   await touch('touchStart',[{x:a,y:k,id:1}]);await touch('touchStart',[{x:a,y:k,id:1},{x:a+35,y:k+22,id:2}]);await touch('touchEnd',[]);
   assert.deepEqual((await saved()).target,old);
-  console.log('PASS real touch pan changes map center without moving tracked target; zoom limits and multi-touch cancellation');
+  // A deliberate spread zooms at its midpoint and must preserve the target.
+  await touch('touchStart',[{x:a-20,y:k,id:1}]);
+  await touch('touchStart',[{x:a-20,y:k,id:1},{x:a+20,y:k,id:2}]);
+  await touch('touchMove',[{x:a-55,y:k,id:1},{x:a+55,y:k,id:2}]);
+  await touch('touchEnd',[]);
+  await page.waitForFunction(()=>!document.querySelector('[data-out]').disabled);
+  assert.deepEqual((await saved()).target,old);
+  while(await btn('Zoom out').isEnabled())await btn('Zoom out').tap();
+  console.log('PASS real touch pan and anchored pinch zoom preserve active waypoint; compass tracks destination');
   await btn('My location').tap();assert.equal(await center(),start);
   await btn('Find target').tap();assert.equal(await center(),'Map center · X 23 Z -17');
   await btn('Zoom in').tap();await btn('Zoom in').tap();
