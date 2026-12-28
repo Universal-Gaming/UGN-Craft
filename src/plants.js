@@ -37,6 +37,7 @@ export function drawPlant(ctx,name,color){
   }return;
  }
  if(/Berry Bush/.test(name)){
+  rect(7,13,2,3,twig);
   for(const [x,y,w,h] of [[3,10,10,4],[4,7,8,3],[6,5,5,2],[2,12,12,3]])rect(x,y,w,h,mid);
   rect(4,9,3,2,highlight);rect(9,7,2,2,ink);rect(9,12,4,2,shade);
   for(const [x,y] of [[5,11],[10,9],[8,6],[11,13]]){rect(x,y,2,2,'#a54052');pix(x,y,'#e98f84')}
