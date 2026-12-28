@@ -21,7 +21,9 @@ import {buildGuide} from './build-guide.js';
 import {soloTrials} from './guardian-trials.js';
 import {terrainFaces} from './cube-faces.js';
 import {vitalDisplay} from './vital-display.js';
-import {meals,trailMeals} from './trail-meals.js';
+import {trailMeals} from './trail-meals.js';
+import {useRation} from './rations.js';
+import {displayName} from './content-names.js';
 import {recoveryScreen} from './recovery-screen.js';
 import {canopyArt} from './canopy-art.js';
 import {postcardMenu} from './postcard-menu.js';
@@ -162,6 +164,14 @@ function wearTool(){
  else if(result?.warning)notice(result.name+' · '+result.percent+'% condition · Inventory → Gear to repair');
 }
 function notice(text){message.textContent=text;clearTimeout(messageTimer);messageTimer=setTimeout(()=>message.textContent='',3500);}
+function eatSelected(){
+ const item=inv.selectedItem,result=useRation(item,vitals,()=>inv.consumeSelected(),name=>inv.collect(name),name=>meal.start(name));
+ if(result.status==='full'){notice('Already full');return}
+ if(result.status!=='used')return;
+ const restored=Math.round(result.restored*10)/10;
+ fx.sound(result.info.sound);saveVitals();
+ notice(result.info.verb+' '+displayName(item.name)+' · +'+restored+' food'+(result.effect?' · '+result.effect.benefit+' · 2 min':''));
+}
 function edit(button){if(uiBusy()||(survival&&vitals.dead))return;if(profile.online){const action=network.tryAction();if(action!=='ok'){if(action==='unavailable')notice('Waiting for the hosted room · world actions paused');return}}held.swing();if(survival&&button===2&&inv.selectedItem?.name==='Shield'){shieldUntil=performance.now()+2000;return;}if(survival&&button===2&&inv.selectedItem?.category==='Armor'){inv.equipArmor();return;}camera.updateMatrixWorld();ray.setFromCamera(new THREE.Vector2(0,0),camera);const hit=ray.intersectObjects(nearbyMeshes())[0];const tool=inv.selectedItem?.name;
 if(button===2&&tool==='Fishing Rod'){
  const point=hit&&hit.distance<=8?meshCoords.get(hit.object)?.[hit.instanceId]:null;
@@ -170,12 +180,7 @@ if(button===2&&tool==='Fishing Rod'){
 if(button===2){
  const reading=fieldReading(tool,camera.position,day);if(reading){notice(reading);return;}
  if(survival&&creatures.interact(ray,Math.min(5,hit?.distance??5),'use',tool??(inv.selected===null?null:blocks[inv.selected].name)))return;
- if(survival&&['Milk Bucket','Water Bottle'].includes(tool)&&vitals.hunger<20&&inv.consumeSelected()){inv.collect(tool==='Milk Bucket'?'Bucket':'Glass Bottle');vitals.eat(tool==='Milk Bucket'?5:2);saveVitals();return;}
- if(survival&&inv.selectedItem?.category==='Food'&&!Object.hasOwn(crops,tool)){
- if(vitals.hunger>=20){notice('Already full');return}
- if(inv.consumeSelected()){
- if(meal.start(tool))notice(meals[tool].benefit+' · 2 min');
- vitals.eat(({'Sun Crisp':6,'Mooncap Soup':6,'Reed Cake':6,'Lily Jam':6,Bread:5,'Golden Apple':8,'Cooked Beef':8,'Cooked Pork':8,'Cooked Mutton':6,'Cooked Chicken':6,'Raw Beef':2,'Raw Pork':2,'Raw Mutton':2,'Raw Chicken':2})[tool]||4);saveVitals();}return;}
+ if(survival&&(['Milk Bucket','Water Bottle'].includes(tool)||inv.selectedItem?.category==='Food'&&!Object.hasOwn(crops,tool))){eatSelected();return;}
 }
 if(button===2&&rangedDelay(tool)){
  const result=shoot(tool,survival,inv,attacks,performance.now());
@@ -192,7 +197,7 @@ if(button===0&&creatures.focus(ray,Math.min(5,hit?.distance??5))){
  if(!attacks.use(performance.now(),360))return;
  if(creatures.interact(ray,Math.min(5,hit?.distance??5),'hit',tool??null)){fx.sound('mine');wearTool();if(!profile.online)aim.confirm()}return;
 }
-if(!hit||hit.distance>8){if(survival&&button===2&&inv.selectedItem?.category==='Food'&&vitals.hunger<20&&inv.consumeSelected()){vitals.eat(4);saveVitals();}return;}const p=meshCoords.get(hit.object)[hit.instanceId];if(!p||!insideArea(p[0],p[2],limit))return;let changed=p.join(',');const current=blocks[world.get(changed)]?.name;
+if(!hit||hit.distance>8){if(survival&&button===2&&inv.selectedItem?.category==='Food')eatSelected();return;}const p=meshCoords.get(hit.object)[hit.instanceId];if(!p||!insideArea(p[0],p[2],limit))return;let changed=p.join(',');const current=blocks[world.get(changed)]?.name;
 if(button===2&&survival&&!profile.online&&inv.selectedItem?.kind==='Hoe'){
  const now=Date.now(),crop=farm.inspect(changed,current,now);
  if(crop){
@@ -258,7 +263,7 @@ if(button===2&&tool==='Water Bucket'){
  if(!world.has(dest)&&insideArea(q[0],q[2],limit)&&(!survival||inv.consumeSelected())){
  world.set(dest,8);recordEdit(dest,8);if(survival)inv.collect('Bucket');rebuild(dest);}return;
 }
-if(button===2&&!inv.selectedItem&&/Door|Trapdoor|Fence Gate/.test(stationName||'')){const open=stationName.endsWith(' (Open)');const next=blocks.findIndex(b=>b.name===(open?stationName.slice(0,-7):stationName+' (Open)'));if(next>=0&&(!open||physics.canPlace(...p))){world.set(changed,next);recordEdit(changed,next);markChunk(Math.floor(p[0]/16),Math.floor(p[2]/16));}return;}if(survival&&button===2&&!inv.selectedItem&&stationName==='Red Bed'){const camp=campAt(world,blocks,p,limit);if(!camp){notice('Camp blocked · Clear space above the bed');return;}bedSpawn=camp;let stored=true;try{localStorage.setItem(bedKey,JSON.stringify(bedSpawn))}catch{stored=false;}const rest=restClock(day,profile.online);day=rest.day;savePlayer();notice(stored?rest.message:'Camp registered for this session · Save unavailable');return;}if(survival&&button===2&&!inv.selectedItem&&['Chest','Furnace','Crafting Table'].includes(stationName)){if(stationName==='Crafting Table')inv.openCrafting();else utility.open(stationName,changed);return;}if(survival&&button===2&&inv.selectedItem?.kind==='Hoe'&&['Grass','Dirt'].includes(blocks[world.get(changed)]?.name)&&!world.has([p[0],p[1]+1,p[2]].join(','))){const id=blocks.findIndex(b=>b.name==='Farmland');world.set(changed,id);recordEdit(changed,id);wearTool();markChunk(Math.floor(p[0]/16),Math.floor(p[2]/16));return;}if(survival&&button===2&&Object.hasOwn(crops,inv.selectedItem?.name)){const food=inv.selectedItem.name;const soil=blocks[world.get(changed)]?.name;const target=[p[0],p[1]+1,p[2]].join(',');const cropId=blocks.findIndex(b=>b.name===crops[food]);if(soil==='Farmland'&&!world.has(target)&&cropId>=0&&inv.consumeSelected()){farm.plant(target,food,Date.now());world.set(target,cropId);recordEdit(target,cropId);saveFarm();markChunk(Math.floor(p[0]/16),Math.floor(p[2]/16));return;}if(inv.selectedItem?.category==='Food'&&vitals.hunger<20&&inv.consumeSelected()){vitals.eat(4);saveVitals();}return;}if(button===0){const mined=world.get(p.join(','));if(mined===undefined)return;if(survival){const rule=mining(blocks[mined],inv.selectedItem);
+if(button===2&&!inv.selectedItem&&/Door|Trapdoor|Fence Gate/.test(stationName||'')){const open=stationName.endsWith(' (Open)');const next=blocks.findIndex(b=>b.name===(open?stationName.slice(0,-7):stationName+' (Open)'));if(next>=0&&(!open||physics.canPlace(...p))){world.set(changed,next);recordEdit(changed,next);markChunk(Math.floor(p[0]/16),Math.floor(p[2]/16));}return;}if(survival&&button===2&&!inv.selectedItem&&stationName==='Red Bed'){const camp=campAt(world,blocks,p,limit);if(!camp){notice('Camp blocked · Clear space above the bed');return;}bedSpawn=camp;let stored=true;try{localStorage.setItem(bedKey,JSON.stringify(bedSpawn))}catch{stored=false;}const rest=restClock(day,profile.online);day=rest.day;savePlayer();notice(stored?rest.message:'Camp registered for this session · Save unavailable');return;}if(survival&&button===2&&!inv.selectedItem&&['Chest','Furnace','Crafting Table'].includes(stationName)){if(stationName==='Crafting Table')inv.openCrafting();else utility.open(stationName,changed);return;}if(survival&&button===2&&inv.selectedItem?.kind==='Hoe'&&['Grass','Dirt'].includes(blocks[world.get(changed)]?.name)&&!world.has([p[0],p[1]+1,p[2]].join(','))){const id=blocks.findIndex(b=>b.name==='Farmland');world.set(changed,id);recordEdit(changed,id);wearTool();markChunk(Math.floor(p[0]/16),Math.floor(p[2]/16));return;}if(survival&&button===2&&Object.hasOwn(crops,inv.selectedItem?.name)){const food=inv.selectedItem.name;const soil=blocks[world.get(changed)]?.name;const target=[p[0],p[1]+1,p[2]].join(',');const cropId=blocks.findIndex(b=>b.name===crops[food]);if(soil==='Farmland'&&!world.has(target)&&cropId>=0&&inv.consumeSelected()){farm.plant(target,food,Date.now());world.set(target,cropId);recordEdit(target,cropId);saveFarm();markChunk(Math.floor(p[0]/16),Math.floor(p[2]/16));return;}if(inv.selectedItem?.category==='Food')eatSelected();return;}if(button===0){const mined=world.get(p.join(','));if(mined===undefined)return;if(survival){const rule=mining(blocks[mined],inv.selectedItem);
 const deposit=oreHint(blocks[mined],rule,keys.has('ControlLeft'));
 if(deposit?.locked){miningKey='';miningHits=0;targetHUD.update(blocks[mined].name,0,rule.hits,deposit);return;}
 const key=changed+':'+mined+':'+(inv.selectedItem?.name||'hand');if(key!==miningKey){miningKey=key;miningHits=0;}if(!Number.isFinite(rule.hits)){targetHUD.update(blocks[mined].name,0,Infinity);return;}if(++miningHits<rule.hits){targetHUD.update(blocks[mined].name,miningHits,rule.hits,deposit);fx.sound('mine');return;}miningHits=0;fracture.hide();if(blocks[mined]?.name==='Chest'&&!utility.spill(changed))return;wearTool();const harvest=farm.harvest(changed,Date.now(),current);if(harvest){cropVisuals.delete(changed);for(let i=0;i<harvest.count;i++)drops.spawn(p,harvest.food,blocks[mined].color);saveFarm();}else if(rule.drop&&mined!==8)drops.spawn(p,rule.drop.replace(/ \((Open|Active|Lit)\)$/,'').replace(/^Switch On$/,'Switch'),blocks[mined].color);for(const food of forageDrops(blocks[mined]))drops.spawn(p,food,food==='Apple'?0xc83c36:0xd5b64b);}else if(mined!==8)drops.spawn(p,blocks[mined].name,blocks[mined].color);fx.burst(p,blocks[world.get(p.join(','))]?.color||0x888888);fx.sound('mine');world.delete(p.join(','));recordEdit(p.join(','),null);lamps.changed(p.join(','),null);}else{if(inv.selected===null)return;const dest=placementDestination(world,blocks,p,hit.face.normal,physics.canPlace,limit);if(!dest?.ok)return;const target=dest.key,placing=inv.selected;if(survival&&!inv.consume(placing))return;changed=target;world.set(target,placing);journey?.record('place',blocks[placing].name);fx.sound('place');recordEdit(target,placing);lamps.changed(target,placing);}if(meshJob){dirtyQueue.add(meshJob.key);meshJob=null;}rebuild(changed);}

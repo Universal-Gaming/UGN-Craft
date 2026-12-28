@@ -23,7 +23,7 @@ export function useLabel(item,survival,reeling=false,target=null){
  if(survival&&drink(name))return 'Drink';
  if(survival&&item?.category==='Food'&&!Object.hasOwn(crops,name))return 'Eat';
  if(rangedDelay(name))return 'Shoot';
- if(!target||!block)return 'Place';
+ if(!target||!block)return survival&&item?.category==='Food'?'Eat':'Place';
  if(survival&&target.crop&&target.solo&&item?.kind==='Hoe')return 'Harvest';
  if(name==='Water Bucket'&&sprouts.has(block))return 'Water';
  if(item?.kind==='Axe'&&/ Log$/.test(block)&&!block.includes('Stripped'))return 'Strip';
@@ -36,7 +36,7 @@ export function useLabel(item,survival,reeling=false,target=null){
  if(survival&&!item&&block==='Red Bed')return 'Rest';
  if(survival&&item?.kind==='Hoe'&&target.canTill)return 'Till';
  if(survival&&Object.hasOwn(crops,name)&&block==='Farmland'&&target.canPlant)return 'Plant';
- return 'Place';
+ return survival&&item?.category==='Food'?'Eat':'Place';
 }
 
 // Capture before the first edit, which may consume the last item or
