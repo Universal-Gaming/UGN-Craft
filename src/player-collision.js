@@ -3,7 +3,7 @@ import {rotateBox} from './build-direction.js';
 // identities. Unconverted shapes retain the established solid-cell rules.
 export const EYE=1.62,HEAD=.18,RADIUS=.29,EPS=.001;
 const full=[[-.5,-.5,-.5,.5,.5,.5]],slab=[[-.5,-.5,-.5,.5,0,.5]],
- stairs=[...slab,[-.5,0,-.5,.5,.5,0]],carpet=[[-.5,-.5,-.5,.5,-.44,.5]],none=[];
+ upperSlab=[[-.5,0,-.5,.5,.5,.5]],stairs=[...slab,[-.5,0,-.5,.5,.5,0]],carpet=[[-.5,-.5,-.5,.5,-.44,.5]],none=[];
 // Directional stairs reproduce their actual two-step surface. Thin door
 // panels and trapdoors use their visible closed bounds; older IDs retain
 // established collision. Open panels keep the existing walk-through rule.
@@ -20,19 +20,21 @@ function orientedBounds(block){
 export function collisionBoxes(id,block){
  if(id===undefined||id===null||id===8||block?.fluid||['button','plate','plant'].includes(block?.shape)||['Ladder','Scaffolding'].includes(block?.name)||block?.open)return none;
  if(block?.directional&&directionalBounds[block.shape])return orientedBounds(block);
- return block?.shape==='slab'?slab:block?.shape==='stairs'?stairs:block?.shape==='carpet'?carpet:full;
+ return block?.shape==='slabUpper'?upperSlab:block?.shape==='slab'?slab:block?.shape==='stairs'?stairs:block?.shape==='carpet'?carpet:full;
 }
 const cell=n=>Math.floor(n+.5);
 const intersects=(a,b,c,d)=>a<d-EPS&&b>c+EPS;
+export function blockOverlapsPlayer(id,block,x,y,z,p){
+ const lo=p.y-EYE,hi=p.y+HEAD;
+ return collisionBoxes(id,block).some(b=>intersects(p.x-RADIUS,p.x+RADIUS,x+b[0],x+b[3])&&intersects(lo,hi,y+b[1],y+b[4])&&intersects(p.z-RADIUS,p.z+RADIUS,z+b[2],z+b[5]));
+}
 export function playerOverlaps(world,blocks,p){
  const lo=p.y-EYE,hi=p.y+HEAD;
  for(let x=cell(p.x-RADIUS+EPS);x<=cell(p.x+RADIUS-EPS);x++)
  for(let z=cell(p.z-RADIUS+EPS);z<=cell(p.z+RADIUS-EPS);z++)
  for(let y=cell(lo+EPS);y<=cell(hi-EPS);y++){
   const id=world.get([x,y,z].join(','));
-  for(const b of collisionBoxes(id,blocks[id])){
-   if(intersects(p.x-RADIUS,p.x+RADIUS,x+b[0],x+b[3])&&intersects(lo,hi,y+b[1],y+b[4])&&intersects(p.z-RADIUS,p.z+RADIUS,z+b[2],z+b[5]))return true;
-  }
+  if(blockOverlapsPlayer(id,blocks[id],x,y,z,p))return true;
  }
  return false;
 }

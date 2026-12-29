@@ -16,7 +16,7 @@ export function placementGuide(scene){
   const next=shape??geometry;
   if(fill.geometry!==next){fill.geometry=next;edge.geometry=outline(next);}
   root.position.set(...dest.target);fill.visible=dest.ok;edge.material.color.setHex(dest.ok?0x88fff0:0xff8b90);
-  const message=dest.ok?'Place '+displayName(name):dest.reason;
+  const message=dest.ok?(dest.merge?'Join ':'Place ')+displayName(name):dest.reason;
   if(status.textContent!==message)status.textContent=message;
   if(status.dataset.valid!==String(dest.ok))status.dataset.valid=String(dest.ok);
  }};

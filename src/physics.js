@@ -1,6 +1,6 @@
 import {look} from './look.js';
 import {safeAxis,canVaultStep} from './footing.js';
-import {playerOverlaps,playerSupported,halfStep} from './player-collision.js';
+import {blockOverlapsPlayer,playerOverlaps,playerSupported,halfStep} from './player-collision.js';
 import {fluidAtPoint} from './fluid-surface.js';
 // Swim up to breathe when idle, or intentionally descend with Edge.
 export function swimVelocity(keys,headWet){return keys.has('Space')?3:keys.has('ControlLeft')?-3:headWet ? .75 : 0;}
@@ -41,5 +41,5 @@ if(careful){
    (x,y,z)=>/Lava$|^(Cactus|Magma|Fire)$/.test(blocks[world.get([x,y,z].join(','))]?.name),support);
  }
 }
-if(grounded&&(hop||keys.has('Space'))){vy=7;grounded=false;}vy=Math.max(-22,vy-20*dt);const falling=vy<0;if(!axis('y',vy*dt)){const impact=falling?Math.max(0,Math.floor((vy*vy)/40-3)):0;grounded=falling;vy=0;if(impact)return impact;}else grounded=false;if(camera.position.y< -25){if(survival)return 20;camera.position.set(0,17,10);vy=0;}},canPlace(x,y,z){const p=camera.position;return flying||!(Math.abs(p.x-x)<.8&&Math.abs(p.z-z)<.8&&y+.5>p.y-1.62&&y-.5<p.y+.18);}};
+if(grounded&&(hop||keys.has('Space'))){vy=7;grounded=false;}vy=Math.max(-22,vy-20*dt);const falling=vy<0;if(!axis('y',vy*dt)){const impact=falling?Math.max(0,Math.floor((vy*vy)/40-3)):0;grounded=falling;vy=0;if(impact)return impact;}else grounded=false;if(camera.position.y< -25){if(survival)return 20;camera.position.set(0,17,10);vy=0;}},canPlaceShape(x,y,z,id){return flying||!blockOverlapsPlayer(id,blocks[id],x,y,z,camera.position)},canPlace(x,y,z){const p=camera.position;return flying||!(Math.abs(p.x-x)<.8&&Math.abs(p.z-z)<.8&&y+.5>p.y-1.62&&y-.5<p.y+.18);}};
 }

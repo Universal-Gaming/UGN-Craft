@@ -1,3 +1,4 @@
+import {slabVariants} from './slab-state.js';
 import {directionalVariants} from './build-direction.js';
 import {wildBlocks} from './wilds.js';
 import {frontierBlocks} from './frontier.js';
@@ -1847,3 +1848,4 @@ extraBlocks.push({name:'Vault Cache',color:0xd5a049,texture:'inlay',internal:tru
 
 // Local directional construction uses appended hidden state variants.
 extraBlocks.push(...directionalVariants(extraBlocks));
+extraBlocks.push(...slabVariants(extraBlocks));
