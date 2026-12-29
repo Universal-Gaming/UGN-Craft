@@ -25,7 +25,7 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
  }
  const solid=(x,y,z)=>occludes(blocks[world.get([x,y,z].join(','))]);
  const alert=survival?installHostileWarning(camera,solid):null;
- const sim=profile.online?null:population({state,seed,ground,solid,frontier:profile.frontier,living:preset==='living',wild:profile.wild,vault:profile.vault,homestead:profile.homestead,riftlands:profile.riftlands,abyss:profile.abyss});
+ const sim=profile.online?null:population({state,seed,ground,solid,frontier:profile.frontier,living:preset==='living',wild:profile.wild,vault:profile.vault,homestead:profile.homestead,riftlands:profile.crownlands?'crownlands':profile.riftlands,abyss:profile.abyss});
  function save(){if(sim&&!freshTitle)try{localStorage.setItem(key,JSON.stringify(sim.snapshot()))}catch{}}
  if(sim&&!freshTitle){addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})}
  function reward(m){

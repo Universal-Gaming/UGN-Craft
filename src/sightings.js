@@ -4,7 +4,7 @@ import {animalFood} from './breeding.js';
 import {products} from './fieldwork.js';
 import {hostileNames} from './population.js';
 import {wilds} from './wilds.js';
-import {vaults,riftVaults,allVaults} from './vaults.js';
+import {vaults,riftVaults,crownVaults,allVaults} from './vaults.js';
 
 export function species(profile){
  const names=['Cow','Chicken','Pig','Sheep'];
@@ -13,7 +13,7 @@ export function species(profile){
  if(profile.homestead)names.push(...Object.keys(homesteadFauna));
  names.push(...hostileNames.filter(k=>profile.abyss||!deepHostiles.includes(k)));
  if(profile.riftlands)names.push(...Object.keys(riftFauna));
- if(profile.vault)names.push(...(profile.riftlands?riftVaults:vaults).map(v=>v.boss));
+ if(profile.vault)names.push(...(profile.crownlands?crownVaults:profile.riftlands?riftVaults:vaults).map(v=>v.boss));
  return names;
 }
 export function speciesGroup(kind){return allVaults.some(v=>v.boss===kind)?"Guardians":hostileNames.includes(kind)?"Threats":"Wildlife"}

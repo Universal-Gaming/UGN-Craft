@@ -1,5 +1,5 @@
 import {abyssCourts,deepHostiles} from './abyss.js';
-import {vaults,riftVaults,allVaults,vaultFor} from './vaults.js';
+import {vaults,riftVaults,crownVaults,allVaults,vaultFor} from './vaults.js';
 import {guardianStep} from './guardian.js';
 import {wilds,wildRegion} from './wilds.js';
 import {climateMap} from './climate.js';
@@ -17,7 +17,7 @@ const nightHostiles=['Sentinel','Skitter','Strider'];
 export const hostileNames=[...nightHostiles,...deepHostiles];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function population({state,ground,solid=()=>false,seed,frontier=false,living=false,wild=false,vault=false,homestead=false,riftlands=false,abyss=false,random=Math.random}){
- const courts=riftlands?riftVaults:vault?vaults:[];
+ const courts=riftlands==='crownlands'?crownVaults:riftlands?riftVaults:vault?vaults:[];
  const eligible=kind=>(!deepHostiles.includes(kind)||abyss)&&(!Object.hasOwn(homesteadFauna,kind)||homestead)&&(!Object.hasOwn(riftFauna,kind)||riftlands)&&(!vaultFor({kind})||courts.includes(vaultFor({kind})));
  const clears=new Set(courts.filter(v=>state?.clears?.includes(v.boss)).map(v=>v.boss));
  const rest={...state?.rest};

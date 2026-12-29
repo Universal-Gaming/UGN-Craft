@@ -9,7 +9,7 @@ const empty=()=>({version:CHEST_VERSION,revision:0,chests:[],receipts:[]});
 const validState=s=>s?.version===CHEST_VERSION&&Number.isSafeInteger(s.revision)&&s.revision>=0&&Array.isArray(s.chests)&&s.chests.length<=CHEST_LIMIT&&s.chests.every(r=>Array.isArray(r)&&r.length===2&&chestPosition(r[0])&&validSharedStacks(r[1])&&r[1].length>0)&&new Map(s.chests).size===s.chests.length&&Array.isArray(s.receipts)&&s.receipts.length<=LOCKER_MEMBERS&&s.receipts.every(r=>Array.isArray(r)&&r.length===2&&validLockerClient(r[0])&&validChestReceipt(r[1]))&&new Map(s.receipts).size===s.receipts.length;
 export function sharedChests(dir){
  const folder=dir+'/.chests',cache=new Map();
- function path(key){if(typeof key!=='string'||! /^(?:(?:wilds|vaults|homestead|riftlands|abyss)\.-?\d+\.)?[a-zA-Z0-9_-]{1,48}$/.test(key))throw Error('Invalid chest room');return folder+'/'+key+'.json'}
+ function path(key){if(typeof key!=='string'||! /^(?:(?:wilds|vaults|homestead|riftlands|abyss|crownlands)\.-?\d+\.)?[a-zA-Z0-9_-]{1,48}$/.test(key))throw Error('Invalid chest room');return folder+'/'+key+'.json'}
  function load(key){
   if(cache.has(key))return cache.get(key);
   const file=path(key);let s;

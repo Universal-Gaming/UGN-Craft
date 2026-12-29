@@ -1,4 +1,4 @@
-import {forge,riftForge} from './vaults.js';
+import {forge,riftForge,crownMonuments} from './vaults.js';
 import {wildRecipes} from './wilds.js';
 import {frontierRecipes} from './frontier.js';
 export const recipes=[];
@@ -49,6 +49,7 @@ add('Signal Lamp',1,{Glass:2,Torch:1,'Copper Ingot':1});
 
 recipes.push(...wildRecipes);
 recipes.push(forge,riftForge);
+recipes.push(...crownMonuments);
 add('Red Bed',1,{'Pale Oak Planks':3,'White Wool':3});
 add('Lantern',1,{Torch:1,'Copper Ingot':2,Glass:1});
 // Portable local river transport, crafted from any matching plank species.

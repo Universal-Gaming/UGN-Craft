@@ -32,7 +32,7 @@ export function cartographer(seed,profile,world,blocks){
  const sample=climateMap(seed);
  return (x,z)=>{
   const c=sample(x,z);
-  const w=profile.wild?wildRegion(seed,x,z,profile.riftlands):profile.frontier?frontierRegion(seed,x,z):null;
+  const w=profile.wild?wildRegion(seed,x,z,profile.crownlands?'crownlands':profile.riftlands):profile.frontier?frontierRegion(seed,x,z):null;
   const name=w?.name||(c.h<=3?'Coast':c.biome);
   const color=c.h<3?'#236492':c.h===3?'#86caca':c.cold?'#d2e8f1':w?.color?'#'+w.color.toString(16).padStart(6,'0'):c.desert?'#d5b87c':c.wet>.55?'#327664':'#78ac74';
   return {name,color,h:c.h,wood:!!world&&/ Log$/.test(blocks[world.get([x,c.h+1,z].join(','))]?.name||'')};

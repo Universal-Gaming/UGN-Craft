@@ -6,7 +6,7 @@ import {mkdtempSync,writeFileSync,readFileSync,mkdirSync,rmSync} from 'node:fs';
 import {createServer} from 'node:net';
 import {randomUUID} from 'node:crypto';
 import {abyssSites} from '../src/abyss.js';
-import {riftVaults,floorAt} from '../src/vaults.js';
+import {riftVaults,crownVaults,floorAt} from '../src/vaults.js';
 import WebSocket from 'ws';
 import {snapshotReader,SNAPSHOT_LIMIT} from '../src/room-snapshot.js';
 
@@ -82,6 +82,15 @@ try{
  await r.until(m=>m.some(v=>v.type==='population'&&v.clears.includes(guardian.boss)&&v.mobs.some(a=>a.kind===next.boss)));
  assert.ok(JSON.parse(readFileSync(dir+'/.populations/riftlands.42.content-test.json','utf8')).clears.includes(guardian.boss));
  console.log('PASS new hosted presets negotiate content, isolate terrain/lockers, synchronize cooperative guardian rewards and persist clears');
+ const crown=await joinPack('crownlands'),crownPeer=await joinPack('crownlands');
+ for(const client of [crown,crownPeer]){await client.until(m=>m.some(v=>v.type==='snapshot-end'));assert.equal(client.messages[0].preset,'crownlands')}
+ const cv=crownVaults[0];crown.ws.send(JSON.stringify(at(cv)));crownPeer.ws.send(JSON.stringify(at(cv)));
+ await crown.until(m=>m.some(v=>v.type==='population'&&v.mobs.some(a=>a.kind===cv.boss)));
+ const guardianId=crown.messages.find(v=>v.type==='population'&&v.mobs.some(a=>a.kind===cv.boss)).mobs.find(a=>a.kind===cv.boss).id;
+ for(let i=0;i<18&&!crown.messages.some(v=>v.type==='reward'&&v.boss===cv.boss);i++){crown.ws.send(JSON.stringify({type:'interact',id:guardianId,action:'hit',tool:'Diamond Sword'}));await new Promise(resolve=>setTimeout(resolve,420))}
+ await crownPeer.until(m=>m.some(v=>v.type==='reward'&&v.boss===cv.boss));
+ crown.ws.send(JSON.stringify(at(crownVaults[1])));await crown.until(m=>m.some(v=>v.type==='population'&&v.clears.includes(cv.boss)&&v.mobs.some(a=>a.kind===crownVaults[1].boss)));
+ console.log('PASS Crownlands hosts new dungeon guardians, cooperative rewards and sequential unlock');
  // Shared physical chest: two independent peers, acknowledged writes and replay.
  const pause=ms=>new Promise(r=>setTimeout(r,ms)),send=(c,m)=>c.ws.send(JSON.stringify(m));
  // Farm actions are serialized at the host, not independently timed by each client.

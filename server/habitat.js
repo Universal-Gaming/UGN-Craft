@@ -27,7 +27,7 @@ export function habitat(dir,key,seed,edits,wild=false,vault=false,preset=vault?'
   }
   return null;
  }
- const sim=population({ground,solid,seed,state,wild,vault,frontier:wild,homestead:preset==='homestead',riftlands:preset==='riftlands',abyss:preset==='abyss'});
+ const sim=population({ground,solid,seed,state,wild,vault,frontier:wild,homestead:preset==='homestead',riftlands:preset==='crownlands'?'crownlands':preset==='riftlands',abyss:preset==='abyss'});
  return {sim,seed,read(x,y,z){
   const pos=[x,y,z].join(',');
   return edits.has(pos)?edits.get(pos):blocks[at(x,z).get(pos)]?.name;

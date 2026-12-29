@@ -1,6 +1,6 @@
 import {evade,floorCheck} from './evade.js';
 import {warningText,inReach,tells} from './threat.js';
-import {vaults,riftVaults,vaultFor} from './vaults.js';
+import {vaults,riftVaults,crownVaults,vaultFor} from './vaults.js';
 export function bearing(camera,target){
  const dx=target.x-camera.position.x,dz=target.z-camera.position.z;
  const angle=Math.atan2(dx,-dz)+camera.rotation.y;
@@ -8,7 +8,7 @@ export function bearing(camera,target){
  const d=Math.round(Math.hypot(dx,dz));return d<2?'Here':arrow+' '+d+' m';
 }
 export function vaultHud(camera,creatures,survival,world,blocks,trial,riftlands=false){
- const courts=riftlands?riftVaults:vaults;
+ const courts=riftlands==='crownlands'?crownVaults:riftlands?riftVaults:vaults;
  const card=document.createElement('div');card.id='vault-hud';
  card.innerHTML='<strong></strong><progress max="1" aria-label="Guardian health"></progress><span></span>';
  const [title,hp,detail]=card.children;
@@ -44,7 +44,7 @@ export function vaultHud(camera,creatures,survival,world,blocks,trial,riftlands=
    card.style.color='#94f4e9';
    const wait=near&&Math.ceil(creatures.rest[near.boss]||0);
    title.textContent=next?next.name+'  '+bearing(camera,next):'All guardian courts cleared';
-   detail.textContent=!survival?'Bosses appear in Survival':wait?'Rematch in '+wait+'s':near&&near!==next&&next?'Clear '+next.name+' first':next?'Vault '+(courts.indexOf(next)+1)+' of '+courts.length+' · '+next.boss:riftlands?'Forge the Resonance Blade':'Forge the Eclipse Saber';
+   detail.textContent=!survival?'Bosses appear in Survival':wait?'Rematch in '+wait+'s':near&&near!==next&&next?'Clear '+next.name+' first':next?'Vault '+(courts.indexOf(next)+1)+' of '+courts.length+' · '+next.boss:riftlands==='crownlands'?'Craft Crownlands monument materials':riftlands?'Forge the Resonance Blade':'Forge the Eclipse Saber';
   }
  };
 }

@@ -1,4 +1,4 @@
-import {wilds,wildRegion,riftRegions} from './wilds.js';
+import {wilds,wildRegion,riftRegions,crownRegions} from './wilds.js';
 import * as THREE from 'three';
 import {climateMap} from './climate.js';
 import {frontierRegion} from './frontier.js';
@@ -14,7 +14,7 @@ const themes={
  'Aurora Highlands':[0xbdb4ff,0xd7baff,.34,.24],'Jade Basin':[0x74d8be,0x98ffce,.2,.3],
  'Ember Reach':[0xffaa77,0xffad50,.53,.78],Glasswake:[0xb9ddff,0xf1ffff,-1.18,.62]
 };
-for(const w of [...wilds,...riftRegions])themes[w.name]=[w.sky,w.bloom,w.name==='Mooncap Hollow'?.44:-.32,.56];
+for(const w of [...wilds,...riftRegions,...crownRegions])themes[w.name]=[w.sky,w.bloom,w.name==='Mooncap Hollow'?.44:-.32,.56];
 export function atmosphere(scene,camera,seed,frontier,wild=false,blocks=[],riftlands=false){
  const sample=climateMap(seed),tint=new THREE.Color(),target=new THREE.Color(),weatherTint=new THREE.Color();
  const weather=weatherVisual(scene,camera);

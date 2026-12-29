@@ -8,7 +8,16 @@ export const riftVaults=[
  {x:56,z:-24,name:'Opal Resonance Keep',boss:'Prism Colossus',hp:68,stone:'Lilac Stone',lamp:'Twilight Pearl Beacon',color:0x9fc8ff,loot:'Resonance Seal',gift:'Twilight Pearl',xp:65,tier:1},
  {x:-56,z:72,name:'Cinderglass Citadel',boss:'Cinder Sovereign',hp:96,stone:'Rose Stone',lamp:'Firebloom Ruby Beacon',color:0xffbd70,loot:'Cinder Seal',gift:'Firebloom Ruby',xp:100,tier:2}
 ];
-export const allVaults=[...vaults,...riftVaults];
+export const crownVaults=[
+ {x:56,z:-56,name:'Auroral Bastion',boss:'Aurora Sentinel',hp:84,stone:'Frostglass Stone',lamp:'Twilight Pearl Beacon',color:0x98f6ff,loot:'Aurora Crest',gift:'Twilight Pearl',xp:85,tier:1},
+ {x:-72,z:72,name:'Copperbloom Sanctum',boss:'Verdigris Titan',hp:112,stone:'Verdigris Shale',lamp:'Daystar Beacon',color:0xe2e697,loot:'Verdigris Crest',gift:'Daystar',xp:120,tier:2}
+];
+export const crownRelics=crownVaults.map(v=>({name:v.loot,kind:'resource',category:'Resources',color:v.color}));
+export const crownMonuments=[
+ {output:'Stellar Lantern',count:6,ingredients:{'Aurora Crest':1,Glass:6}},
+ {output:'Aurora Mosaic',count:16,ingredients:{'Verdigris Crest':1,'Verdigris Shale':8}}
+];
+export const allVaults=[...vaults,...riftVaults,...crownVaults];
 export const vaultFor=m=>allVaults.find(v=>v.boss===m.kind);
 export function floorAt(seed,v){return Math.max(4,climateMap(seed)(v.x,v.z).h)}
 export function buildVault(area,seed,cx,cz,ids,courts=vaults){
