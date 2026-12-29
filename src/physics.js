@@ -2,6 +2,7 @@ import {look} from './look.js';
 import {safeAxis,canVaultStep} from './footing.js';
 import {blockOverlapsPlayer,playerOverlaps,playerSupported,halfStep} from './player-collision.js';
 import {fluidAtPoint} from './fluid-surface.js';
+import {climbContact,climbVelocity,climbRise} from './shaft-climb.js';
 // Swim up to breathe when idle, or intentionally descend with Edge.
 export function swimVelocity(keys,headWet){return keys.has('Space')?3:keys.has('ControlLeft')?-3:headWet ? .75 : 0;}
 export function playerPhysics(world,camera,keys,inv,blocks=[]){
@@ -25,8 +26,20 @@ function axis(name,delta,stepUp=false){
  }
  return true;
 }
-return {reset(){vy=0;grounded=false},step(dt,dx,dz){if(inv.opened||dt<=0)return;if(flying){camera.position.x+=dx;camera.position.z+=dz;if(keys.has('Space'))camera.position.y+=dt*6;if(keys.has('ControlLeft'))camera.position.y-=dt*6;return;}const climb=[-.3,-1.3].some(offset=>['Ladder','Scaffolding'].includes(blocks[world.get([Math.round(camera.position.x),Math.round(camera.position.y+offset),Math.round(camera.position.z)].join(','))]?.name));
-if(climb){axis('x',dx);axis('z',dz);vy=keys.has('Space')?4:keys.has('ControlLeft')?-4:-.6;axis('y',vy*dt);grounded=false;return;}
+const grip=()=>flying?null:climbContact(world,blocks,camera.position);
+return {get climbing(){return grip()},reset(){vy=0;grounded=false},step(dt,dx,dz){if(inv.opened||dt<=0)return;if(flying){camera.position.x+=dx;camera.position.z+=dz;if(keys.has('Space'))camera.position.y+=dt*6;if(keys.has('ControlLeft'))camera.position.y-=dt*6;return;}if(grip()){
+ // Ladders are centered pass-through climbing cells. Permit an existing
+ // half-step onto a ledge, but apply no free vertical acceleration on exit.
+ axis('x',dx*.65,true);axis('z',dz*.65,true);vy=0;
+ if(grip()){
+  const rise=climbVelocity(keys)*dt;
+  if(rise>0)axis('y',climbRise(world,blocks,camera.position,rise));
+  else if(rise<0)axis('y',rise);
+  grounded=false;return;
+ }
+ // Horizontal motion already ran; gravity/swimming resumes immediately.
+ dx=dz=0;grounded=support(camera.position);
+}
 const wet=survival&&fluidAtPoint(world,blocks,camera.position,-1)==='water';if(wet){axis('x',dx*.55);axis('z',dz*.55);vy=swimVelocity(keys,fluidAtPoint(world,blocks,camera.position)==='water');axis('y',vy*dt);grounded=false;return;}
 let hop=false;
 const careful=keys.has('ControlLeft')&&grounded&&!keys.has('Space')&&support(camera.position);

@@ -2,13 +2,13 @@ import {playerOverlaps,playerSupported,RADIUS,EYE,HEAD,EPS} from './player-colli
 // Positions are camera eye coordinates, matching playerPhysics's collision box.
 const MAX_XZ=999000, MIN_Y=-20, MAX_Y=512;
 export function validCheckpoint(value) {
-  if(!value||value.skiff!==undefined&&value.skiff!==true||!Array.isArray(value.position)||value.position.length!==3||
+  if(!value||value.skiff!==undefined&&value.skiff!==true||value.climb!==undefined&&value.climb!==true||value.skiff===true&&value.climb===true||!Array.isArray(value.position)||value.position.length!==3||
     !value.position.every(Number.isFinite))return null;
   const [x,y,z]=value.position;
   if(Math.abs(x)>MAX_XZ||Math.abs(z)>MAX_XZ||y<MIN_Y||y>MAX_Y||
     !Number.isFinite(value.yaw)||!Number.isFinite(value.pitch)||
     Math.abs(value.pitch)>1.55||!Number.isFinite(value.day)||value.day<0||value.day>=1)return null;
-  return {position:[x,y,z],yaw:Math.atan2(Math.sin(value.yaw),Math.cos(value.yaw)),pitch:value.pitch,day:value.day,...(value.skiff===true?{skiff:true}:{})};
+  return {position:[x,y,z],yaw:Math.atan2(Math.sin(value.yaw),Math.cos(value.yaw)),pitch:value.pitch,day:value.day,...(value.skiff===true?{skiff:true}:value.climb===true?{climb:true}:{})};
 }
 
 export function readCheckpoint(storage,key){
