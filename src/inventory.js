@@ -1,3 +1,4 @@
+import {commitHearthBatch} from './hearth.js';
 import {recallBlock,recallSlot} from './material-recall.js';
 import {isLocalBuildState} from './slab-state.js';
 import {rationDetails,stageRation,ration} from './rations.js';
@@ -183,8 +184,11 @@ overlay.querySelector('#ugn-clear').onclick=()=>{slots[active]=null;render()};ov
 if((e.code==='KeyE'&&!e.repeat)||(e.code==='Escape'&&opened)){e.preventDefault();toggle();}else if(/^Digit[1-9]$/.test(e.code)){active=Number(e.code.slice(-1))-1;render();}});
 function canCraftStation(recipe){return smelting.includes(recipe)&&allowed(recipe.output)}
 function craftStation(recipe,count){
- if(profile.inventoryLocked?.()||!canCraftStation(recipe)||!craftBatch(recipe,stock,count))return false;
- planner?.crafted(recipe);saveStock();render();if(opened)catalog();onProgress('craft',recipe.output,recipe.count*count);return true;
+ if(profile.inventoryLocked?.())return {ok:false,reason:'blocked'};
+ if(!canCraftStation(recipe))return {ok:false,reason:'shortage'};
+ let storage;try{storage=localStorage}catch{return {ok:false,reason:'save'}}
+ const result=commitHearthBatch(storage,craftKey,stock,recipe,count);if(!result.ok)return result;
+ planner?.crafted(recipe);planner?.update();render();if(opened)catalog();onProgress('craft',recipe.output,recipe.count*count);return result;
 }
 function recall(id){
  if(opened||profile.inventoryLocked?.())return {ok:false,reason:'busy'};
