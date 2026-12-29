@@ -12,12 +12,13 @@ try{
  const stock=()=>page.evaluate(k=>Object.fromEntries(JSON.parse(localStorage.getItem(k))),stockKey);
  const checkpoint=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),cpKey);
  const btn=name=>page.getByRole('button',{name,exact:true});
- await page.addInitScript(()=>{
+ const checkpointOnly=process.env.UGN_SKIFF_RELOAD_ONLY==='1';
+ await page.addInitScript(checkpointOnly=>{
   if(localStorage.getItem('skiff-fixture'))return;
   localStorage.setItem('skiff-fixture','1');localStorage.setItem('ugncraft-graphics','0');
   const put=(k,v)=>localStorage.setItem('ugncraft-'+k+':42:world:abcdefgh',JSON.stringify(v));
-  put('survival-stock',[['Oak Planks',6],['Stick',2],['String',1],['Fishing Rod',1]]);
-  put('survival-bar',{active:0,slots:[null,'Fishing Rod',...Array(7).fill(null)]});
+  put('survival-stock',checkpointOnly?[['Reed Skiff',1],['Fishing Rod',1]]:[['Oak Planks',6],['Stick',2],['String',1],['Fishing Rod',1]]);
+  put('survival-bar',{active:0,slots:[checkpointOnly?'Reed Skiff':null,'Fishing Rod',...Array(7).fill(null)]});
   put('vitals',{health:20,hunger:20});put('mobs-v1',{serial:0,mobs:[],clears:[],rest:{}});
   const edits=[];
   for(let x=-5;x<=5;x++)for(let z=-2;z<=13;z++)for(let y=42;y<=55;y++){
@@ -26,10 +27,16 @@ try{
    edits.push([[x,y,z].join(','),name]);
   }
   put('world-v5',edits);
-  localStorage.setItem('ugncraft-checkpoint-v1:42:survival:world:abcdefgh',JSON.stringify({position:[0,45.12,10],yaw:0,pitch:-Math.atan2(1.70,3),day:.23}));
- });
+  localStorage.setItem('ugncraft-checkpoint-v1:42:survival:world:abcdefgh',JSON.stringify({position:checkpointOnly?[0,44.67,7]:[0,45.12,10],yaw:0,pitch:-Math.atan2(1.70,3),day:.23,...(checkpointOnly?{skiff:true}:{})}));
+ },checkpointOnly);
  const url='http://127.0.0.1:'+server.httpServer.address().port+'/?seed=42&mode=survival&play=local&world_id=abcdefgh&touch=1';
  await page.goto(url,{waitUntil:'domcontentloaded'});
+ if(checkpointOnly){
+  await page.locator('#ugn-skiff-hud').waitFor({state:'visible'});
+  assert.doesNotMatch(await page.locator('.ugn-effects').innerText(),/Air /);
+  assert.equal((await checkpoint()).skiff,true);
+  assert.deepEqual(errors,[]);console.log('PASS restored afloat first frame begins with full air and no browser errors');
+ }else{
  await btn('Open inventory').tap();await btn('Crafting').tap();await page.locator('#ugn-search').fill('Reed Skiff');await btn('Ready now').tap();
  assert.equal(await page.locator('#ugn-grid .ugn-item').count(),1);
  const recipe=page.locator('#ugn-grid .ugn-item').filter({hasText:'Reed Skiff ×1'});assert.match(await recipe.innerText(),/Oak Planks 6\/6/);await recipe.tap();
@@ -59,6 +66,7 @@ try{
  const travelled=await checkpoint();assert.ok(travelled.skiff&&travelled.position[2]<initial.position[2]-1.5);
  console.log('PASS real joystick rowing, braking and saved afloat travel');
  await page.reload({waitUntil:'domcontentloaded'});await panel.waitFor({state:'visible'});
+ assert.doesNotMatch(await page.locator('.ugn-effects').innerText(),/Air /);
  assert.equal((await stock())['Reed Skiff'],1);assert.equal((await checkpoint()).skiff,true);
  assert.ok(Math.abs((await checkpoint()).position[2]-travelled.position[2])<1);
  console.log('PASS reload resumes an owned skiff in valid water');
@@ -75,4 +83,5 @@ try{
  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).skiff===undefined&&JSON.parse(localStorage.getItem(k)).position[2]>=10,cpKey);
  assert.equal((await stock())['Reed Skiff'],1);assert.equal((await stock())['Fishing Rod'],1);
  assert.deepEqual(errors,[]);console.log('PASS mobile docking onto shore, normal checkpoint, narrow HUD and no browser errors');
+ }
 }finally{await browser.close();await server.close()}
