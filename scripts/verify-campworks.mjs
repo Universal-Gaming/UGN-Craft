@@ -53,7 +53,9 @@ try{
   console.log('PASS large blueprint, mixed-plank checklist, rotation without terrain edits');
   await page.getByRole('button',{name:'Resume game'}).tap();await page.reload({waitUntil:'domcontentloaded'});await open();
   assert.equal((await saved('build-v1')).index,5);assert.equal(await plan('Starglass pavilion').getAttribute('aria-pressed'),'true');
-  assert.match(await panel.locator('summary').innerText(),/1\/6 designs recorded/);
+  assert.match(await panel.locator('summary').innerText(),/1\/9 designs recorded/);
+  await plan('Reed paddock').tap();assert.equal((await saved('build-v1')).index,6);
+  assert.match(await active.innerText(),/Oak Fence Gate\s+0 owned \/ 1 needed/);
   await panel.getByRole('button',{name:'Remove guide',exact:true}).tap();
   assert.equal(await saved('build-v1'),null);assert.deepEqual(await saved('world-v5'),builtEdits);assert.deepEqual(await saved('build-record-v1'),[0]);
   assert.deepEqual(errors,[]);console.log('PASS saved active guide and history survive reload; removal preserves built blocks');

@@ -1,3 +1,4 @@
+import {baseItemName} from './build-direction.js';
 import {insideArea} from './world-library.js';
 
 const post=[[0,0,0,'Cobble'],[0,1,0,'Planks'],[0,2,0,'Torch']];
@@ -35,15 +36,40 @@ for(let x=-2;x<=2;x++)for(let z=0;z<=4;z++){
  else if(x===0||z===2)pavilion.push([x,3,z,'Glass']);
 }
 pavilion.push([-2,4,2,'Lantern'],[2,4,2,'Lantern'],[0,0,4,'Chest']);
+// Append the homestead designs; existing blueprint and completion indices stay stable.
+const paddock=[],conservatory=[],kitchen=[];
+for(let x=-2;x<=2;x++)for(let z=0;z<=4;z++){
+ if(Math.abs(x)===2||z===0||z===4)paddock.push([x,0,z,x===0&&z===0?'Oak Fence Gate':'Oak Fence']);
+ if(Math.abs(x)===2||z===4){
+  conservatory.push([x,0,z,'Stone Bricks'],[x,1,z,'Glass']);
+ }
+ conservatory.push([x,3,z,Math.abs(x)===2||z===0||z===4?'Planks':'Glass']);
+}
+paddock.push([-2,1,4,'Lantern'],[2,1,4,'Lantern']);
+for(const x of [-2,2])for(const z of [0,4])conservatory.push([x,2,z,'Planks']);
+conservatory.push([0,0,3,'Chest'],[0,4,2,'Lantern']);
+for(let x=-2;x<=2;x++)for(let z=0;z<=2;z++){
+ if(Math.abs(x)===2||z===2)kitchen.push([x,0,z,'Stone Bricks'],[x,1,z,'Planks']);
+ kitchen.push([x,2,z,z===1&&Math.abs(x)<2?'Glass':'Planks']);
+}
+// Keep all stations accessible from the open front, replacing interior rear wall cells.
+for(const x of [-1,0,1]){
+ const i=kitchen.findIndex(p=>p[0]===x&&p[1]===0&&p[2]===2);
+ kitchen[i]=[x,0,2,x===0?'Chest':'Furnace'];
+}
+kitchen.push([0,0,1,'Crafting Table'],[0,3,1,'Lantern']);
 export const plans=[
  {name:'Signal post',description:'A small illuminated trail marker.',parts:post},
  {name:'Trail arch',description:'A gateway to mark your route.',parts:arch},
  {name:'Scout shelter',description:'A compact roofed rest point.',parts:camp},
  {name:'Horizon relay',description:'A pair of lit towers and a glass signal span.',parts:relay},
  {name:'Wayfarer depot',description:'A covered crafting, smelting and storage station.',parts:depot},
- {name:'Starglass pavilion',description:'A spacious gathering shelter with glowing lanterns and a glass roof.',parts:pavilion}
+ {name:'Starglass pavilion',description:'A spacious gathering shelter with glowing lanterns and a glass roof.',parts:pavilion},
+ {name:'Reed paddock',description:'A fenced enclosure and gate for feeding and breeding land animals.',parts:paddock},
+ {name:'Seed conservatory',description:'A bright sheltered growing area with room for garden beds and seed storage.',parts:conservatory},
+ {name:'Hearth kitchen',description:'A compact two-furnace cooking station with crafting and storage.',parts:kitchen}
 ];
-export const isMaterial=(need,have)=>have===need||need==='Planks'&&typeof have==='string'&&have.endsWith(' Planks');
+export const isMaterial=(need,have)=>have===need||need==='Oak Fence Gate'&&baseItemName(have)===need||need==='Planks'&&typeof have==='string'&&have.endsWith(' Planks');
 export function materialCount(stock,need){
  let count=0;
  for(const [name,n] of stock??[])if(isMaterial(need,name)&&Number.isSafeInteger(n)&&n>0)count+=n;
