@@ -71,9 +71,9 @@ function protection(){return armorProtection(ownedArmor(equipped,stock,allowed))
 const wearKey=craftKey+':wear';let wear=readWear([]);
 try{wear=readWear(JSON.parse(localStorage.getItem(wearKey)||'[]'))}catch{}
 function saveWear(){try{localStorage.setItem(wearKey,JSON.stringify([...wear]))}catch{}}
-function damageTool(){
+function damageTool(expected=null){
  if(!survival||profile.inventoryLocked?.())return null;
- const id=slots[active],item=entries[id];
+ const id=expected?entries.findIndex(e=>e.name===expected):slots[active],item=entries[id];
  if(!item||!(stock.get(item.name)>0))return null;
  const result=wearOnce(wear,item.name);
  if(!result)return null;

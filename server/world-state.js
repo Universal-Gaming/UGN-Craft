@@ -3,8 +3,9 @@ import {mkdirSync,readFileSync,writeFileSync,renameSync} from 'node:fs';
 import {validSnapshotEntry,SNAPSHOT_LIMIT} from '../src/room-snapshot.js';
 import {blocks} from '../src/world.js';
 
-const knownNames=new Set(blocks.filter(b=>!isLocalBuildState(b)).map(b=>b.name));
-export function validEdit(m){return !!m&&validSnapshotEntry([m.pos,m.name])&&m.pos.split(',').map(Number).join(',')===m.pos&&(m.name===null||knownNames.has(m.name));}
+const knownNames=new Set(blocks.filter(b=>!isLocalBuildState(b)).map(b=>b.name)),advancedNames=new Set(blocks.filter(isLocalBuildState).map(b=>b.name));
+export const advancedName=name=>advancedNames.has(name);
+export function validEdit(m,allowAdvanced=false){return !!m&&validSnapshotEntry([m.pos,m.name])&&m.pos.split(',').map(Number).join(',')===m.pos&&(m.name===null||knownNames.has(m.name)||allowAdvanced&&advancedNames.has(m.name));}
 export function worldState(dir){
  mkdirSync(dir,{recursive:true});const cache=new Map();
  function path(room){
@@ -30,9 +31,10 @@ export function worldState(dir){
  }
  return {
   get,flush,
-  edit(room,m){
-   if(!validEdit(m))return false;
+  edit(room,m,allowAdvanced=false){
+   if(!validEdit(m,allowAdvanced))return false;
    const map=get(room),had=map.has(m.pos),previous=map.get(m.pos);
+   if(!allowAdvanced&&advancedNames.has(previous))return false;
    if(map.size>=SNAPSHOT_LIMIT&&!had)return false;
    map.set(m.pos,m.name);
    try{flush(room)}catch(error){if(had)map.set(m.pos,previous);else map.delete(m.pos);throw error}

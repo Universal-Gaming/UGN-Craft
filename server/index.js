@@ -2,19 +2,22 @@ import {growTree,sprouts} from '../src/orchard.js';
 import {vaults} from '../src/vaults.js';
 import {habitat} from './habitat.js';
 import {discordAuth} from './discord-auth.js';
-import {worldState} from './world-state.js';
+import {CONSTRUCTION_VERSION,supportsConstruction,constructionRoomMode,constructionToken} from '../src/construction-protocol.js';
+import {constructionReceipts,checkConstruction} from './construction.js';
+import {advancedName,validEdit,worldState} from './world-state.js';
 import {lockerState} from './locker-state.js';
 import {LOCKER_VERSION,lockerScope} from '../src/locker-protocol.js';
 import {snapshotFrames} from '../src/room-snapshot.js';
 // Node 22: load the ignored, server-local environment without changing the Pterodactyl startup command.
 try { process.loadEnvFile('.env'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 const worlds=worldState(process.env.WORLD_DIR||'./worlds');
+const constructionEnabled=process.env.UGN_CONSTRUCTION!=='0',receipts=constructionReceipts();
 const lockers=lockerState(process.env.WORLD_DIR||'./worlds');
 import {guestName} from '../src/session.js';
 import {WebSocketServer,WebSocket} from 'ws';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:118,terrainSnapshot:1,roomLocker:LOCKER_VERSION,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
+const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:118,terrainSnapshot:1,roomLocker:LOCKER_VERSION,construction:constructionEnabled?CONSTRUCTION_VERSION:0,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
 const wss=new WebSocketServer({server,maxPayload:4096});const rooms=new Map();
 function send(ws,msg){if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify(msg))}
 function broadcast(room,msg,except){for(const p of room.values())if(p.ws!==except)send(p.ws,msg)}
@@ -34,25 +37,55 @@ setInterval(()=>{
 for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{for(const room of rooms.values())persist(room);process.exit(0)});
 wss.on('connection',ws=>{if(wss.clients.size>maxClients){ws.close(1013);return}let room=null,key=null,id=randomUUID(),last=0,lastEdit=0,lastChat=0,lastAction=0,lastLocker=0;const timeout=setTimeout(()=>{if(!room)ws.close(1008)},10000);ws.on('error',()=>{});ws.on('message',raw=>{if(ws.readyState!==WebSocket.OPEN)return;let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;if(!room){if(m.type!=='join'||typeof m.room!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(m.room))return;const vault=m.preset==='vaults',wild=vault||m.preset==='wilds';
 if(wild&&(!Number.isSafeInteger(m.seed)||m.protocol!==108)){ws.close(1008);return}
-key=wild?(vault?'vaults.':'wilds.')+m.seed+'.'+m.room:m.room;if(!rooms.has(key))rooms.set(key,new Map());room=rooms.get(key);if(room.size>=maxRoom){room=null;ws.close(1013);return}clearTimeout(timeout);const name=guestName(m.name);const modern=m.protocol===108;
-if(modern&&!room.simulation){
- try{room.simulation=habitat(process.env.WORLD_DIR||'./worlds',key,Number.isSafeInteger(m.seed)?m.seed:42,worlds.get(key),wild,vault)}
+key=wild?(vault?'vaults.':'wilds.')+m.seed+'.'+m.room:m.room;
+const existing=rooms.get(key),name=guestName(m.name),modern=m.protocol===108;
+if(existing?.size>=maxRoom){ws.close(1013);return}
+let edits;try{edits=worlds.get(key)}catch{ws.close(1011,'World unavailable');return}
+const supports=supportsConstruction(m),hasAdvanced=[...edits.values()].some(advancedName);
+const mode=constructionRoomMode(existing?.construction,hasAdvanced,supports,constructionEnabled);
+const incompatible=reason=>{send(ws,{type:'room-incompatible',reason});ws.close(1008,'Room needs compatible client')};
+if(mode===null){incompatible('Advanced construction room · update UGN Craft or join another room');return}
+const candidate=existing??new Map();
+if(modern&&!candidate.simulation){
+ try{candidate.simulation=habitat(process.env.WORLD_DIR||'./worlds',key,Number.isSafeInteger(m.seed)?m.seed:42,edits,wild,vault)}
  catch{ws.close(1011,'Population unavailable');return}
 }
-let edits;try{edits=worlds.get(key)}catch{ws.close(1011,'World unavailable');return}
+if(mode&&(!Number.isSafeInteger(m.seed)||candidate.simulation?.seed!==m.seed)){incompatible('Room seed differs · join with the original seed');return}
 const frames=m.snapshot===1?snapshotFrames(edits):null;
 if(m.snapshot===1&&!frames){ws.close(1011,'Snapshot unavailable');return}
+candidate.construction=mode;room=candidate;rooms.set(key,room);clearTimeout(timeout);
 const locker=modern&&m.survival===true&&m.locker===LOCKER_VERSION?lockerScope(vault?'vaults':wild?'wilds':'classic',m.seed,m.room):null;
 room.set(id,{ws,state:null,name,modern,snapshot:!!frames,survival:m.survival===true,locker});
 const welcome={type:'welcome',trees:true,protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))};
 if(frames){welcome.snapshot=1;welcome.count=edits.size;}
 if(locker)welcome.locker=LOCKER_VERSION;
+if(room.construction)welcome.construction=CONSTRUCTION_VERSION;
 send(ws,welcome);
 // Queue an entire bounded snapshot in one event-loop turn. A live edit can
 // only be broadcast after the snapshot-end frame, never between its chunks.
 if(frames){for(const frame of frames){if(ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>4*1024*1024){ws.close(1013,'Snapshot backpressure');return}ws.send(JSON.stringify(frame));}}
 else{for(const [pos,name] of edits){if(ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>4*1024*1024){ws.close(1013,'Snapshot backpressure');return}ws.send(JSON.stringify({type:'edit',pos,name}));}}
-return}if(m.type==='locker-read'||m.type==='locker-op'){
+return}if(m.type==='build-status'||m.type==='build-edit'){
+ if(!room.construction||!constructionToken(m.id))return;
+ const prior=receipts.get(key,m.id);
+ if(prior){send(ws,prior);return}
+ if(m.type==='build-status'){send(ws,{type:'build-receipt',id:m.id,status:'unknown',reason:'Construction receipt unavailable'});return}
+ const reject=reason=>send(ws,receipts.record(key,m.id,{type:'build-receipt',id:m.id,status:'rejected',reason}));
+ if(Date.now()-lastEdit<80){reject('Building too quickly');return}lastEdit=Date.now();
+ try{
+  const player=room.get(id);
+  if(!player?.state){reject('Player position unavailable · try again');return}
+  if(!validEdit(m,true)){reject('Invalid construction request');return}
+  const [x,y,z]=m.pos.split(',').map(Number);
+  if(Math.hypot(x-player.state.x,y-player.state.y,z-player.state.z)>9){reject('Block out of reach');return}
+  const invalid=checkConstruction(m,room.simulation.read);
+  if(invalid){reject(invalid);return}
+  if(!worlds.edit(key,m,true)){reject('World edit limit reached');return}
+  const receipt=receipts.record(key,m.id,{type:'build-receipt',id:m.id,status:'accepted',pos:m.pos,name:m.name});
+  broadcast(room,{type:'edit',pos:m.pos,name:m.name});send(ws,receipt);
+ }catch{console.error('Construction save failed');reject('Construction could not be saved');}
+ return;
+}if(m.type==='locker-read'||m.type==='locker-op'){
  const player=room.get(id),scope=player?.locker;
  if(!scope)return;
  if(Date.now()-lastLocker<180)return;lastLocker=Date.now();

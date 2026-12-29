@@ -2,6 +2,8 @@ import {outfit,nameLabel} from './avatar.js';
 import {chat} from './chat.js';
 import {roomName,guestName} from './session.js';
 import {roomConnection,roomActionGate} from './room-connection.js';
+import {CONSTRUCTION_VERSION} from './construction-protocol.js';
+import {constructionClient} from './construction-client.js';
 import {LOCKER_VERSION} from './locker-protocol.js';
 import * as THREE from 'three';
 
@@ -16,14 +18,14 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  catch{label.textContent='Invalid multiplayer endpoint · world actions paused';return unavailable}
  const peers=new Map(),geo=new THREE.BoxGeometry(1,1,1),skin=new THREE.MeshLambertMaterial({color:0xcda17e});
  const self=guestName(params.get('name')),gate=roomActionGate();
- let lastSent=null,timer=0,heartbeat=0,lockerVersion=false;
+ let lastSent=null,timer=0,heartbeat=0,lockerVersion=false,incompatible='';
  function setLabel(text,online=false){
   if(label.textContent!==text)label.textContent=text;
   label.classList.toggle('online',online);
  }
  function summarize(){
   const names=[...peers.values()].map(p=>p.name);
-  setLabel('Online: '+(names.length+1)+(names.length?' · '+names.join(', '):''),true);
+  setLabel('Online: '+(names.length+1)+(names.length?' · '+names.join(', '):'')+(profile.construction===CONSTRUCTION_VERSION?' · Precision builds':' · Basic builds'),true);
  }
  function remove(id){
   const p=peers.get(id);if(!p)return;
@@ -46,20 +48,24 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
   p.target.set(m.x,m.y,m.z);p.yaw=m.yaw;
  }
  const messages=chat(text=>connection.send({type:'chat',text}));
+ const construction=constructionClient({send:m=>connection.send(m),newId:()=>crypto.randomUUID(),retry:()=>connection.retry(),settled:()=>profile.onLockerState?.()});
  const connection=roomConnection({
   socketFactory:()=>new WebSocket(url),
-  join:()=>({type:'join',protocol:108,snapshot:1,locker:LOCKER_VERSION,preset:profile.vault?'vaults':profile.wild?'wilds':'classic',seed,survival:params.get('mode')==='survival',room:roomName(params,seed),name:self}),
+  join:()=>({type:'join',protocol:108,snapshot:1,construction:CONSTRUCTION_VERSION,locker:LOCKER_VERSION,preset:profile.vault?'vaults':profile.wild?'wilds':'classic',seed,survival:params.get('mode')==='survival',room:roomName(params,seed),name:self}),
   onState(phase){
-   if(phase==='ready'){summarize();profile.onLockerState?.();return}
+   if(phase==='ready'){summarize();construction.ready(profile.construction===CONSTRUCTION_VERSION);profile.onLockerState?.();return}
+   if(phase==='incompatible'){setLabel(incompatible+' · world actions paused');return}
    setLabel(({connecting:'Connecting to hosted room',joining:'Joining hosted room',syncing:'Synchronizing terrain',retry:'Disconnected · reconnecting',stopped:'Room suspended'})[phase]+' · world actions paused');
   },
   onSnapshot:entries=>profile.onSnapshot?.(entries),
   onLost(){
    for(const id of peers.keys())remove(id);
-   profile.trees=false;lockerVersion=false;profile.onRoomLost?.();profile.onLockerState?.();lastSent=null;gate.reset();
+   profile.trees=false;profile.construction=0;lockerVersion=false;profile.onRoomLost?.();profile.onLockerState?.();lastSent=null;gate.reset();
   },
   onMessage(m){
-   if(m.type==='welcome'){lockerVersion=m.locker===LOCKER_VERSION;profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();if(connection.ready){summarize();profile.onLockerState?.()}return}
+   if(m.type==='room-incompatible'){incompatible=typeof m.reason==='string'?m.reason.slice(0,160):'Room needs a compatible client';construction.ready(false);return}
+   if(m.type==='build-receipt'){construction.receive(m);return}
+   if(m.type==='welcome'){profile.construction=m.construction===CONSTRUCTION_VERSION&&m.snapshot===1?CONSTRUCTION_VERSION:0;lockerVersion=m.locker===LOCKER_VERSION;profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();if(connection.ready){summarize();profile.onLockerState?.()}return}
    if(['locker-state','locker-receipt','locker-error'].includes(m.type)){if(lockerVersion)profile.onLockerMessage?.(m);return}
    if(m.type==='edit-rejected'){profile.onRoomRejected?.();connection.retry();return}
    if(['population','reward','hurt','pulse'].includes(m.type)){profile.receive?.(m);return}
@@ -74,14 +80,15 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  addEventListener('pagehide',()=>connection.stop());
  addEventListener('pageshow',e=>{if(e.persisted)connection.retry()});
  return {
-  get ready(){return connection.ready},get locker(){return connection.ready&&lockerVersion},get phase(){return connection.phase},
+  get ready(){return connection.ready},get construction(){return connection.ready&&profile.construction===CONSTRUCTION_VERSION},get buildPending(){return construction.pending},get locker(){return connection.ready&&lockerVersion},get phase(){return connection.phase},
   retry:()=>connection.retry(),suspend:()=>connection.stop(),roster:()=>connection.ready?[{name:self,self:true},...[...peers.values()].map(p=>({name:p.name,self:false}))]:[],
-  tryAction:()=>gate.take(connection.writable,performance.now()),
+  tryAction:()=>construction.pending?'wait':gate.take(connection.writable,performance.now()),
+  build:(edit,callback)=>connection.ready&&profile.construction===CONSTRUCTION_VERSION&&construction.start(edit,callback),
   peers:()=>[...peers.values()].map(p=>p.target),
   send:message=>connection.send(message),
   edit:(pos,name)=>connection.send({type:'edit',pos,name}),
   update(dt){
-   timer+=dt;heartbeat+=dt;
+   timer+=dt;heartbeat+=dt;construction.tick(connection.ready);
    if(timer>=.1){timer=0;
     if(connection.ready){
      const next=[camera.position.x,camera.position.y,camera.position.z,camera.rotation.y];
