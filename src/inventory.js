@@ -1,5 +1,6 @@
 import {armorCare,armorCondition,effectiveProtection} from './armor-integrity.js';
 import {commitRecipeBatch} from './recipe-transaction.js';
+import {canonicalHearthRecipe} from './hearth-fuels.js';
 import {recallBlock,recallSlot} from './material-recall.js';
 import {isLocalBuildState} from './slab-state.js';
 import {rationDetails,stageRation,ration} from './rations.js';
@@ -228,16 +229,16 @@ filter.onchange=()=>chooseCategory(filter.value);
 function toggle(){if(!opened&&profile.inventoryLocked?.())return;opened=!opened;overlay.hidden=!opened;keys.clear();if(opened){document.exitPointerLock?.();catalog();render();overlay.querySelector('#ugn-close').focus({preventScroll:true});}else{recipeNotice='';goalFilter=null;if(overlay.contains(document.activeElement))document.activeElement.blur();}}
 overlay.querySelector('#ugn-clear').onclick=()=>{slots[active]=null;render()};overlay.querySelector('#ugn-close').onclick=toggle;overlay.querySelector('input').oninput=()=>{part=null;recipeNotice='';catalog()};overlay.addEventListener('click',e=>{if(e.target===overlay)toggle()});addEventListener('keydown',e=>{if(document.querySelector('#ugn-atlas[open],#world-menu,#ugn-station[open],#ugn-room-locker[open],#ugn-chat[open],#ugn-death, #ugn-pause[open],#ugn-home[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&e.code!=='Escape')return;if(e.code==='KeyG'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();swapLayout();return;}
 if((e.code==='KeyE'&&!e.repeat)||(e.code==='Escape'&&opened)){e.preventDefault();toggle();}else if(/^Digit[1-9]$/.test(e.code)){active=Number(e.code.slice(-1))-1;render();}});
-function canCraftStation(recipe){return smelting.includes(recipe)&&allowed(recipe.output)}
+function canCraftStation(recipe){return !!canonicalHearthRecipe(recipe)&&allowed(recipe.output)&&entries.some(e=>e.name===recipe.output)&&Object.keys(recipe.ingredients).every(n=>allowed(n)&&entries.some(e=>e.name===n))}
 function canCraftWorkshop(recipe){return survival&&recipes.includes(recipe)&&allowed(recipe.output)&&entries.some(e=>e.name===recipe.output)&&Object.keys(recipe.ingredients).every(n=>allowed(n)&&entries.some(e=>e.name===n))}
-function commitPlacedRecipe(recipe,count,accept){
+function commitPlacedRecipe(recipe,count,accept,tracked=recipe){
  if(profile.inventoryLocked?.())return {ok:false,reason:'blocked'};
  if(!accept(recipe))return {ok:false,reason:'shortage'};
  let storage;try{storage=localStorage}catch{return {ok:false,reason:'save'}}
  const result=commitRecipeBatch(storage,craftKey,stock,recipe,count);if(!result.ok)return result;
- planner?.crafted(recipe);planner?.update();render();if(opened)catalog();onProgress('craft',recipe.output,recipe.count*count);return result;
+ planner?.crafted(tracked);planner?.update();render();if(opened)catalog();onProgress('craft',recipe.output,recipe.count*count);return result;
 }
-function craftStation(recipe,count){return commitPlacedRecipe(recipe,count,canCraftStation)}
+function craftStation(recipe,count){return commitPlacedRecipe(recipe,count,canCraftStation,canonicalHearthRecipe(recipe))}
 function craftWorkshop(recipe,count){return commitPlacedRecipe(recipe,count,canCraftWorkshop)}
 function workshopCategory(name){const id=entries.findIndex(e=>e.name===name);return id>=0?group(id):'Other'}
 function trackWorkshop(recipe){
