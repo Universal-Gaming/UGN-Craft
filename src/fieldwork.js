@@ -1,5 +1,6 @@
+import {homesteadFauna} from './homestead-fauna.js';
 import {wilds} from './wilds.js';
-export const products={...Object.fromEntries(wilds.map(w=>[w.animal,['Shears',w.drop,35]])),
+export const products={...Object.fromEntries(Object.entries(homesteadFauna).map(([kind,v])=>[kind,v.product])),...Object.fromEntries(wilds.map(w=>[w.animal,['Shears',w.drop,35]])),
  Sheep:['Shears','White Wool',25],Cow:['Bucket','Milk Bucket',30],
  Chicken:[null,'Egg',35],Glintback:['Shears','Glint Scale',40],
  Bristlewing:['Shears','Bristle Plume',40]
