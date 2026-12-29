@@ -1,3 +1,4 @@
+import {FARM_VERSION} from './farm-protocol.js';
 import {CHEST_VERSION} from './shared-chest-protocol.js';
 import {animalFood} from './breeding.js';
 import {CONTENT_PACK,contentCompatible,contentRoomFields} from './hosted-content.js';
@@ -22,7 +23,7 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  const peers=new Map(),geo=new THREE.BoxGeometry(1,1,1),skin=new THREE.MeshLambertMaterial({color:0xcda17e});
  const self=guestName(params.get('name')),gate=roomActionGate();
  const foods=new Set(Object.values(animalFood));
- let lastSent=null,lastFood=null,timer=0,heartbeat=0,lockerVersion=false,chestVersion=false,incompatible='';
+ let lastSent=null,lastFood=null,timer=0,heartbeat=0,lockerVersion=false,chestVersion=false,farmVersion=false,farmPoll=0,incompatible='';
  function setLabel(text,online=false){
   if(label.textContent!==text)label.textContent=text;
   label.classList.toggle('online',online);
@@ -55,7 +56,7 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  const construction=constructionClient({send:m=>connection.send(m),newId:()=>crypto.randomUUID(),retry:()=>connection.retry(),settled:()=>profile.onLockerState?.()});
  const connection=roomConnection({
   socketFactory:()=>new WebSocket(url),
-  join:()=>({type:'join',protocol:108,snapshot:1,construction:CONSTRUCTION_VERSION,locker:LOCKER_VERSION,chest:CHEST_VERSION,preset:profile.hostedPreset,contentPack:CONTENT_PACK,seed,survival:params.get('mode')==='survival',...contentRoomFields(profile.hostedPreset,roomName(params,seed),crypto.randomUUID()),name:self}),
+  join:()=>({type:'join',protocol:108,snapshot:1,construction:CONSTRUCTION_VERSION,locker:LOCKER_VERSION,chest:CHEST_VERSION,farm:FARM_VERSION,preset:profile.hostedPreset,contentPack:CONTENT_PACK,seed,survival:params.get('mode')==='survival',...contentRoomFields(profile.hostedPreset,roomName(params,seed),crypto.randomUUID()),name:self}),
   validateWelcome:m=>contentCompatible(profile.hostedPreset,m),
   onState(phase){
    if(phase==='ready'){summarize();construction.ready(profile.construction===CONSTRUCTION_VERSION);profile.onLockerState?.();return}
@@ -65,12 +66,13 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
   onSnapshot:entries=>profile.onSnapshot?.(entries),
   onLost(){
    for(const id of peers.keys())remove(id);
-   profile.trees=false;profile.construction=0;lockerVersion=chestVersion=false;profile.onRoomLost?.();profile.onLockerState?.();lastSent=null;gate.reset();
+   profile.trees=false;profile.construction=0;lockerVersion=chestVersion=farmVersion=false;profile.onFarmLost?.();profile.onRoomLost?.();profile.onLockerState?.();lastSent=null;gate.reset();
   },
   onMessage(m){
    if(m.type==='room-incompatible'){incompatible=typeof m.reason==='string'?m.reason.slice(0,160):'Room needs a compatible client';construction.ready(false);return}
    if(m.type==='build-receipt'){construction.receive(m);return}
-   if(m.type==='welcome'){profile.construction=m.construction===CONSTRUCTION_VERSION&&m.snapshot===1?CONSTRUCTION_VERSION:0;lockerVersion=m.locker===LOCKER_VERSION;chestVersion=m.chest===CHEST_VERSION;profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();if(connection.ready){summarize();profile.onLockerState?.()}return}
+   if(m.type==='welcome'){profile.construction=m.construction===CONSTRUCTION_VERSION&&m.snapshot===1?CONSTRUCTION_VERSION:0;lockerVersion=m.locker===LOCKER_VERSION;chestVersion=m.chest===CHEST_VERSION;farmVersion=m.farm===FARM_VERSION;profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();if(connection.ready){summarize();profile.onLockerState?.()}return}
+   if(['farm-state','farm-error'].includes(m.type)){if(farmVersion)profile.onFarmMessage?.(m);return}
    if(['chest-state','chest-receipt','chest-error'].includes(m.type)){if(chestVersion)profile.onChestMessage?.(m);return}
    if(['locker-state','locker-receipt','locker-error'].includes(m.type)){if(lockerVersion)profile.onLockerMessage?.(m);return}
    if(m.type==='edit-rejected'){profile.onRoomRejected?.();connection.retry();return}
@@ -86,7 +88,7 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  addEventListener('pagehide',()=>connection.stop());
  addEventListener('pageshow',e=>{if(e.persisted)connection.retry()});
  return {
-  get ready(){return connection.ready},get construction(){return connection.ready&&profile.construction===CONSTRUCTION_VERSION},get buildPending(){return construction.pending},get locker(){return connection.ready&&lockerVersion},get chest(){return connection.ready&&chestVersion},get phase(){return connection.phase},
+  get ready(){return connection.ready},get construction(){return connection.ready&&profile.construction===CONSTRUCTION_VERSION},get buildPending(){return construction.pending},get locker(){return connection.ready&&lockerVersion},get chest(){return connection.ready&&chestVersion},get farm(){return connection.ready&&farmVersion},get phase(){return connection.phase},
   retry:()=>connection.retry(),suspend:()=>connection.stop(),roster:()=>connection.ready?[{name:self,self:true},...[...peers.values()].map(p=>({name:p.name,self:false}))]:[],
   tryAction:()=>construction.pending?'wait':gate.take(connection.writable,performance.now()),
   build:(edit,callback)=>connection.ready&&profile.construction===CONSTRUCTION_VERSION&&construction.start(edit,callback),
@@ -95,7 +97,8 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
   edit:(pos,name)=>connection.send({type:'edit',pos,name}),
   update(dt,selectedFood=null){
    const heldFood=foods.has(selectedFood)?selectedFood:null;
-   timer+=dt;heartbeat+=dt;construction.tick(connection.ready);
+   timer+=dt;heartbeat+=dt;farmPoll+=dt;construction.tick(connection.ready);
+   if(connection.ready&&farmVersion&&farmPoll>=2){if(connection.send({type:'farm-read'}))farmPoll=0}
    if(timer>=.1){timer=0;
     if(connection.ready){
      const next=[camera.position.x,camera.position.y,camera.position.z,camera.rotation.y];

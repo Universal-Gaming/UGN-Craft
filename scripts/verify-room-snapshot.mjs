@@ -84,6 +84,24 @@ try{
  console.log('PASS new hosted presets negotiate content, isolate terrain/lockers, synchronize cooperative guardian rewards and persist clears');
  // Shared physical chest: two independent peers, acknowledged writes and replay.
  const pause=ms=>new Promise(r=>setTimeout(r,ms)),send=(c,m)=>c.ws.send(JSON.stringify(m));
+ // Farm actions are serialized at the host, not independently timed by each client.
+ const f1=await getClient('farm-test',true,{farm:1,construction:1}),f2=await getClient('farm-test',true,{farm:1,construction:1});
+ for(const c of [f1,f2]){await c.until(m=>m.some(v=>v.type==='snapshot-end'));assert.equal(c.messages[0].farm,1);send(c,{type:'position',x:1,y:10,z:2,yaw:0})}
+ const cropPos='1,9,2',soilPos='1,8,2';
+ send(f1,{type:'edit',pos:cropPos,name:null});await f2.until(m=>m.some(v=>v.type==='edit'&&v.pos===cropPos));await pause(140);
+ send(f1,{type:'edit',pos:soilPos,name:'Farmland'});await f2.until(m=>m.some(v=>v.type==='edit'&&v.pos===soilPos));await pause(140);
+ const farmAction=async(c,op,name,expected,id=randomUUID())=>{
+  send(c,{type:'build-edit',op,id,pos:cropPos,name,expected});await c.until(m=>m.some(v=>v.type==='build-receipt'&&v.id===id));return c.messages.find(v=>v.type==='build-receipt'&&v.id===id);
+ };
+ assert.equal((await farmAction(f1,'farm-plant','Wheat Crop',null)).status,'accepted');
+ await f2.until(m=>m.some(v=>v.type==='farm-state'&&v.rows.some(([p])=>p===cropPos)));await pause(100);
+ assert.equal((await farmAction(f2,'farm-water','Wheat Crop','Wheat Crop')).advance,20000);await pause(100);
+ assert.equal((await farmAction(f1,'farm-reap','Wheat Crop','Wheat Crop')).status,'rejected');await pause(100);
+ const [breakOne,breakTwo]=await Promise.all([farmAction(f1,'farm-break',null,'Wheat Crop'),farmAction(f2,'farm-break',null,'Wheat Crop')]);
+ assert.equal([breakOne,breakTwo].filter(m=>m.status==='accepted').length,1);
+ const saved=[breakOne,breakTwo].find(m=>m.status==='accepted');assert.equal(saved.count,1);
+ const f3=await getClient('farm-test',true,{farm:1,construction:1});await f3.until(m=>m.some(v=>v.type==='snapshot-end'));send(f3,{type:'build-status',id:saved.id});await f3.until(m=>m.some(v=>v.type==='build-receipt'&&v.id===saved.id));assert.deepEqual(f3.messages.find(v=>v.type==='build-receipt'&&v.id===saved.id),saved);
+ console.log('PASS shared farm plant, watering, harvest race and reconnect receipt through actual WebSocket');
  const options={preset:'abyss',contentPack:1,contentRoom:'chest-test',locker:1,chest:1,construction:1};
  const joinChest=()=>getClient('pack1-'+randomUUID(),true,options);
  const a1=await joinChest(),b1=await joinChest();
