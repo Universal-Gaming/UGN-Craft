@@ -161,5 +161,5 @@ export function installRoomLocker({network,profile,inv,keys,survival,notice=()=>
  // stale local cache. A reload also rebuilds the backpack from persisted data.
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  acquire();
- return {open,openChest:pos=>open(pos),bind(b,h){button=b;hint=h;render()},get blockedGameplay(){return blockedGameplay()}};
+ return {open,openChest:pos=>open(pos),bind(b,h){button=b;hint=h;render()},get canSyncBackpack(){return lockStatus==='owned'&&!!lockerModel&&!!chestModel&&!lockerModel.pending&&!chestModel.pending&&!lockerModel.disabled&&!chestModel.disabled},get blockedGameplay(){return blockedGameplay()}};
 }

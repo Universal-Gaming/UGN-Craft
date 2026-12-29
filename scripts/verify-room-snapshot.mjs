@@ -102,6 +102,18 @@ try{
  const saved=[breakOne,breakTwo].find(m=>m.status==='accepted');assert.equal(saved.count,1);
  const f3=await getClient('farm-test',true,{farm:1,construction:1});await f3.until(m=>m.some(v=>v.type==='snapshot-end'));send(f3,{type:'build-status',id:saved.id});await f3.until(m=>m.some(v=>v.type==='build-receipt'&&v.id===saved.id));assert.deepEqual(f3.messages.find(v=>v.type==='build-receipt'&&v.id===saved.id),saved);
  console.log('PASS shared farm plant, watering, harvest race and reconnect receipt through actual WebSocket');
+ // A private backpack mirrors only to the bearer of its device key.
+ const p1=await getClient('pack-private',true,{backpack:1}),p2=await getClient('pack-private',true,{backpack:1});
+ for(const c of [p1,p2]){await c.until(m=>m.some(v=>v.type==='snapshot-end'));assert.equal(c.messages[0].backpack,1)}
+ const token='c'.repeat(64),other='d'.repeat(64),saveId=randomUUID(),backpack={stock:[['Wheat',9]],armor:{},wear:[],integrity:[]};
+ send(p1,{type:'backpack-read',token});await p1.until(m=>m.some(v=>v.type==='backpack-state'&&v.revision===0));await pause(550);
+ send(p1,{type:'backpack-write',revision:0,id:saveId,snapshot:backpack});await p1.until(m=>m.some(v=>v.type==='backpack-state'&&v.revision===1));
+ assert.ok(!p2.messages.some(v=>v.type==='backpack-state'));send(p2,{type:'backpack-read',token:other});await p2.until(m=>m.some(v=>v.type==='backpack-state'&&v.revision===0));
+ const closed=once(p1.ws,'close');p1.ws.close();await closed;
+ const p3=await getClient('pack-private',true,{backpack:1});await p3.until(m=>m.some(v=>v.type==='snapshot-end'));send(p3,{type:'backpack-read',token});
+ await p3.until(m=>m.some(v=>v.type==='backpack-state'&&v.revision===1&&v.lastOp===saveId));assert.deepEqual(p3.messages.find(v=>v.type==='backpack-state').snapshot,backpack);
+ await pause(550);send(p3,{type:'backpack-write',revision:0,id:randomUUID(),snapshot:{...backpack,stock:[]}});await p3.until(m=>m.filter(v=>v.type==='backpack-state').length===2);assert.deepEqual(p3.messages.filter(v=>v.type==='backpack-state').at(-1).snapshot,backpack);
+ console.log('PASS private backpack sync, peer isolation, reconnect and stale revision protection through actual WebSocket');
  const options={preset:'abyss',contentPack:1,contentRoom:'chest-test',locker:1,chest:1,construction:1};
  const joinChest=()=>getClient('pack1-'+randomUUID(),true,options);
  const a1=await joinChest(),b1=await joinChest();
