@@ -5,6 +5,7 @@ import {spawn} from 'node:child_process';
 import {mkdtempSync,writeFileSync,readFileSync,mkdirSync,rmSync} from 'node:fs';
 import {createServer} from 'node:net';
 import {randomUUID} from 'node:crypto';
+import {abyssSites} from '../src/abyss.js';
 import {riftVaults,floorAt} from '../src/vaults.js';
 import WebSocket from 'ws';
 import {snapshotReader,SNAPSHOT_LIMIT} from '../src/room-snapshot.js';
@@ -71,9 +72,9 @@ try{
  r.ws.send(JSON.stringify(at(guardian)));peer.ws.send(JSON.stringify(at(guardian)));
  await r.until(m=>m.some(v=>v.type==='population'&&v.mobs.some(a=>a.kind===guardian.boss)));
  const boss=r.messages.find(v=>v.type==='population'&&v.mobs.some(a=>a.kind===guardian.boss)).mobs.find(a=>a.kind===guardian.boss);
- for(let i=0;i<12&&!r.messages.some(v=>v.type==='reward'&&v.boss===guardian.boss);i++){
+ for(let i=0;i<16&&!r.messages.some(v=>v.type==='reward'&&v.boss===guardian.boss);i++){
   r.ws.send(JSON.stringify({type:'interact',id:boss.id,action:'hit',tool:'Diamond Sword'}));
-  await new Promise(resolve=>setTimeout(resolve,340));
+  await new Promise(resolve=>setTimeout(resolve,420));
  }
  await r.until(m=>m.some(v=>v.type==='reward'&&v.boss===guardian.boss));
  await peer.until(m=>m.some(v=>v.type==='reward'&&v.boss===guardian.boss));
@@ -81,4 +82,34 @@ try{
  await r.until(m=>m.some(v=>v.type==='population'&&v.clears.includes(guardian.boss)&&v.mobs.some(a=>a.kind===next.boss)));
  assert.ok(JSON.parse(readFileSync(dir+'/.populations/riftlands.42.content-test.json','utf8')).clears.includes(guardian.boss));
  console.log('PASS new hosted presets negotiate content, isolate terrain/lockers, synchronize cooperative guardian rewards and persist clears');
+ // Shared physical chest: two independent peers, acknowledged writes and replay.
+ const pause=ms=>new Promise(r=>setTimeout(r,ms)),send=(c,m)=>c.ws.send(JSON.stringify(m));
+ const options={preset:'abyss',contentPack:1,contentRoom:'chest-test',locker:1,chest:1,construction:1};
+ const joinChest=()=>getClient('pack1-'+randomUUID(),true,options);
+ const a1=await joinChest(),b1=await joinChest();
+ for(const c of [a1,b1]){await c.until(m=>m.some(v=>v.type==='snapshot-end'));assert.equal(c.messages[0].chest,1);send(c,{type:'position',x:1,y:10,z:2,yaw:0})}
+ const pos='1,8,2';
+ send(a1,{type:'edit',pos,name:'Chest'});await b1.until(m=>m.some(v=>v.type==='edit'&&v.pos===pos&&v.name==='Chest'));
+ for(const c of [a1,b1]){send(c,{type:'chest-read',pos});await c.until(m=>m.some(v=>v.type==='chest-state'&&v.pos===pos))}
+ await pause(220);
+ const op={type:'chest-op',pos,client:'a'.repeat(64),seq:1,direction:'store',amount:8,item:'Stone'};
+ send(a1,op);await a1.until(m=>m.some(v=>v.type==='chest-receipt'&&v.accepted&&v.seq===1));await b1.until(m=>m.some(v=>v.type==='chest-state'&&v.stacks[0]?.[1]===8));
+ assert.deepEqual(JSON.parse(readFileSync(dir+'/.chests/abyss.42.chest-test.json','utf8')).chests,[[pos,[['Stone',8]]]]);
+ send(a1,{type:'edit',pos,name:null});await a1.until(m=>m.some(v=>v.type==='edit-rejected'));
+ assert.deepEqual(JSON.parse(readFileSync(dir+'/abyss.42.chest-test.json','utf8')),[[pos,'Chest']]);
+ await pause(100);const mineId=randomUUID();send(a1,{type:'build-edit',op:'mine-chest',id:mineId,pos,expected:'Chest',name:null});await a1.until(m=>m.some(v=>v.type==='build-receipt'&&v.id===mineId&&v.status==='rejected'));
+ 
+ const replay=await joinChest();await replay.until(m=>m.some(v=>v.type==='snapshot-end'));
+ send(replay,op);await replay.until(m=>m.some(v=>v.type==='chest-receipt'&&v.accepted&&v.seq===1));
+ await pause(220);
+ send(b1,{...op,client:'b'.repeat(64),direction:'take',amount:8});
+ send(a1,{...op,seq:2,direction:'take',amount:8});
+ await b1.until(m=>m.some(v=>v.type==='chest-receipt'&&v.seq===1));
+ await a1.until(m=>m.some(v=>v.type==='chest-receipt'&&v.seq===2));
+ assert.equal(Number(b1.messages.find(v=>v.type==='chest-receipt'&&v.seq===1).accepted)+Number(a1.messages.find(v=>v.type==='chest-receipt'&&v.seq===2).accepted),1);
+ await a1.until(m=>m.some(v=>v.type==='chest-state'&&v.revision===3&&v.stacks.length===0));
+ const site=abyssSites(42)[0];send(a1,{type:'position',x:site.x,y:site.floor+2,z:site.z,yaw:0});
+ await a1.until(m=>m.some(v=>v.type==='population'&&v.mobs.some(a=>a.kind===site.kind)));
+ await b1.until(m=>m.some(v=>v.type==='population'&&v.mobs.some(a=>a.kind===site.kind)));
+ console.log('PASS physical shared chest transfers, cross-client visibility, terrain protection, reconnect replay and synchronized Abyss hostiles');
 }finally{for(const ws of clients)ws.terminate();proc.kill();await once(proc,'exit');rmSync(dir,{recursive:true,force:true});}

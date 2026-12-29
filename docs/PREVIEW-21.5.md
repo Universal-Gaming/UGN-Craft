@@ -1,0 +1,7 @@
+# Preview 21.5 — Abyss & Homesteads
+
+- Shared multiplayer chests: open the chest, choose Shared chest, store or take registered stackable supplies. The server verifies position, room, reach, chest existence and receipt sequence; nonempty communal chests cannot be removed. The existing personal chest compartment is unchanged. Tools and equipment remain personal. Player bags are still client-authoritative; the storage is not an anti-cheat system.
+- Abyssal Reach: select the new preset in the world menu for a separate world and save scope. Find Basalt Reliquary and Echo Archive entrances on the atlas; step down into illuminated chambers, caches and subterranean hostile encounters. Old generators are unchanged.
+- Farming: first expedition journal grows with tilling, planting, ripe harvests and homestead meals. New crop plantings within four horizontal blocks of water at soil height grow 15 seconds faster. Crop growth bookkeeping is still local, not an authoritative multiplayer timer.
+- Construction: Irrigation terrace, Minehead bunker and Crew storehouse extend blueprints without resetting older completion records. Supply the materials yourself, then fill the terrace channel with water and till the soil.
+- Hosted server simulation 120, shared chest capability 1, protocol 108. Existing rooms and lockers are preserved.
