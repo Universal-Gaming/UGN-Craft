@@ -48,3 +48,10 @@ test('breeding still produces a calf and starts both parent cooldowns with held 
  assert.equal(sim.mobs.length,3);assert.ok(sim.mobs[2].baby>0);
  assert.ok(sim.mobs.slice(0,2).every(m=>m.cool>59&&!m.love));
 });
+test('creature HUD reports the active lure and recovery without saving transient state',async()=>{
+ const {describeCreature}=await import('../src/creature-focus.js');
+ assert.match(describeCreature({...cow,lured:true,cool:4.3},true).hint,/Following Wheat · Resting 5s/);
+ assert.match(describeCreature({...cow,lured:true,cool:0,harvest:4},true).hint,/Milk Bucket in 4s/);
+ assert.doesNotMatch(describeCreature({...cow,lured:true,flee:2},true).hint,/Following/);
+ assert.doesNotMatch(describeCreature({...cow,lured:true},false).hint,/Following/);
+});

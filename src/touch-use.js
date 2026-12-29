@@ -1,8 +1,7 @@
 import {ration} from './rations.js';
 import {crops} from './farming.js';
 import {rangedDelay} from './ranged.js';
-import {products} from './fieldwork.js';
-import {animalFood} from './breeding.js';
+import {husbandryIntent} from './husbandry.js';
 import {sprouts} from './orchard.js';
 
 const drink=name=>Boolean(ration(name)?.drink);
@@ -17,9 +16,8 @@ export function useLabel(item,survival,reeling=false,target=null){
  if(survival&&item?.category==='Armor')return 'Equip';
  if(['Map','Compass','Clock'].includes(name))return 'Read';
  if(survival&&target?.creature){
-  const kind=target.creature.kind,held=name??target.heldName??null;
-  if(animalFood[kind]===held)return 'Feed';
-  if(products[kind]?.[0]===held)return 'Gather';
+  const intent=husbandryIntent(target.creature,name??target.heldName??null);
+  if(intent)return intent.label;
  }
  if(survival&&drink(name))return 'Drink';
  if(survival&&ration(name))return Object.hasOwn(crops,name)&&block==='Farmland'?'Plant':'Eat';

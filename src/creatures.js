@@ -6,11 +6,10 @@ import {occludes} from './encounters.js';
 import {animals} from './animals.js';
 import {hostiles} from './hostiles.js';
 import {population,hostileNames} from './population.js';
-import {products} from './fieldwork.js';
-import {animalFood} from './breeding.js';
+import {husbandryIntent} from './husbandry.js';
 import {insideArea} from './world-library.js';
 import {installHostileWarning} from './hostile-warning.js';
-export function creatureController({profile,scene,world,blocks,camera,seed,preset,survival,network,inv,drops,damage,limit,freshTitle,onVictory}){
+export function creatureController({profile,scene,world,blocks,camera,seed,preset,survival,network,inv,drops,damage,limit,freshTitle,onVictory,notice=()=>{}}){
  const animal=animals(scene,world,blocks,camera,drops.spawn,profile.frontier),enemy=hostiles(scene);
  const shadows=contactShadows(scene,world,blocks,camera);
  const key=profile.key('ugncraft-mobs-v1'),visuals=new Map();let state,day=null,frame=[],timer=0,saveTime=0;
@@ -43,9 +42,13 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
  function update(dt,light,paused=false){
   if(sim){
    timer+=dt;saveTime+=dt;
-   if(timer>=.1){sim.step(timer,[{...camera.position,survival}],light,(_,n)=>damage(n));timer=0}
+   if(timer>=.1){
+    const held=inv.selectedItem?.name??(inv.selected===null?null:blocks[inv.selected]?.name);
+    const heldFood=survival&&!paused&&!profile.inventoryLocked?.()&&held&&inv.stock.get(held)>0?held:null;
+    sim.step(timer,[{...camera.position,survival,heldFood}],light,(_,n)=>damage(n));timer=0
+   }
    if(saveTime>2){saveTime=0;save()}
-   frame=sim.mobs;
+   frame=sim.mobs.map(m=>sim.lured.has(m.id)?{...m,lured:true}:m);
   }
   const active=new Set();
   for(const m of frame){
@@ -62,9 +65,19 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
  function interact(ray,range,action,tool){
   const target=focus(ray,range);
   if(!target)return false;
-  if(action==='use'&&products[target.kind]?.[0]!==tool&&animalFood[target.kind]!==tool)return false;
+  const intent=action==='use'?husbandryIntent(target,tool):null;
+  if(action==='use'&&!intent)return false;
   const msg={type:'interact',id:target.id,action,tool};
-  if(sim){const result=sim.act({...camera.position,survival},msg);if(!result)return false;reward(result);save()}else network.send?.(msg);
+  if(sim){
+   if(intent){
+    if(intent.reason){notice(intent.reason);return true}
+    if(profile.inventoryLocked?.()||intent.consume&&!(inv.stock.get(intent.consume)>0)){notice('Selected resource unavailable');return true}
+   }
+   const result=sim.act({...camera.position,survival},msg);
+   if(!result){if(intent){notice('Animal out of reach or blocked');return true}return false}
+   reward(result);save();
+   if(intent)notice(intent.product?'Collected '+intent.product:target.kind+' fed · Find another adult');
+  }else network.send?.(msg);
   return true;
  }
  return {update,focus,focusHit,interact,flush:save,get clears(){return sim?[...sim.clears]:clears},get rest(){return sim?.rest||rest},get day(){return day},positions:()=>frame};
