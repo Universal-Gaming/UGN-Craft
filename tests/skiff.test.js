@@ -13,8 +13,8 @@ function pond(){
  for(let x=-4;x<=4;x++)w.set([x,1,6].join(','),0);
  return w;
 }
-test('skiff item is appended and all matching plank recipes require six boards, two sticks and string',()=>{
- assert.equal(items.at(-1).name,skiffName);
+test('skiff retains its original registry index and all matching plank recipes require six boards, two sticks and string',()=>{
+ assert.equal(items[142].name,skiffName); // Preview 16-era ID; newer items append after it.
  const rs=recipes.filter(r=>r.output===skiffName);assert.equal(rs.length,9);
  assert.ok(rs.every(r=>r.count===1&&r.ingredients.Stick===2&&r.ingredients.String===1&&Object.values(r.ingredients).includes(6)));
 });
