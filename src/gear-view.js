@@ -1,3 +1,4 @@
+import {armorCondition,armorRepairQuote,effectiveProtection} from './armor-integrity.js';
 import {armorSlot,armorSlots,armorProtection} from './armor.js';
 import {displayName,nameMatches} from './content-names.js';
 import {condition,repairPlan} from './toolcare.js';
@@ -9,18 +10,19 @@ const node=(tag,className,text)=>{
 const button=(label,action,disabled=false)=>{
  const b=node('button','',label);b.type='button';b.disabled=disabled;b.onclick=action;return b;
 };
-export function gearView(grid,{entries,stock,wear,equipment,allowed,icon,query,select,equip,repair,notice}){
+export function gearView(grid,{entries,stock,wear,integrity,integrityError,equipment,allowed,icon,query,select,equip,repair,repairArmor,notice}){
  grid.replaceChildren();grid.dataset.gear='1';delete grid.dataset.recipes;
  const summary=node('section','ugn-gear-summary');
  const title=node('h3','','Armor loadout');
- const protection=node('strong','','Protection '+Math.round(armorProtection(equipment)*100)+'%');
+ const current=Math.round(effectiveProtection(equipment,integrity)*100),full=Math.round(armorProtection(equipment)*100);
+ const protection=node('strong','','Protection '+current+'%'+(current!==full?' / '+full+'% maintained':''));
  summary.append(title,protection);
  const slots=node('div','ugn-gear-slots');
  for(const slot of armorSlots){
   const name=equipment[slot],id=entries.findIndex(e=>e.name===name);
   const card=node('div','ugn-gear-slot');
   card.append(node('small','',slot));
-  if(id>=0)card.append(icon(id),node('span','',displayName(name)),button('Unequip',()=>equip(slot,null)));
+  if(id>=0){const c=armorCondition(integrity,name);card.append(icon(id),node('span','',displayName(name)),node('small','ugn-integrity-percent',c.percent+'% integrity'),button('Unequip',()=>equip(slot,null)))}
   else card.append(node('span','','Empty'));
   slots.append(card);
  }
@@ -28,19 +30,26 @@ export function gearView(grid,{entries,stock,wear,equipment,allowed,icon,query,s
  const portrait=document.createElement('canvas');portrait.width=64;portrait.height=80;portrait.className='ugn-loadout-portrait';portrait.setAttribute('aria-label','UGN expedition suit loadout preview');portrait.setAttribute('role','img');
  const theme=getComputedStyle(document.body);drawLoadout(portrait.getContext('2d'),equipment,theme.getPropertyValue('--trail-base').trim()||'#6250a1',theme.getPropertyValue('--trail-edge').trim()||'#d3c4ff');
  loadout.append(portrait,slots);summary.append(loadout);grid.append(summary);
- const status=node('p','ugn-gear-status',notice||'Select armor to equip it directly. Repair a worn tool with its matching resource.');status.setAttribute('role','status');grid.append(status);
+ const status=node('p','ugn-gear-status',notice||integrityError||'Equip armor or service worn equipment with its matching material.');status.setAttribute('role','status');grid.append(status);
  const owned=entries.map((e,id)=>({e,id})).filter(({e})=>allowed(e.name)&&stock.get(e.name)>0);
  const matches=({e})=>nameMatches(e.name,query);
- const armor=owned.filter(({e})=>armorSlot(e.name)&&equipment[armorSlot(e.name)]!==e.name).filter(matches);
+ const armor=owned.filter(({e})=>armorCondition(integrity,e.name)).filter(matches);
  const tools=owned.filter(({e})=>condition(wear,e.name)).filter(matches);
  function heading(text){grid.append(node('h3','ugn-gear-heading',text))}
- heading('Available armor');
- if(!armor.length)grid.append(node('p','ugn-gear-empty',query?'No matching armor.':'No unequipped armor carried.'));
+ heading('Armor maintenance');
+ if(!armor.length)grid.append(node('p','ugn-gear-empty',query?'No matching armor.':'Craft or collect armor to equip it here.'));
  for(const {e,id} of armor){
-  const row=node('article','ugn-gear-row'),label=node('div','ugn-gear-info');
-  label.append(node('strong','',displayName(e.name)),node('small','',armorSlot(e.name)+' · '+stock.get(e.name)+' owned'));
-  const equipButton=button('Equip',()=>equip(armorSlot(e.name),e.name));
-  equipButton.setAttribute('aria-label','Equip '+displayName(e.name));row.append(icon(id),label,equipButton);grid.append(row);
+  const p=armorRepairQuote(stock,integrity,e.name,allowed),slot=armorSlot(e.name),active=equipment[slot]===e.name;
+  const row=node('article','ugn-gear-row ugn-tool-row ugn-armor-row'),label=node('div','ugn-gear-info');
+  label.append(node('strong','',displayName(e.name)),node('small','',slot+' · '+(active?'Equipped':stock.get(e.name)+' owned')+' · '+p.percent+'% integrity'));
+  const bar=node('progress','');bar.max=p.max;bar.value=p.left;bar.dataset.condition=p.percent<=10?'critical':p.percent<=25?'low':'good';bar.setAttribute('aria-label',displayName(e.name)+' integrity');label.append(bar);
+  const actions=node('div','ugn-gear-actions');
+  if(!active){const equipButton=button('Equip',()=>equip(slot,e.name));equipButton.setAttribute('aria-label','Equip '+displayName(e.name));actions.append(equipButton)}
+  const service=button(p.used?'Service · 1 '+displayName(p.material):'Fully maintained',()=>repairArmor(e.name,p.material),!p.ready||!!integrityError);
+  service.setAttribute('aria-label','Service '+displayName(e.name)+' with one '+displayName(p.material));
+  actions.append(service);row.append(icon(id),label,actions);
+  if(p.used)row.append(node('small','ugn-gear-cost','Restores '+p.restore+' integrity · '+p.materials+' '+displayName(p.material)+' owned'));
+  grid.append(row);
  }
  heading('Tool maintenance');
  if(!tools.length)grid.append(node('p','ugn-gear-empty',query?'No matching tools.':'Craft or collect a tool to maintain it here.'));

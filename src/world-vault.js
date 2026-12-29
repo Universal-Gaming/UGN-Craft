@@ -1,3 +1,4 @@
+import {readIntegrity} from './armor-integrity.js';
 import {newWorldId,normalizeWorld,validWorldId} from './world-library.js';
 import {validCheckpoint} from './checkpoint.js';
 import {worldLibraryKey,worldStateKey,worldStateKeys,worldStateSlots} from './world-state.js';
@@ -38,6 +39,7 @@ function validState(slot,raw){
  if(!safeTree(v))return false;
  if(slot.endsWith(':plan'))return Array.isArray(v)&&v.length===4&&typeof v[0]==='boolean'&&short(v[1])&&amount(v[2])&&stock(v[3]);
  if(slot.endsWith(':armor'))return plain(v)&&Object.values(v).every(short);
+ if(slot.endsWith(':integrity'))return readIntegrity(v)!==null;
  if(slot.endsWith(':wear')||slot.endsWith('-stock'))return stock(v);
  if(slot.endsWith('-bar'))return hotbar(v)&&(!Object.hasOwn(v,'reserve')||hotbar(v.reserve));
  switch(slot){

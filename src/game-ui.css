@@ -627,3 +627,7 @@ body.ugn-title-flow #ugn-sample,body:has(dialog[open],#ugn-inventory:not([hidden
 .ugn-hearth-icon img,.ugn-hearth-icon canvas{width:28px;height:28px;object-fit:contain;image-rendering:pixelated}
 #ugn-station .ugn-hearth-queue-row button{min-height:44px;padding:6px 10px;font-size:12px}
 @media(max-width:360px){#ugn-station.ugn-hearth{padding:12px}.ugn-hearth-queue-row{gap:5px;padding:4px;grid-template-columns:25px minmax(0,1fr) auto}.ugn-hearth-icon{width:25px}}
+
+.ugn-gear-slot .ugn-integrity-percent{color:#b9e6dc;font-size:11px;font-variant-numeric:tabular-nums}
+.ugn-armor-row .ugn-gear-actions button{min-height:42px}
+.ugn-armor-row .ugn-gear-info progress{height:8px}
