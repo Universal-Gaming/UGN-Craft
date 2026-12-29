@@ -694,6 +694,10 @@ else if(item.name==='Blaze Rod')draw(['.........oo','........oho','.......ohmo',
 else if(item.kind==='bucket'){palette.m='#aeb5be';palette.h='#e3e8ed';palette.d='#68717e';palette.o='#343c48';palette.f=shade(1);draw(['..oooooooo..','.ohhhhhhhddo','ohffffffffdo','ohffffffffdo','.ohmmmmmmdo.','.ohmmmmmmdo.','..ohmmmmdo..','..ohmmmmdo..','...oddddo...','...oooooo...'],2,3);}
 else if(item.name==='Flint and Steel')draw(['..oooo.....','.ohhdo.....','ohdo.......','ohdo...ooo.','.ohdo.omddo','..ooo.omddo','......oddo.','.......oo..'],2,4);
 else if(item.kind==='shears')draw(['oo......oo','oh......ho','ohh....hho','.ohh..hho.','..ohhhho..','...oddo...','..oo.oo...','.obo.obo..','obo...obo.','ooo...ooo.'],3,3);
+else if(item.kind==='skiff'){
+ Object.assign(palette,{t:'#64dfd4',v:'#68568b'});
+ draw(['.....oo.....','....ohho....','...ohmmho...','..ohmmmdho..','..ohbmbdho..','..ohtttdho..','..ohbmbdho..','..ohmmmdho..','..ohmmmdho..','...ovvvo....','....ooo.....'],2,2);
+}
 else if(item.kind==='fish')draw(['....oooo....','..oohhmdoo..','ohhmmmmddooo','ohmmmmddddho','.oddddddooo.','...oooo.....','....o.......'],2,5);
 else if(item.kind==='bowl')draw(['..oooooooo..','.ohmmmmmmhdo','ohmrmgrmrmdo','oddddddddddo','.obbbbbbbbo.','..obbbbbbo..','...oooooo...'],2,5);
 else if(item.kind==='shield'){
@@ -731,3 +735,5 @@ items.push({name:'River Trout',color:0xe7927c,kind:'fish',category:'Resources'},
 
 items.push(...wildItems);
 items.push(...relics,blade);
+
+items.push({name:'Reed Skiff',color:0xb58b57,kind:'skiff',category:'Tools'});

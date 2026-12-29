@@ -51,3 +51,5 @@ recipes.push(...wildRecipes);
 recipes.push(forge);
 add('Red Bed',1,{'Pale Oak Planks':3,'White Wool':3});
 add('Lantern',1,{Torch:1,'Copper Ingot':2,Glass:1});
+// Portable local river transport, crafted from any matching plank species.
+for(const wood of ['Oak','Birch','Spruce','Jungle','Acacia','Dark Oak','Mangrove','Cherry','Pale Oak'])add('Reed Skiff',1,{[wood+' Planks']:6,Stick:2,String:1});
