@@ -33,7 +33,7 @@ export function installRoomLocker({network,profile,inv,keys,survival,notice=()=>
   if(!network.locker)return (journal?.pending?'Pending transfer preserved · ':'')+(network.ready?'This host has not enabled room lockers. Personal chests still work.':'Room connection pending.');
   return journal?.pending?'Transfer recovery pending.':'Shared supplies · any Survival player in this room can withdraw them.';
  }
- function enabled(){return lockStatus==='owned'&&!!journal&&!journal.disabled&&network.locker&&stacks!==null&&!journal.pending}
+ function enabled(){return lockStatus==='owned'&&!!journal&&!journal.disabled&&!network.buildPending&&network.locker&&stacks!==null&&!journal.pending}
  function ensureDialog(){
   if(dialog)return dialog;
   const d=document.createElement('dialog');d.id='ugn-room-locker';d.className='ugn-menu ugn-storage ugn-locker ugn-dual-storage';

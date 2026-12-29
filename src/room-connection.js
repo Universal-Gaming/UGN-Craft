@@ -33,6 +33,7 @@ export function roomConnection({socketFactory,join,onState=()=>{},onMessage=()=>
    if(!valid())return;
    let m;try{m=JSON.parse(e.data)}catch{return}
    if(!m||typeof m!=='object'||Array.isArray(m)||typeof m.type!=='string')return;
+   if(m.type==='room-incompatible'&&phase==='joining'){invalidate();onLost();onMessage(m);state('incompatible');return}
    if(m.type==='welcome'){
     if(phase!=='joining'||typeof m.id!=='string')return;
     if(m.snapshot===1){
