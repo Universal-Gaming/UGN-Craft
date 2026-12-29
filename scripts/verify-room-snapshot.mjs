@@ -4,6 +4,8 @@ import {once} from 'node:events';
 import {spawn} from 'node:child_process';
 import {mkdtempSync,writeFileSync,readFileSync,mkdirSync,rmSync} from 'node:fs';
 import {createServer} from 'node:net';
+import {randomUUID} from 'node:crypto';
+import {riftVaults,floorAt} from '../src/vaults.js';
 import WebSocket from 'ws';
 import {snapshotReader,SNAPSHOT_LIMIT} from '../src/room-snapshot.js';
 
@@ -16,10 +18,10 @@ writeFileSync(dir+'/disk.json',JSON.stringify([['0,0,0','Stone']]));
 mkdirSync(dir+'/disk.json.tmp');
 const proc=spawn(process.execPath,[process.env.UGN_SERVER_ENTRY||'server/index.js'],{env:{...process.env,PORT:String(port),WORLD_DIR:dir},stdio:['ignore','pipe','inherit']});
 const clients=[];
-async function getClient(room,snapshot=true){
+async function getClient(room,snapshot=true,extra={}){
  const ws=new WebSocket('ws://127.0.0.1:'+port);clients.push(ws);let messages=[];
  ws.on('message',b=>messages.push(JSON.parse(b)));
- await once(ws,'open');ws.send(JSON.stringify({type:'join',room,protocol:108,preset:'classic',seed:42,snapshot:snapshot?1:undefined,survival:true}));
+ await once(ws,'open');ws.send(JSON.stringify({type:'join',room,protocol:108,preset:'classic',seed:42,snapshot:snapshot?1:undefined,survival:true,...extra}));
  return {ws,messages,async until(f){for(let i=0;i<200;i++){if(f(messages))return;await new Promise(r=>setTimeout(r,50))}throw Error('Timed out '+f)}}
 }
 try{
@@ -47,4 +49,36 @@ try{
  const c=await getClient('empty');await c.until(m=>m.some(v=>v.type==='snapshot-end'));assert.equal(c.messages[0].count,0);
  assert.equal(c.ws.readyState,WebSocket.OPEN);
  console.log('PASS failed rooms do not take the server down; valid empty rooms still join');
+
+ // Verify content-pack negotiation, namespaced terrain, shared locker access
+ // and co-op guardian state against both source and bundled server.
+ const joinPack=(preset,pack=1)=>getClient('pack1-'+randomUUID(),true,{preset,contentPack:pack,contentRoom:'content-test',locker:1});
+ const invalid=await joinPack('riftlands',0);
+ await invalid.until(m=>m.some(v=>v.type==='room-incompatible'));
+ assert.ok(!invalid.messages.some(m=>m.type==='welcome'));
+ const h=await joinPack('homestead'),r=await joinPack('riftlands'),peer=await joinPack('riftlands');
+ for(const [client,preset] of [[h,'homestead'],[r,'riftlands'],[peer,'riftlands']]){
+  await client.until(m=>m.some(v=>v.type==='snapshot-end'));
+  assert.equal(client.messages[0].contentPack,1);assert.equal(client.messages[0].preset,preset);assert.equal(client.messages[0].locker,1);
+ }
+ r.ws.send(JSON.stringify({type:'edit',pos:'1,0,2',name:'Stone'}));
+ await peer.until(m=>m.some(v=>v.type==='edit'&&v.pos==='1,0,2'));
+ assert.ok(!h.messages.some(v=>v.type==='edit'&&v.pos==='1,0,2'));
+ assert.deepEqual(JSON.parse(readFileSync(dir+'/riftlands.42.content-test.json','utf8')),[['1,0,2','Stone']]);
+ h.ws.send(JSON.stringify({type:'locker-read'}));r.ws.send(JSON.stringify({type:'locker-read'}));
+ await h.until(m=>m.some(v=>v.type==='locker-state'));await r.until(m=>m.some(v=>v.type==='locker-state'));
+ const [guardian,next]=riftVaults,at=v=>({type:'position',x:v.x,y:floorAt(42,v)+2,z:v.z+1,yaw:0});
+ r.ws.send(JSON.stringify(at(guardian)));peer.ws.send(JSON.stringify(at(guardian)));
+ await r.until(m=>m.some(v=>v.type==='population'&&v.mobs.some(a=>a.kind===guardian.boss)));
+ const boss=r.messages.find(v=>v.type==='population'&&v.mobs.some(a=>a.kind===guardian.boss)).mobs.find(a=>a.kind===guardian.boss);
+ for(let i=0;i<12&&!r.messages.some(v=>v.type==='reward'&&v.boss===guardian.boss);i++){
+  r.ws.send(JSON.stringify({type:'interact',id:boss.id,action:'hit',tool:'Diamond Sword'}));
+  await new Promise(resolve=>setTimeout(resolve,340));
+ }
+ await r.until(m=>m.some(v=>v.type==='reward'&&v.boss===guardian.boss));
+ await peer.until(m=>m.some(v=>v.type==='reward'&&v.boss===guardian.boss));
+ r.ws.send(JSON.stringify(at(next)));
+ await r.until(m=>m.some(v=>v.type==='population'&&v.clears.includes(guardian.boss)&&v.mobs.some(a=>a.kind===next.boss)));
+ assert.ok(JSON.parse(readFileSync(dir+'/.populations/riftlands.42.content-test.json','utf8')).clears.includes(guardian.boss));
+ console.log('PASS new hosted presets negotiate content, isolate terrain/lockers, synchronize cooperative guardian rewards and persist clears');
 }finally{for(const ws of clients)ws.terminate();proc.kill();await once(proc,'exit');rmSync(dir,{recursive:true,force:true});}
