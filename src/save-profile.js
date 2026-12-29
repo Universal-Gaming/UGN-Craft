@@ -1,5 +1,6 @@
 // Keep the old single-player keys intact. Online player progress is local to
 // this device and room; it is not a server-authoritative inventory.
+import {hostedPreset} from './hosted-content.js';
 import {roomName} from './session.js';
 import {validWorldId} from './world-library.js';
 
@@ -8,15 +9,16 @@ export function saveProfile(params, hostname, seed, fallbackEndpoint='') {
   const endpoint=params.get('play')==='local'?'':discord?'discord-activity':(params.get('server')||fallbackEndpoint);
   const online=Boolean(endpoint),room=online?roomName(params,seed):null;
   const worldId=online?null:validWorldId(params.get('world_id'));
-  const vault=online&&params.get('world_preset')==='vaults';
-  const wild=vault||online&&params.get('world_preset')==='wilds';
-  const scope=online?':online:'+encodeURIComponent(endpoint)+':'+encodeURIComponent(room)+(vault?':vaults':wild?':wilds':''):worldId?':world:'+worldId:'';
+  const hosted=online?hostedPreset(params.get('world_preset')):null;
+  const vault=hosted==='vaults',homestead=hosted==='homestead';
+  const wild=vault||hosted==='wilds'||homestead;
+  const scope=online?':online:'+encodeURIComponent(endpoint)+':'+encodeURIComponent(room)+(homestead?':homestead':vault?':vaults':wild?':wilds':''):worldId?':world:'+worldId:'';
   // Explicit browser rooms retain their existing world cache path. Discord
   // previously read the local seed cache, which could cross-contaminate rooms.
-  const worldKey=(vault?'ugncraft-vaults-v1:':wild?'ugncraft-wilds-v1:':'ugncraft-world-v5:')+seed+(online&&discord?':discord:'+encodeURIComponent(room):
+  const worldKey=(homestead?'ugncraft-homestead-v1:':vault?'ugncraft-vaults-v1:':wild?'ugncraft-wilds-v1:':'ugncraft-world-v5:')+seed+(online&&discord?':discord:'+encodeURIComponent(room):
     online?':online:'+encodeURIComponent(endpoint)+':'+encodeURIComponent(params.get('room')||'seed-'+seed):scope);
   return {
-    online,discord,room,worldKey,worldId,wild,vault,
+    online,discord,room,worldKey,worldId,wild,vault,homestead,hostedPreset:hosted,
     key(prefix,legacySeed=seed){return prefix+':'+legacySeed+scope;},
     checkpointKey:'ugncraft-checkpoint-v1:'+seed+':'+(params.get('mode')==='survival'?'survival':'creative')+scope
   };

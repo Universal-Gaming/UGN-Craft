@@ -1,3 +1,4 @@
+import {CONTENT_PACK,hostedPreset,needsContentPack,contentRoomName} from '../src/hosted-content.js';
 import {growTree,sprouts} from '../src/orchard.js';
 import {vaults} from '../src/vaults.js';
 import {habitat} from './habitat.js';
@@ -17,7 +18,7 @@ import {guestName} from '../src/session.js';
 import {WebSocketServer,WebSocket} from 'ws';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:118,terrainSnapshot:1,roomLocker:LOCKER_VERSION,construction:constructionEnabled?CONSTRUCTION_VERSION:0,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
+const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:119,contentPack:CONTENT_PACK,terrainSnapshot:1,roomLocker:LOCKER_VERSION,construction:constructionEnabled?CONSTRUCTION_VERSION:0,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
 const wss=new WebSocketServer({server,maxPayload:4096});const rooms=new Map();
 function send(ws,msg){if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify(msg))}
 function broadcast(room,msg,except){for(const p of room.values())if(p.ws!==except)send(p.ws,msg)}
@@ -35,9 +36,11 @@ setInterval(()=>{
  }
 },100).unref();
 for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{for(const room of rooms.values())persist(room);process.exit(0)});
-wss.on('connection',ws=>{if(wss.clients.size>maxClients){ws.close(1013);return}let room=null,key=null,id=randomUUID(),last=0,lastEdit=0,lastChat=0,lastAction=0,lastLocker=0;const timeout=setTimeout(()=>{if(!room)ws.close(1008)},10000);ws.on('error',()=>{});ws.on('message',raw=>{if(ws.readyState!==WebSocket.OPEN)return;let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;if(!room){if(m.type!=='join'||typeof m.room!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(m.room))return;const vault=m.preset==='vaults',wild=vault||m.preset==='wilds';
+wss.on('connection',ws=>{if(wss.clients.size>maxClients){ws.close(1013);return}let room=null,key=null,id=randomUUID(),last=0,lastEdit=0,lastChat=0,lastAction=0,lastLocker=0;const timeout=setTimeout(()=>{if(!room)ws.close(1008)},10000);ws.on('error',()=>{});ws.on('message',raw=>{if(ws.readyState!==WebSocket.OPEN)return;let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;if(!room){if(m.type!=='join'||typeof m.room!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(m.room))return;const preset=hostedPreset(m.preset),vault=preset==='vaults',wild=vault||preset==='wilds'||preset==='homestead';
+if(needsContentPack(preset)&&(m.contentPack!==CONTENT_PACK||m.snapshot!==1)){send(ws,{type:'room-incompatible',reason:'This world requires the matching content pack and terrain snapshots'});ws.close(1008,'Incompatible content pack');return}
+const roomName=contentRoomName(preset,m);if(!roomName){ws.close(1008,'Invalid content room');return}
 if(wild&&(!Number.isSafeInteger(m.seed)||m.protocol!==108)){ws.close(1008);return}
-key=wild?(vault?'vaults.':'wilds.')+m.seed+'.'+m.room:m.room;
+key=wild?preset+'.'+m.seed+'.'+roomName:roomName;
 const existing=rooms.get(key),name=guestName(m.name),modern=m.protocol===108;
 if(existing?.size>=maxRoom){ws.close(1013);return}
 let edits;try{edits=worlds.get(key)}catch{ws.close(1011,'World unavailable');return}
@@ -47,16 +50,17 @@ const incompatible=reason=>{send(ws,{type:'room-incompatible',reason});ws.close(
 if(mode===null){incompatible('Advanced construction room · update UGN Craft or join another room');return}
 const candidate=existing??new Map();
 if(modern&&!candidate.simulation){
- try{candidate.simulation=habitat(process.env.WORLD_DIR||'./worlds',key,Number.isSafeInteger(m.seed)?m.seed:42,edits,wild,vault)}
+ try{candidate.simulation=habitat(process.env.WORLD_DIR||'./worlds',key,Number.isSafeInteger(m.seed)?m.seed:42,edits,wild,vault,preset)}
  catch{ws.close(1011,'Population unavailable');return}
 }
 if(mode&&(!Number.isSafeInteger(m.seed)||candidate.simulation?.seed!==m.seed)){incompatible('Room seed differs · join with the original seed');return}
 const frames=m.snapshot===1?snapshotFrames(edits):null;
 if(m.snapshot===1&&!frames){ws.close(1011,'Snapshot unavailable');return}
 candidate.construction=mode;room=candidate;rooms.set(key,room);clearTimeout(timeout);
-const locker=modern&&m.survival===true&&m.locker===LOCKER_VERSION?lockerScope(vault?'vaults':wild?'wilds':'classic',m.seed,m.room):null;
+const locker=modern&&m.survival===true&&m.locker===LOCKER_VERSION?lockerScope(preset,m.seed,roomName):null;
 room.set(id,{ws,state:null,name,modern,snapshot:!!frames,survival:m.survival===true,locker});
 const welcome={type:'welcome',trees:true,protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))};
+if(needsContentPack(preset)){welcome.contentPack=CONTENT_PACK;welcome.preset=preset;}
 if(frames){welcome.snapshot=1;welcome.count=edits.size;}
 if(locker)welcome.locker=LOCKER_VERSION;
 if(room.construction)welcome.construction=CONSTRUCTION_VERSION;

@@ -1,3 +1,4 @@
+import {CONTENT_PACK,contentCompatible,contentRoomFields} from './hosted-content.js';
 import {outfit,nameLabel} from './avatar.js';
 import {chat} from './chat.js';
 import {roomName,guestName} from './session.js';
@@ -51,7 +52,8 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  const construction=constructionClient({send:m=>connection.send(m),newId:()=>crypto.randomUUID(),retry:()=>connection.retry(),settled:()=>profile.onLockerState?.()});
  const connection=roomConnection({
   socketFactory:()=>new WebSocket(url),
-  join:()=>({type:'join',protocol:108,snapshot:1,construction:CONSTRUCTION_VERSION,locker:LOCKER_VERSION,preset:profile.vault?'vaults':profile.wild?'wilds':'classic',seed,survival:params.get('mode')==='survival',room:roomName(params,seed),name:self}),
+  join:()=>({type:'join',protocol:108,snapshot:1,construction:CONSTRUCTION_VERSION,locker:LOCKER_VERSION,preset:profile.hostedPreset,contentPack:CONTENT_PACK,seed,survival:params.get('mode')==='survival',...contentRoomFields(profile.hostedPreset,roomName(params,seed),crypto.randomUUID()),name:self}),
+  validateWelcome:m=>contentCompatible(profile.hostedPreset,m),
   onState(phase){
    if(phase==='ready'){summarize();construction.ready(profile.construction===CONSTRUCTION_VERSION);profile.onLockerState?.();return}
    if(phase==='incompatible'){setLabel(incompatible+' · world actions paused');return}

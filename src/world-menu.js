@@ -1,3 +1,4 @@
+import {hostedPreset,hostedPresets} from './hosted-content.js';
 import {copyWorld} from './world-copy.js';
 import {createWorldBackup,readWorldBackup,restoreWorldBackup,MAX_BACKUP_BYTES} from './world-vault.js';
 import {roomName} from './session.js';
@@ -16,7 +17,7 @@ export function installWorldMenu(seed,flush,profile,{titleOnly=false}={}){
     url.searchParams.set('seed',String(value));url.searchParams.set('mode',mode);url.searchParams.set('play',online?'online':'local');
     if(online){
       url.searchParams.delete('world_id');url.searchParams.delete('world_size');url.searchParams.delete('world_preset');
-      if(['wilds','vaults'].includes(preset))url.searchParams.set('world_preset',preset);
+      if(preset!=='classic'&&hostedPresets.includes(preset))url.searchParams.set('world_preset',preset);
       if(!profile.discord)url.searchParams.set('server',current.get('server')||'wss://craft.universalgaming.us');
       url.searchParams.set('name',playerName.trim().slice(0,32)||'Guest');
       const room=current.get('room')||(profile.discord?roomName(current,seed):'ugn-test'),suffix='-'+seed;
@@ -42,8 +43,8 @@ export function installWorldMenu(seed,flush,profile,{titleOnly=false}={}){
     if(onReturn)dialog.querySelector('[data-return]').textContent='Back';
     function sync(){
       const online=fields.connection.value==='online';
-      dialog.querySelector('[data-local]').hidden=online;dialog.querySelector('[data-legacy]').hidden=online;dialog.querySelector('[data-world-name]').hidden=online;dialog.querySelector('[data-size]').hidden=online;for(const o of fields.preset.options)o.disabled=o.hidden=online&&!['classic','wilds','vaults'].includes(o.value);
-      fields.preset.value=online?(['vaults','wilds'].includes(current.get('world_preset'))?current.get('world_preset'):'classic'):'vaults';dialog.querySelector('[data-room]').hidden=!online;dialog.querySelector('[data-invite]').hidden=!online;
+      dialog.querySelector('[data-local]').hidden=online;dialog.querySelector('[data-legacy]').hidden=online;dialog.querySelector('[data-world-name]').hidden=online;dialog.querySelector('[data-size]').hidden=online;for(const o of fields.preset.options)o.disabled=o.hidden=online&&!hostedPresets.includes(o.value);
+      fields.preset.value=online?hostedPreset(current.get('world_preset')):'vaults';dialog.querySelector('[data-room]').hidden=!online;dialog.querySelector('[data-invite]').hidden=!online;
       dialog.querySelector('[data-form-title]').textContent=online?'Hosted room · match room, seed and generation':'Create a world';
       dialog.querySelector('[data-launch]').textContent=online?'Enter room':'Start new world';
     }
