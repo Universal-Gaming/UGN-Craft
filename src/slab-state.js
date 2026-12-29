@@ -10,6 +10,6 @@ export function slabPieces(block){return block?.slabState==='joined'?2:1}
 export function slabVariants(blocks){
  return blocks.filter(b=>b.shape==='slab'&&!b.slabState).flatMap(b=>[
   {...b,name:slabStateName(b.name,'upper'),baseName:b.name,shape:'slabUpper',slabState:'upper',internal:true},
-  {...b,name:slabStateName(b.name,'joined'),baseName:b.name,shape:'slabJoined',slabState:'joined',internal:true}
+  {...b,name:slabStateName(b.name,'joined'),baseName:b.name,shape:undefined,slabState:'joined',internal:true}
  ]);
 }
