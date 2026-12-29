@@ -91,7 +91,7 @@ return}if(m.type==='build-status'||m.type==='build-edit'){
   if(Math.hypot(x-player.state.x,y-player.state.y,z-player.state.z)>9){reject('Block out of reach');return}
   const invalid=m.op==='mine-chest'?(m.expected!=='Chest'||m.name!==null||room.simulation.read(x,y,z)!=='Chest'?'Chest changed · retry':chests.hasContents(key,m.pos)?'Empty the shared chest before mining':null):checkConstruction(m,room.simulation.read);
   if(invalid){reject(invalid);return}
-  if(m.name!=='Chest'&&chests.hasContents(key,m.pos)){reject('Empty the shared chest before mining');return}
+  if(m.name!=='Chest'&&worlds.get(key).get(m.pos)==='Chest'&&chests.hasContents(key,m.pos)){reject('Empty the shared chest before mining');return}
   if(!worlds.edit(key,m,true)){reject('World edit limit reached');return}
   const receipt=receipts.record(key,m.id,{type:'build-receipt',id:m.id,status:'accepted',pos:m.pos,name:m.name});
   broadcast(room,{type:'edit',pos:m.pos,name:m.name});send(ws,receipt);
@@ -179,6 +179,6 @@ if(m.type==='interact'){
 if(m.type==='chat'){if(typeof m.text!=='string'||Date.now()-lastChat<1000)return;const message=m.text.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,240);if(!message)return;lastChat=Date.now();broadcast(room,{type:'chat',name:room.get(id).name,text:message});return;}if(m.type==='edit'){
  const reject=()=>{if(room.get(id)?.snapshot)send(ws,{type:'edit-rejected'});};
  if(Date.now()-lastEdit<80){reject();return}lastEdit=Date.now();
- try{if(m.name!=='Chest'&&chestPosition(m.pos)&&chests.hasContents(key,m.pos)){reject();return}if(worlds.edit(key,m))broadcast(room,{type:'edit',pos:m.pos,name:m.name});else reject();}catch{console.error('World edit save failed');ws.close(1011,'World save unavailable');}
+ try{if(m.name!=='Chest'&&chestPosition(m.pos)&&worlds.get(key).get(m.pos)==='Chest'&&chests.hasContents(key,m.pos)){reject();return}if(worlds.edit(key,m))broadcast(room,{type:'edit',pos:m.pos,name:m.name});else reject();}catch{console.error('World edit save failed');ws.close(1011,'World save unavailable');}
  return}if(m.type!=='position'||Date.now()-last<45)return;const {x,y,z,yaw}=m;if(![x,y,z,yaw].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e7))return;last=Date.now();const state={x,y,z,yaw,name:room.get(id).name};room.get(id).state={...state,heldFood:room.get(id).survival&&allowedFood.has(m.heldFood)?m.heldFood:null};broadcast(room,{type:'position',id,...state},ws)});ws.on('close',()=>{clearTimeout(timeout);if(room){room.delete(id);broadcast(room,{type:'leave',id});if(!room.size){persist(room);rooms.delete(key)}}})});
 server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('UGN Craft listening'));

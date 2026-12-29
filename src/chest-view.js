@@ -3,7 +3,7 @@ import {makeStorageTrays,transferLabel} from './storage-trays.js';
 
 const element=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el};
 const number=new Intl.NumberFormat();
-export function openChest({keys,inv,model,pos,online,openShared}){
+export function openChest({keys,inv,model,pos,online,openShared,openRoomChest}){
  if(document.querySelector('#ugn-station'))return;
  keys.clear();document.exitPointerLock?.();
  const d=document.createElement('dialog');d.id='ugn-station';d.className='ugn-menu ugn-storage ugn-dual-storage';
@@ -13,6 +13,7 @@ export function openChest({keys,inv,model,pos,online,openShared}){
  const find=q=>d.querySelector(q),status=find('[data-storage-status]'),search=find('input'),sort=find('select');
  find('[data-storage-location]').textContent=(online?'Personal room':'Personal world')+' · '+pos.split(',').join(' / ');
  if(openShared){const b=element('button','Shared locker');b.type='button';b.className='ugn-chest-shared';b.setAttribute('aria-label','Open shared room locker');b.onclick=()=>{d.close();openShared()};find('.ugn-storage-header').insertBefore(b,find('[data-close]'))}
+ if(openRoomChest){const b=element('button','Shared chest');b.type='button';b.className='ugn-chest-shared';b.onclick=()=>{d.close();openRoomChest(pos)};find('.ugn-storage-header').insertBefore(b,find('[data-close]'))}
  const prepared=model.prepare(pos);
  let quantity=Infinity,disabled=!prepared.ok;
  const trays=makeStorageTrays({root:find('.ugn-storage-trays'),inv,groups:[
