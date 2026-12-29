@@ -1,6 +1,7 @@
 import {armorCare,armorCondition,effectiveProtection} from './armor-integrity.js';
 import {commitRecipeBatch} from './recipe-transaction.js';
 import {canonicalHearthRecipe} from './hearth-fuels.js';
+import {commitGardenAction} from './garden-care.js';
 import {recallBlock,recallSlot} from './material-recall.js';
 import {isLocalBuildState} from './slab-state.js';
 import {rationDetails,stageRation,ration} from './rations.js';
@@ -56,6 +57,23 @@ function consumeRation(expected){
  const returned=ration(name).container;
  if(returned){const idFound=entries.findIndex(e=>e.name===returned);if(idFound>=0&&!slots.includes(idFound)){const free=slots.indexOf(null);if(free>=0)slots[free]=idFound;}}
  saveStock();render();return true;
+}
+
+let gardenBlocked='';
+function tendGarden(farm,farmKey,action,pos,block,now){
+ if(!survival||profile.online||profile.inventoryLocked?.())return {ok:false,error:'Garden care unavailable · finish the room transfer'};
+ if(gardenBlocked)return {ok:false,error:gardenBlocked};
+ const held=entries[slots[active]];
+ if(!held||!(stock.get(held.name)>0)||!allowed(held.name)||!(action==='water'?held.name==='Water Bucket':action==='reap'&&held.kind==='Hoe'))return {ok:false,error:'Select the correct garden tool'};
+ let storage;try{storage=localStorage}catch{return {ok:false,error:'Garden save could not be read'}}
+ const result=commitGardenAction({storage,stock,farm,stockKey:craftKey,farmKey,action,pos,block,now,allowed:n=>allowed(n)&&entries.some(e=>e.name===n)});
+ if(!result.ok){if(result.rollbackFailed)gardenBlocked=result.error;return result}
+ if(!stock.get(held.name))slots=slots.map(id=>entries[id]?.name===held.name?null:id);
+ const received=entries.findIndex(e=>e.name===result.item);
+ if(received>=0&&!slots.includes(received)){const free=slots.indexOf(null);if(free>=0)slots[free]=received}
+ planner?.update();render();if(opened)catalog();
+ if(action==='reap')onProgress('collect',result.food,result.count);
+ return result;
 }
 
 const armorKey=craftKey+':armor';let equipped={};
@@ -252,5 +270,5 @@ function recall(id){
  const next=recallSlot(slots,active,match.id);if(!next)return {ok:false,reason:'unavailable'};
  ({slots,active}=next);render();return {ok:true,name:match.name,slot:active+1,replaced:next.replaced};
 }
-render();return {collect,consume,stock,recall,stockKey:craftKey,iconForName(name){const id=entries.findIndex(entry=>entry.name===name);return id>=0?icon(id):null},canCraftStation,craftStation,canCraftWorkshop,craftWorkshop,workshopCategory,trackWorkshop,serviceItems,serviceQuote:serviceQuoteFor,serviceEquipment,isTracked(recipe){return planner?.pinned===recipe},refresh(){saveStock();render();if(opened)catalog()},openCrafting(){part=null;goalFilter=null;if(!opened)toggle();category='Crafting';catalog()},openObjectiveRecipes(id){const goal=recipeGoal(id,profile.frontier);if(!survival||!goal||profile.inventoryLocked?.())return false;part=null;goalFilter=goal;recipeNotice='';category='Crafting';overlay.querySelector('#ugn-search').value='';readyOnly=recipes.some(r=>goal.matches(r.output)&&allowed(r.output)&&availableBatches(r,stock)>0);if(!opened)toggle();else catalog();overlay.querySelector('#ugn-grid').scrollTop=0;return true},equipArmor,protection,damageArmor,consumeRation,consumeSelected(){return consume(slots[active])},damageTool,get selected(){return slots[active]!==null&&slots[active]<blocks.length&&(!survival||stock.get(entries[slots[active]].name)>0)?slots[active]:null},get selectedItem(){return slots[active]!==null&&slots[active]>=blocks.length&&(!survival||stock.get(entries[slots[active]].name)>0)?entries[slots[active]]:null},get opened(){return opened}};
+render();return {collect,consume,tendGarden,stock,recall,stockKey:craftKey,iconForName(name){const id=entries.findIndex(entry=>entry.name===name);return id>=0?icon(id):null},canCraftStation,craftStation,canCraftWorkshop,craftWorkshop,workshopCategory,trackWorkshop,serviceItems,serviceQuote:serviceQuoteFor,serviceEquipment,isTracked(recipe){return planner?.pinned===recipe},refresh(){saveStock();render();if(opened)catalog()},openCrafting(){part=null;goalFilter=null;if(!opened)toggle();category='Crafting';catalog()},openObjectiveRecipes(id){const goal=recipeGoal(id,profile.frontier);if(!survival||!goal||profile.inventoryLocked?.())return false;part=null;goalFilter=goal;recipeNotice='';category='Crafting';overlay.querySelector('#ugn-search').value='';readyOnly=recipes.some(r=>goal.matches(r.output)&&allowed(r.output)&&availableBatches(r,stock)>0);if(!opened)toggle();else catalog();overlay.querySelector('#ugn-grid').scrollTop=0;return true},equipArmor,protection,damageArmor,consumeRation,consumeSelected(){return consume(slots[active])},damageTool,get selected(){return slots[active]!==null&&slots[active]<blocks.length&&(!survival||stock.get(entries[slots[active]].name)>0)?slots[active]:null},get selectedItem(){return slots[active]!==null&&slots[active]>=blocks.length&&(!survival||stock.get(entries[slots[active]].name)>0)?entries[slots[active]]:null},get opened(){return opened}};
 }

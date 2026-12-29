@@ -118,3 +118,14 @@ test('atlas notes round trip and malformed notes are rejected without changing t
  saved.deposits=[{name:'Coal Ore',x:0,y:'below',z:2}];atlas[1]=JSON.stringify(saved);
  assert.equal(readWorldBackup(JSON.stringify(file)).ok,false);
 });
+
+test('watered crop cycle survives world backup and restore; legacy rows remain valid',()=>{
+ const s=fixture(),watered=[['1,42,8',{food:'Wheat',ready:123456,watered:true}]];
+ s.values.set(worldStateKey(source,'farm'),JSON.stringify(watered));
+ const backup=createWorldBackup(s,source.id);assert.equal(backup.ok,true);
+ assert.equal(restoreWorldBackup(s,backup.text,target).ok,true);
+ assert.deepEqual(JSON.parse(s.getItem(worldStateKey({...source,id:target},'farm'))),watered);
+ const file=JSON.parse(backup.text),entry=file.state.find(([slot])=>slot==='farm');
+ entry[1]=JSON.stringify([['1,42,8',{food:'Wheat',ready:123456,watered:'true'}]]);
+ assert.equal(readWorldBackup(JSON.stringify(file)).ok,false);
+});

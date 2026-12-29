@@ -1,4 +1,5 @@
 import {readIntegrity} from './armor-integrity.js';
+import {readFarmRows} from './farming.js';
 import {validDepositNotes} from './prospector.js';
 import {newWorldId,normalizeWorld,validWorldId} from './world-library.js';
 import {validCheckpoint} from './checkpoint.js';
@@ -49,7 +50,7 @@ function validState(slot,raw){
   case 'bed':return v===null||Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
   case 'chests':return pairs(v,coordinate,stock);
   case 'chests:looted':return Array.isArray(v)&&v.every(coordinate);
-  case 'farm':return pairs(v,coordinate,c=>plain(c)&&short(c.food)&&Number.isFinite(c.ready));
+  case 'farm':return !!readFarmRows(v);
   case 'starfall-v1':case 'sightings-v1':return strings(v);
   case 'build-record-v1':return Array.isArray(v)&&v.every(amount);
   case 'checkpoint-v1':return !!validCheckpoint(v);
