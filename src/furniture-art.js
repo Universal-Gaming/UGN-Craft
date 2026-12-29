@@ -5,6 +5,22 @@ const part=(x,y,z,w,h,d,color)=>({x,y,z,w,h,d,color});
 const legs=(y,h,c)=>[-.36,.36].flatMap(x=>[-.36,.36].map(z=>part(x,y,z,.16,h,.16,c)));
 const timber=0x775137,frame=0x303f57,trim=0x75c8ca,copper=0xb78952;
 export const furnitureParts={
+ // Keep the established negative-Z ladder placement plane. Timber rails,
+ // inset rungs and turquoise lashings give the original item a readable shape.
+ 'Ladder':[
+  ...[-.34,.34].map(x=>part(x,0,-.43,.09,1,.09,timber)),
+  ...[-.33,0,.33].map(y=>part(0,y,-.43,.72,.075,.11,0xbe925b)),
+  ...[-.33,0,.33].flatMap(y=>[-.34,.34].map(x=>part(x,y,-.368,.112,.035,.032,trim)))
+ ],
+ // Open-sided climbing frame, not a solid platform: the pass-through
+ // gameplay collision of existing scaffolding remains unchanged.
+ 'Scaffolding':[
+  ...[-.40,.40].flatMap(x=>[-.40,.40].map(z=>part(x,0,z,.10,1,.10,0xa17b49))),
+  ...[-.38,0,.38].flatMap(y=>[-.40,.40].flatMap(s=>[
+   part(0,y,s,.88,.065,.075,0xc2a36b),part(s,y,0,.075,.065,.88,0xc2a36b)
+  ])),
+  ...[-.40,.40].flatMap(x=>[-.40,.40].map(z=>part(x,.34,z,.13,.085,.13,trim)))
+ ],
  'Red Bed':[
   ...legs(-.40,.2,frame),part(0,-.29,0,.9,.13,.94,frame),
   part(0,-.17,0,.86,.12,.88,0xb88778),part(0,-.075,.12,.86,.13,.62,0xa53f5b),

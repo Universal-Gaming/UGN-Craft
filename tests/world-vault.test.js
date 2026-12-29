@@ -151,3 +151,13 @@ test('expedition circuit progress survives backup and restore; old atlas saves s
  atlas.circuit.index=3;entry[1]=JSON.stringify(atlas);assert.equal(readWorldBackup(JSON.stringify(file)).ok,false);
  delete atlas.circuit;entry[1]=JSON.stringify(atlas);assert.equal(readWorldBackup(JSON.stringify(file)).ok,true);
 });
+
+test('mid-climb checkpoint survives portable backup and rejects conflicting skiff and climb flags',()=>{
+ const s=fixture(),cp={position:[0,47,8],yaw:0,pitch:0,day:.23,climb:true};
+ const row=JSON.stringify(cp);s.setItem(worldStateKey(source,'checkpoint-v1'),row);
+ const backup=createWorldBackup(s,source.id);assert.equal(backup.ok,true,backup.error);
+ const restored=restoreWorldBackup(s,backup.text,target,100);assert.equal(restored.ok,true,restored.error);
+ assert.equal(s.getItem(worldStateKey(restored.world,'checkpoint-v1')),row);
+ const file=JSON.parse(backup.text),entry=file.state.find(([slot])=>slot==='checkpoint-v1');
+ entry[1]=JSON.stringify({...cp,skiff:true});assert.equal(readWorldBackup(JSON.stringify(file)).ok,false);
+});

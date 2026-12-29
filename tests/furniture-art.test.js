@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {furnitureArt,furnitureParts} from '../src/furniture-art.js';
 import {Raycaster,Mesh,Vector3} from 'three';
-test('four original furniture models are bounded, colored, cached and use one material',()=>{
+test('original furniture and climbing models are bounded, colored, cached and use one material',()=>{
  const art=furnitureArt();for(const [name,parts] of Object.entries(furnitureParts)){
   const model=art(name),g=model.geometry;
   assert.equal(model,art(name));assert.equal(g.getAttribute('position').count,g.getAttribute('color').count);
@@ -13,4 +13,14 @@ test('four original furniture models are bounded, colored, cached and use one ma
   assert.ok(ray.intersectObject(mesh).length,name+' front stays interactable');
  }
  assert.equal(art('Grass'),null);
+});
+
+test('ladder rungs stay on legacy mounting plane and scaffold center is open',()=>{
+ const art=furnitureArt(),ladder=art('Ladder').geometry,scaffold=art('Scaffolding').geometry;
+ ladder.computeBoundingBox();assert.ok(ladder.boundingBox.max.z<-.30);
+ const mesh=new Mesh(scaffold,art('Scaffolding').material);
+ const vertical=new Raycaster(new Vector3(0,2,0),new Vector3(0,-1,0));
+ assert.equal(vertical.intersectObject(mesh).length,0);
+ const side=new Raycaster(new Vector3(0,0,2),new Vector3(0,0,-1));
+ assert.ok(side.intersectObject(mesh).length);
 });
