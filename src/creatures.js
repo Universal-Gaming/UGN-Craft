@@ -23,7 +23,7 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
  }
  const solid=(x,y,z)=>occludes(blocks[world.get([x,y,z].join(','))]);
  const alert=survival?installHostileWarning(camera,solid):null;
- const sim=profile.online?null:population({state,seed,ground,solid,frontier:profile.frontier,living:preset==='living',wild:profile.wild,vault:profile.vault,homestead:profile.homestead});
+ const sim=profile.online?null:population({state,seed,ground,solid,frontier:profile.frontier,living:preset==='living',wild:profile.wild,vault:profile.vault,homestead:profile.homestead,riftlands:profile.riftlands});
  function save(){if(sim&&!freshTitle)try{localStorage.setItem(key,JSON.stringify(sim.snapshot()))}catch{}}
  if(sim&&!freshTitle){addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})}
  function reward(m){
@@ -68,11 +68,11 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
   const intent=action==='use'?husbandryIntent(target,tool):null;
   if(action==='use'&&!intent)return false;
   const msg={type:'interact',id:target.id,action,tool};
-  if(sim){
-   if(intent){
+  if(intent){
     if(intent.reason){notice(intent.reason);return true}
     if(profile.inventoryLocked?.()||intent.consume&&!(inv.stock.get(intent.consume)>0)){notice('Selected resource unavailable');return true}
    }
+  if(sim){
    const result=sim.act({...camera.position,survival},msg);
    if(!result){if(intent){notice('Animal out of reach or blocked');return true}return false}
    reward(result);save();

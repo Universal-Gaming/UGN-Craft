@@ -19,7 +19,19 @@ function suncrest(){
  }
  return {scale:.76,bones};
 }
-const forms={Mossback:mossback,Suncrest:suncrest},cache=new Map();
+function prismback(){
+ const def=mossback(),body=def.bones[0].parts;def.scale=1.16;
+ for(const part of body){if(part.color===moss||part.color===cream)part.color=0x8494b9;}
+ for(const x of [-.26,0,.26])for(const z of [-.23,.23])body.push(p(0xc8e4fa,x,.89,z,.13,.33,.13,0,0,x*.65,true));
+ return def;
+}
+function embercrest(){
+ const def=suncrest();def.scale=.88;
+ for(const b of def.bones)for(const part of b.parts){if(part.color===plum)part.color=0x62424c;if(part.color===amber)part.color=0xdf7847;}
+ def.bones[0].parts.push(p(0xffbf75,0,.86,-.02,.24,.16,.33,0,0,0,true));
+ return def;
+}
+const forms={Mossback:mossback,Suncrest:suncrest,Prismback:prismback,Embercrest:embercrest},cache=new Map();
 export function homesteadModel(scene,m){
  if(!Object.hasOwn(forms,m.kind))return;
  if(!cache.has(m.kind))cache.set(m.kind,compileCreature(forms[m.kind]()));

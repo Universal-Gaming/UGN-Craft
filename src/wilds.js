@@ -5,9 +5,17 @@ export const wilds=[
  {name:'Tideglass Fen',animal:'Fincrest',plant:'Mist Reed',stone:'Lagoon Stone',ore:'Seaglass Ore',gem:'Sea Prism',drop:'Crest Scale',meal:'Reed Cake',color:0x357f87,bloom:0x62f8df,texture:'fern',sky:0x79dfdb},
  {name:'Rosefire Grove',animal:'Cinderkit',plant:'Flare Lily',stone:'Rose Stone',ore:'Firebloom Ore',gem:'Firebloom Ruby',drop:'Cinder Down',meal:'Lily Jam',color:0xad5365,bloom:0xff8781,texture:'star',sky:0xffafbd}
 ];
-export function wildRegion(seed,x,z){
+// Riftlands extends the four existing habitats without changing their legacy generation.
+export const riftRegions=[
+ {...wilds[0],name:'Opal Barrens',animal:'Prismback',stone:'Lilac Stone',plant:'Sunspike',ore:'Twilight Ore',color:0x8e94bb,bloom:0xc8e4fa,sky:0xadc9ee},
+ {...wilds[3],name:'Emberglass Marsh',animal:'Embercrest',stone:'Lagoon Stone',plant:'Flare Lily',ore:'Firebloom Ore',color:0x7e6d65,bloom:0xffb16c,sky:0xf6af85}
+];
+export function wildRegion(seed,x,z,riftlands=false){
  const a=Math.floor((x+24+5*Math.sin(z/13))/48),b=Math.floor((z+16+5*Math.cos(x/11))/48);
- return wilds[(a+2*b+Math.floor(hash(seed,0,0,121)*4))&3];
+ const legacy=wilds[(a+2*b+Math.floor(hash(seed,0,0,121)*4))&3];
+ if(!riftlands)return legacy;
+ const choice=Math.floor(hash(seed,a,b,281)*6);
+ return choice<4?wilds[choice]:riftRegions[choice-4];
 }
 export const wildBlocks=[],wildItems=[],wildRecipes=[];
 for(const w of wilds){
@@ -23,9 +31,9 @@ for(const w of wilds){
   {output:w.meal,count:1,ingredients:{[w.plant]:3}});
 }
 
-export function scatterWilds(area,seed,cx,cz,blocks,ids){
+export function scatterWilds(area,seed,cx,cz,blocks,ids,riftlands=false){
  for(let x=cx*16;x<cx*16+16;x++)for(let z=cz*16;z<cz*16+16;z++){
-  const w=wildRegion(seed,x,z),patch=hash(seed,Math.floor(x/4),Math.floor(z/4),808);
+  const w=wildRegion(seed,x,z,riftlands),patch=hash(seed,Math.floor(x/4),Math.floor(z/4),808);
   let surface=false;
   for(let y=44;y>=-9;y--){
    const key=[x,y,z].join(','),b=blocks[area.get(key)];
@@ -38,7 +46,7 @@ export function scatterWilds(area,seed,cx,cz,blocks,ids){
    surface=true;
    if(y<4||!['Grass','Sand','Snow','Podzol','Red Sand','Moss Block'].includes(b.name)||Math.hypot(x,z-10)<4)continue;
    const k=[x,y+1,z].join(','),roll=hash(seed,x,z,733);
-   if(patch<.22)area.set(key,ids.get(w.stone));
+   if(patch<(riftlands&&riftRegions.includes(w)?.49:.22))area.set(key,ids.get(w.stone));
    if(area.has(k))continue;
    if(roll<.14)area.set(k,ids.get(w.plant));
    else if(roll>.982&&patch<.55){

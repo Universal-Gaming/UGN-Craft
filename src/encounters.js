@@ -33,7 +33,7 @@ export function pursue(m,p,d,index,dt,hurt,solid){
 // Ground remains the existing terrain query. A shape such as a closed gate
 // may be ignored by ground but still occupies the body column.
 export function bodyClear(m,x,y,z,solid){
- const small=m.baby||['Chicken','Gloam Hare','Fincrest','Cinderkit','Skitter','Mossback','Suncrest'].includes(m.kind);
+ const small=m.baby||['Chicken','Gloam Hare','Fincrest','Cinderkit','Skitter','Mossback','Suncrest','Prismback','Embercrest'].includes(m.kind);
  const foot=Math.ceil(y+.05),cx=Math.round(x),cz=Math.round(z);
  for(let i=0;i<(small?1:2);i++)if(solid(cx,foot+i,cz))return false;
  return true;

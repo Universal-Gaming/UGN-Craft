@@ -2,7 +2,7 @@ import {advance,visible} from './encounters.js';
 import {vaults,vaultFor} from './vaults.js';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function guardianStep(m,players,dt,hurt,solid,ground){
- const v=vaultFor(m),tier=vaults.indexOf(v),rage=m.hp<=v.hp/2;
+ const v=vaultFor(m),tier=v.tier??vaults.indexOf(v),rage=m.hp<=v.hp/2;
  const inside=p=>p.survival&&Math.max(Math.abs(p.x-v.x),Math.abs(p.z-v.z))<7&&Math.abs(p.y-m.y)<4;
  const targets=players.filter(inside).sort((a,b)=>dist(a,m)-dist(b,m));
  const p=targets[0];

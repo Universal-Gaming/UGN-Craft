@@ -1,4 +1,4 @@
-import {wilds,wildRegion} from './wilds.js';
+import {wilds,wildRegion,riftRegions} from './wilds.js';
 import * as THREE from 'three';
 import {climateMap} from './climate.js';
 import {frontierRegion} from './frontier.js';
@@ -14,8 +14,8 @@ const themes={
  'Aurora Highlands':[0xbdb4ff,0xd7baff,.34,.24],'Jade Basin':[0x74d8be,0x98ffce,.2,.3],
  'Ember Reach':[0xffaa77,0xffad50,.53,.78],Glasswake:[0xb9ddff,0xf1ffff,-1.18,.62]
 };
-for(const w of wilds)themes[w.name]=[w.sky,w.bloom,w.name==='Mooncap Hollow'?.44:-.32,.56];
-export function atmosphere(scene,camera,seed,frontier,wild=false,blocks=[]){
+for(const w of [...wilds,...riftRegions])themes[w.name]=[w.sky,w.bloom,w.name==='Mooncap Hollow'?.44:-.32,.56];
+export function atmosphere(scene,camera,seed,frontier,wild=false,blocks=[],riftlands=false){
  const sample=climateMap(seed),tint=new THREE.Color(),target=new THREE.Color(),weatherTint=new THREE.Color();
  const weather=weatherVisual(scene,camera);
  const geo=new THREE.BufferGeometry(),data=new Float32Array(3*140);
@@ -30,7 +30,7 @@ export function atmosphere(scene,camera,seed,frontier,wild=false,blocks=[]){
   if(a!==x||b!==z||height!==y||clock<=0){
    x=a;y=height;z=b;clock=.4;
    const c=sample(a,b);
-   name=wild?wildRegion(seed,a,b).name:frontier?frontierRegion(seed,a,b).name:c.h<=3?'coast':c.biome;
+   name=wild?wildRegion(seed,a,b,riftlands).name:frontier?frontierRegion(seed,a,b).name:c.h<=3?'coast':c.biome;
    theme=themes[name];target.setHex(theme[0]);mat.color.setHex(theme[1]);
    exposed=!weatherSheltered(world,blocks,p,c.h);
   }

@@ -6,8 +6,10 @@ const schemes=[
  {dark:0x183b45,metal:0x3d6972,edge:0x8dbbc0,glow:0x59fbe3,deep:0x213344},
  {dark:0x38282e,metal:0x824a37,edge:0xdc9d63,glow:0xff8752,deep:0x502c2c},
  {dark:0x2c2147,metal:0x66518e,edge:0xa594ce,glow:0xce9aff,deep:0x3c315b},
+ {dark:0x25314c,metal:0x586d98,edge:0xc5d9f4,glow:0x9fc8ff,deep:0x435576},
+ {dark:0x4a2937,metal:0x9d593f,edge:0xffc08c,glow:0xffbd70,deep:0x68384b},
 ];
-const names=['Vesper Knight','Ashmantle','Void Regent'];
+const names=['Vesper Knight','Ashmantle','Void Regent','Prism Colossus','Cinder Sovereign'];
 const lit=(c,x,y,z,w,h,d,rz=0)=>p(c,x,y,z,w,h,d,0,0,rz,true);
 function design(tier){
  const {dark,metal,edge,glow,deep}=schemes[tier],parts=[
@@ -36,6 +38,8 @@ function design(tier){
   if(tier===2){head.push(p(metal,s*.34,.45,-.06,.20,.48,.21,0,0,-s*.38),lit(glow,s*.42,.64,-.06,.09,.22,.10,-s*.38))}
  }
  if(tier===2)head.push(p(dark,0,.51,-.05,.21,.27,.23),lit(glow,0,.72,-.05,.14,.31,.16));
+ if(tier===3)for(const s of [-1,1]){parts.push(lit(glow,s*.58,1.75,-.16,.18,.65,.26,-s*.25));head.push(p(edge,s*.34,.42,-.11,.17,.5,.2,0,0,-s*.5))}
+ if(tier===4)for(const s of [-1,1]){head.push(lit(glow,s*.32,.47,-.02,.13,.48,.16,-s*.38));parts.push(p(metal,s*.57,1.68,-.46,.35,.65,.31,0,0,-s*.4))}
  const bones=[bone('body',[0,0,0],parts),bone('head',[0,1.99,0],head),bone('signal',[0,1.39,.63],[lit(glow,0,0,0,.19,.19,.08,Math.PI/4)])];
  for(const s of [-1,1]){
   bones.push(bone('hip-'+s,[s*.30,.78,0],[
@@ -54,18 +58,18 @@ function design(tier){
    if(s<0)arm.push(p(deep,-.13,-.39,.36,.58,.82,.19,0,0,-.12),p(edge,-.13,-.37,.49,.46,.67,.09,0,0,-.12),p(metal,-.13,-.37,.55,.34,.50,.07),lit(glow,-.13,-.37,.60,.08,.38,.04));
    else arm.push(p(edge,.03,-.74,.38,.23,.32,.25),lit(glow,.03,-.85,.40,.11,.18,.14));
   }
-  if(tier===1){
+  if(tier===1||tier===3){
    arm.push(p(deep,0,-.57,.04,.69,.48,.67),p(metal,0,-.59,.36,.61,.38,.22),p(edge,0,-.47,.47,.51,.09,.12));
    for(const j of [-1,0,1])arm.push(lit(glow,j*.16,-.62,.49,.07,.16,.045));
   }
-  if(tier===2){
+  if(tier===2||tier===4){
    for(let j=0;j<3;j++)parts.push(p(j%2?edge:metal,s*(.78+j*.28),1.60+j*.17,-.51,.20,1.25-j*.21,.21,0,0,-s*(.48+j*.09)));
    for(let j=0;j<2;j++)parts.push(lit(glow,s*(1.04+j*.29),1.92+j*.16,-.41,.075,.51-j*.12,.06,-s*.55));
    arm.push(p(edge,s*.08,-.57,.25,.32,.56,.20,0,0,s*.22));
   }
   bones.push(bone('arm-'+s,[s*.79,1.63,0],arm));
  }
- return {type:3,bones};
+ return {type:3,bones,scale:tier===3?1.12:tier===4?1.07:1};
 }
 const cache=new Map();
 export function forgedGuardian(m){

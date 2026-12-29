@@ -1,3 +1,5 @@
+import {animalFood} from './breeding.js';
+import {CONTENT_PACK,contentCompatible,contentRoomFields} from './hosted-content.js';
 import {outfit,nameLabel} from './avatar.js';
 import {chat} from './chat.js';
 import {roomName,guestName} from './session.js';
@@ -18,7 +20,8 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  catch{label.textContent='Invalid multiplayer endpoint · world actions paused';return unavailable}
  const peers=new Map(),geo=new THREE.BoxGeometry(1,1,1),skin=new THREE.MeshLambertMaterial({color:0xcda17e});
  const self=guestName(params.get('name')),gate=roomActionGate();
- let lastSent=null,timer=0,heartbeat=0,lockerVersion=false,incompatible='';
+ const foods=new Set(Object.values(animalFood));
+ let lastSent=null,lastFood=null,timer=0,heartbeat=0,lockerVersion=false,incompatible='';
  function setLabel(text,online=false){
   if(label.textContent!==text)label.textContent=text;
   label.classList.toggle('online',online);
@@ -51,7 +54,8 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  const construction=constructionClient({send:m=>connection.send(m),newId:()=>crypto.randomUUID(),retry:()=>connection.retry(),settled:()=>profile.onLockerState?.()});
  const connection=roomConnection({
   socketFactory:()=>new WebSocket(url),
-  join:()=>({type:'join',protocol:108,snapshot:1,construction:CONSTRUCTION_VERSION,locker:LOCKER_VERSION,preset:profile.vault?'vaults':profile.wild?'wilds':'classic',seed,survival:params.get('mode')==='survival',room:roomName(params,seed),name:self}),
+  join:()=>({type:'join',protocol:108,snapshot:1,construction:CONSTRUCTION_VERSION,locker:LOCKER_VERSION,preset:profile.hostedPreset,contentPack:CONTENT_PACK,seed,survival:params.get('mode')==='survival',...contentRoomFields(profile.hostedPreset,roomName(params,seed),crypto.randomUUID()),name:self}),
+  validateWelcome:m=>contentCompatible(profile.hostedPreset,m),
   onState(phase){
    if(phase==='ready'){summarize();construction.ready(profile.construction===CONSTRUCTION_VERSION);profile.onLockerState?.();return}
    if(phase==='incompatible'){setLabel(incompatible+' · world actions paused');return}
@@ -87,13 +91,14 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
   peers:()=>[...peers.values()].map(p=>p.target),
   send:message=>connection.send(message),
   edit:(pos,name)=>connection.send({type:'edit',pos,name}),
-  update(dt){
+  update(dt,selectedFood=null){
+   const heldFood=foods.has(selectedFood)?selectedFood:null;
    timer+=dt;heartbeat+=dt;construction.tick(connection.ready);
    if(timer>=.1){timer=0;
     if(connection.ready){
      const next=[camera.position.x,camera.position.y,camera.position.z,camera.rotation.y];
-     if(!lastSent||heartbeat>2||next.some((n,i)=>Math.abs(n-lastSent[i])>.025)){
-      if(connection.send({type:'position',x:next[0],y:next[1],z:next[2],yaw:next[3]})){lastSent=next;heartbeat=0}
+     if(!lastSent||lastFood!==heldFood||heartbeat>2||next.some((n,i)=>Math.abs(n-lastSent[i])>.025)){
+      if(connection.send({type:'position',x:next[0],y:next[1],z:next[2],yaw:next[3],heldFood})){lastSent=next;lastFood=heldFood;heartbeat=0}
      }
     }
    }

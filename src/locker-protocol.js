@@ -1,5 +1,6 @@
 // Optional protocol-108 capability. The quartermaster locker is independent
 // of personal terrain chests and deliberately accepts stackable supplies only.
+import {hostedPresets} from './hosted-content.js';
 export const LOCKER_VERSION=1,LOCKER_BATCH=64,LOCKER_STACK=4096,LOCKER_MEMBERS=256;
 export const lockerSupplies=Object.freeze([
  'Wood','Planks','Oak Log','Oak Planks','Birch Log','Birch Planks','Spruce Log','Spruce Planks',
@@ -24,5 +25,5 @@ export function validLockerReceipt(m){
  return validLockerMove(m)&&typeof m.accepted==='boolean'&&(m.accepted?m.error===null:typeof m.error==='string'&&m.error.length>0&&m.error.length<=160);
 }
 export function lockerScope(preset,seed,room){
- return ['classic','wilds','vaults'].includes(preset)&&Number.isSafeInteger(seed)&&typeof room==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(room)?preset+'.'+seed+'.'+room:null;
+ return hostedPresets.includes(preset)&&Number.isSafeInteger(seed)&&typeof room==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(room)?preset+'.'+seed+'.'+room:null;
 }

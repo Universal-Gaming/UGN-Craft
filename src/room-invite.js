@@ -1,7 +1,8 @@
 // Plain-text invite descriptor. Never embed Activity frame/session identifiers
 // other than the already-public room name, OAuth tokens, URL or player name.
+import {hostedPresets} from './hosted-content.js';
 const rooms=/^[a-zA-Z0-9_-]{1,48}$/;
-const presets=new Set(['classic','wilds','vaults']),modes=new Set(['creative','survival']);
+const presets=new Set(hostedPresets),modes=new Set(['creative','survival']);
 export function roomInvite({room,seed,preset,mode}){
  if(typeof room!=='string'||!rooms.test(room)||!Number.isSafeInteger(seed)||!presets.has(preset)||!modes.has(mode))return null;
  return ['UGN1',room,String(seed),preset,mode].join('|');

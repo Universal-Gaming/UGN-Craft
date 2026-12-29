@@ -1,7 +1,7 @@
 import {snapshotReader} from './room-snapshot.js';
 // Transport lifecycle, independent of rendering. A socket is not a joined room
 // until welcome arrives. Stale socket events and retry timers are ignored.
-export function roomConnection({socketFactory,join,onState=()=>{},onMessage=()=>{},onSnapshot=()=>{},onLost=()=>{},schedule=setTimeout,cancel=clearTimeout,joinTimeout=12000,snapshotTimeout=30000,now=Date.now}){
+export function roomConnection({socketFactory,join,onState=()=>{},onMessage=()=>{},onSnapshot=()=>{},validateWelcome=()=>true,onLost=()=>{},schedule=setTimeout,cancel=clearTimeout,joinTimeout=12000,snapshotTimeout=30000,now=Date.now}){
  let socket=null,timer=null,epoch=0,attempt=0,phase='idle',stopped=false,reader=null,snapshotProgress=null;
  const OPEN=1,MAX_BUFFER=16384;
  function state(next){phase=next;onState(next)}
@@ -36,6 +36,7 @@ export function roomConnection({socketFactory,join,onState=()=>{},onMessage=()=>
    if(m.type==='room-incompatible'&&phase==='joining'){invalidate();onLost();onMessage(m);state('incompatible');return}
    if(m.type==='welcome'){
     if(phase!=='joining'||typeof m.id!=='string')return;
+    if(!validateWelcome(m)){invalidate();onLost();onMessage({type:'room-incompatible',reason:'Host needs the matching UGN Craft content pack'});state('incompatible');return}
     if(m.snapshot===1){
      reader=snapshotReader(m.count);
      if(!reader){reconnect();return}

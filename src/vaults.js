@@ -4,12 +4,17 @@ export const vaults=[
  {x:8,z:-56,name:'Ember Crucible',boss:'Ashmantle',hp:56,stone:'Rose Stone',lamp:'Firebloom Ruby Beacon',color:0xff8752,loot:'Ember Sigil',gift:'Firebloom Ruby',xp:55},
  {x:-72,z:40,name:'Hollow Spire',boss:'Void Regent',hp:82,stone:'Lilac Stone',lamp:'Twilight Pearl Beacon',color:0xce9aff,loot:'Eclipse Sigil',gift:'Diamond',xp:90}
 ];
-export const vaultFor=m=>vaults.find(v=>v.boss===m.kind);
+export const riftVaults=[
+ {x:56,z:-24,name:'Opal Resonance Keep',boss:'Prism Colossus',hp:68,stone:'Lilac Stone',lamp:'Twilight Pearl Beacon',color:0x9fc8ff,loot:'Resonance Seal',gift:'Twilight Pearl',xp:65,tier:1},
+ {x:-56,z:72,name:'Cinderglass Citadel',boss:'Cinder Sovereign',hp:96,stone:'Rose Stone',lamp:'Firebloom Ruby Beacon',color:0xffbd70,loot:'Cinder Seal',gift:'Firebloom Ruby',xp:100,tier:2}
+];
+export const allVaults=[...vaults,...riftVaults];
+export const vaultFor=m=>allVaults.find(v=>v.boss===m.kind);
 export function floorAt(seed,v){return Math.max(4,climateMap(seed)(v.x,v.z).h)}
-export function buildVault(area,seed,cx,cz,ids){
- const v=vaults.find(v=>Math.floor(v.x/16)===cx&&Math.floor(v.z/16)===cz);
+export function buildVault(area,seed,cx,cz,ids,courts=vaults){
+ const v=courts.find(v=>Math.floor(v.x/16)===cx&&Math.floor(v.z/16)===cz);
  if(!v)return;
- const y=floorAt(seed,v),tier=vaults.indexOf(v);
+ const y=floorAt(seed,v),tier=v.tier??vaults.indexOf(v);
  const put=(x,h,z,name)=>area.set([x+v.x,h+y,z+v.z].join(','),ids.get(name));
  for(let x=-7;x<=7;x++)for(let z=-7;z<=7;z++){
   const edge=Math.max(Math.abs(x),Math.abs(z)),axis=Math.min(Math.abs(x),Math.abs(z));
@@ -23,6 +28,8 @@ export function buildVault(area,seed,cx,cz,ids){
   const pillar=tier===0?edge===4&&axis===4:tier===1?edge===4&&axis===2:edge===5&&axis===3;
   if(pillar)for(let h=1;h<=4;h++)put(x,h,z,h===4?v.lamp:v.stone);
   if(edge===6&&axis===0)put(x,0,z,v.lamp);
+  if(v.tier!==undefined&&edge===3&&axis===0){put(x,0,z,v.lamp);}
+  if(v.tier!==undefined&&edge===6&&axis===4)for(let h=1;h<=2;h++)put(x,h,z,h===2?v.lamp:v.stone);
  }
 }
 // Three relics yield a permanent weapon. World clear state is stored separately.
@@ -30,10 +37,14 @@ export const relics=vaults.map(v=>({name:v.loot,kind:'resource',category:'Resour
 export const blade={name:'Eclipse Saber',kind:'Sword',category:'Tools',color:0xbb95ff};
 export const forge={output:blade.name,count:1,ingredients:Object.fromEntries(relics.map(r=>[r.name,1]))};
 
+export const riftRelics=riftVaults.map(v=>({name:v.loot,kind:'resource',category:'Resources',color:v.color}));
+export const riftBlade={name:'Resonance Blade',kind:'Sword',category:'Tools',color:0xffd2a8};
+export const riftForge={output:riftBlade.name,count:1,ingredients:{'Resonance Seal':1,'Cinder Seal':1,'Iron Ingot':2}};
+
 // A north-south stair tunnel links the surface trail to the guardian court.
 // Both exits are open, with a pair of alcoves below the central roof.
-export function buildPassage(area,seed,cx,cz,ids){
- const v=vaults.find(v=>Math.floor(v.x/16)===cx&&Math.floor(v.z/16)+1===cz);
+export function buildPassage(area,seed,cx,cz,ids,courts=vaults){
+ const v=courts.find(v=>Math.floor(v.x/16)===cx&&Math.floor(v.z/16)+1===cz);
  if(!v)return;
  const y=floorAt(seed,v);
  for(let t=0;t<16;t++)for(let x=-6;x<=6;x++){
