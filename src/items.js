@@ -1,4 +1,4 @@
-import {relics,blade,riftRelics,riftBlade} from './vaults.js';
+import {relics,blade,riftRelics,riftBlade,crownRelics} from './vaults.js';
 import {wildItems} from './wilds.js';
 import {frontierItems} from './frontier.js';
 export const items=[
@@ -739,3 +739,4 @@ items.push(...relics,blade);
 items.push({name:'Reed Skiff',color:0xb58b57,kind:'skiff',category:'Tools'});
 
 items.push(...riftRelics,riftBlade);
+items.push(...crownRelics);

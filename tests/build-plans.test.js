@@ -27,7 +27,7 @@ import {materialCount,constructionLog} from '../src/build-plans.js';
 import {blocks} from '../src/world.js';
 import {recipes,smelting} from '../src/recipes.js';
 test('expanded builds use obtainable block names and uniquely shaped, bounded plans',()=>{
- assert.equal(plans.length,12);
+ assert.equal(plans.length,15);
  for(const plan of plans){
   const ids=new Set(plan.parts.map(p=>p[3]));
   for(const need of ids){

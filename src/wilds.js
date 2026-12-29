@@ -10,12 +10,18 @@ export const riftRegions=[
  {...wilds[0],name:'Opal Barrens',animal:'Prismback',stone:'Lilac Stone',plant:'Sunspike',ore:'Twilight Ore',color:0x8e94bb,bloom:0xc8e4fa,sky:0xadc9ee},
  {...wilds[3],name:'Emberglass Marsh',animal:'Embercrest',stone:'Lagoon Stone',plant:'Flare Lily',ore:'Firebloom Ore',color:0x7e6d65,bloom:0xffb16c,sky:0xf6af85}
 ];
+// Crownlands adds two regions without changing existing world seeds.
+export const crownRegions=[
+ {...wilds[1],name:'Auroral Basin',animal:'Prismback',stone:'Frostglass Stone',plant:'Mooncap',ore:'Twilight Ore',color:0x869ab9,bloom:0xa7faff,sky:0xc0b7ff},
+ {...wilds[0],name:'Copperbloom Highlands',animal:'Crownlope',stone:'Verdigris Shale',plant:'Sunspike',ore:'Daystar Ore',color:0x558b79,bloom:0xffd491,sky:0xb3eac8}
+];
 export function wildRegion(seed,x,z,riftlands=false){
  const a=Math.floor((x+24+5*Math.sin(z/13))/48),b=Math.floor((z+16+5*Math.cos(x/11))/48);
  const legacy=wilds[(a+2*b+Math.floor(hash(seed,0,0,121)*4))&3];
  if(!riftlands)return legacy;
- const choice=Math.floor(hash(seed,a,b,281)*6);
- return choice<4?wilds[choice]:riftRegions[choice-4];
+ const regions=riftlands==='crownlands'?[...wilds,...riftRegions,...crownRegions]:[...wilds,...riftRegions];
+ const choice=Math.floor(hash(seed,a,b,281)*regions.length);
+ return regions[choice];
 }
 export const wildBlocks=[],wildItems=[],wildRecipes=[];
 for(const w of wilds){
@@ -46,10 +52,10 @@ export function scatterWilds(area,seed,cx,cz,blocks,ids,riftlands=false){
    surface=true;
    if(y<4||!['Grass','Sand','Snow','Podzol','Red Sand','Moss Block'].includes(b.name)||Math.hypot(x,z-10)<4)continue;
    const k=[x,y+1,z].join(','),roll=hash(seed,x,z,733);
-   if(patch<(riftlands&&riftRegions.includes(w)?.49:.22))area.set(key,ids.get(w.stone));
+   if(patch<(crownRegions.includes(w)?.67:riftlands&&riftRegions.includes(w)?.49:.22))area.set(key,ids.get(w.stone));
    if(area.has(k))continue;
    if(roll<.14)area.set(k,ids.get(w.plant));
-   else if(roll>.982&&patch<.55){
+   else if(roll>(crownRegions.includes(w)?.965:.982)&&patch<.55){
     const height=1+Math.floor(hash(seed,x,z,947)*3);
     for(let i=1;i<=height;i++){
      const pos=[x,y+i,z].join(',');if(area.has(pos))break;

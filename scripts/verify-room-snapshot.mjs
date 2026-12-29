@@ -6,7 +6,7 @@ import {mkdtempSync,writeFileSync,readFileSync,mkdirSync,rmSync} from 'node:fs';
 import {createServer} from 'node:net';
 import {randomUUID} from 'node:crypto';
 import {abyssSites} from '../src/abyss.js';
-import {riftVaults,floorAt} from '../src/vaults.js';
+import {riftVaults,crownVaults,floorAt} from '../src/vaults.js';
 import WebSocket from 'ws';
 import {snapshotReader,SNAPSHOT_LIMIT} from '../src/room-snapshot.js';
 
@@ -82,8 +82,47 @@ try{
  await r.until(m=>m.some(v=>v.type==='population'&&v.clears.includes(guardian.boss)&&v.mobs.some(a=>a.kind===next.boss)));
  assert.ok(JSON.parse(readFileSync(dir+'/.populations/riftlands.42.content-test.json','utf8')).clears.includes(guardian.boss));
  console.log('PASS new hosted presets negotiate content, isolate terrain/lockers, synchronize cooperative guardian rewards and persist clears');
+ const crown=await joinPack('crownlands'),crownPeer=await joinPack('crownlands');
+ for(const client of [crown,crownPeer]){await client.until(m=>m.some(v=>v.type==='snapshot-end'));assert.equal(client.messages[0].preset,'crownlands')}
+ const cv=crownVaults[0];crown.ws.send(JSON.stringify(at(cv)));crownPeer.ws.send(JSON.stringify(at(cv)));
+ await crown.until(m=>m.some(v=>v.type==='population'&&v.mobs.some(a=>a.kind===cv.boss)));
+ const guardianId=crown.messages.find(v=>v.type==='population'&&v.mobs.some(a=>a.kind===cv.boss)).mobs.find(a=>a.kind===cv.boss).id;
+ for(let i=0;i<18&&!crown.messages.some(v=>v.type==='reward'&&v.boss===cv.boss);i++){crown.ws.send(JSON.stringify({type:'interact',id:guardianId,action:'hit',tool:'Diamond Sword'}));await new Promise(resolve=>setTimeout(resolve,420))}
+ await crownPeer.until(m=>m.some(v=>v.type==='reward'&&v.boss===cv.boss));
+ crown.ws.send(JSON.stringify(at(crownVaults[1])));await crown.until(m=>m.some(v=>v.type==='population'&&v.clears.includes(cv.boss)&&v.mobs.some(a=>a.kind===crownVaults[1].boss)));
+ console.log('PASS Crownlands hosts new dungeon guardians, cooperative rewards and sequential unlock');
  // Shared physical chest: two independent peers, acknowledged writes and replay.
  const pause=ms=>new Promise(r=>setTimeout(r,ms)),send=(c,m)=>c.ws.send(JSON.stringify(m));
+ // Farm actions are serialized at the host, not independently timed by each client.
+ const f1=await getClient('farm-test',true,{farm:1,construction:1}),f2=await getClient('farm-test',true,{farm:1,construction:1});
+ for(const c of [f1,f2]){await c.until(m=>m.some(v=>v.type==='snapshot-end'));assert.equal(c.messages[0].farm,1);send(c,{type:'position',x:1,y:10,z:2,yaw:0})}
+ const cropPos='1,9,2',soilPos='1,8,2';
+ send(f1,{type:'edit',pos:cropPos,name:null});await f2.until(m=>m.some(v=>v.type==='edit'&&v.pos===cropPos));await pause(140);
+ send(f1,{type:'edit',pos:soilPos,name:'Farmland'});await f2.until(m=>m.some(v=>v.type==='edit'&&v.pos===soilPos));await pause(140);
+ const farmAction=async(c,op,name,expected,id=randomUUID())=>{
+  send(c,{type:'build-edit',op,id,pos:cropPos,name,expected});await c.until(m=>m.some(v=>v.type==='build-receipt'&&v.id===id));return c.messages.find(v=>v.type==='build-receipt'&&v.id===id);
+ };
+ assert.equal((await farmAction(f1,'farm-plant','Wheat Crop',null)).status,'accepted');
+ await f2.until(m=>m.some(v=>v.type==='farm-state'&&v.rows.some(([p])=>p===cropPos)));await pause(100);
+ assert.equal((await farmAction(f2,'farm-water','Wheat Crop','Wheat Crop')).advance,20000);await pause(100);
+ assert.equal((await farmAction(f1,'farm-reap','Wheat Crop','Wheat Crop')).status,'rejected');await pause(100);
+ const [breakOne,breakTwo]=await Promise.all([farmAction(f1,'farm-break',null,'Wheat Crop'),farmAction(f2,'farm-break',null,'Wheat Crop')]);
+ assert.equal([breakOne,breakTwo].filter(m=>m.status==='accepted').length,1);
+ const saved=[breakOne,breakTwo].find(m=>m.status==='accepted');assert.equal(saved.count,1);
+ const f3=await getClient('farm-test',true,{farm:1,construction:1});await f3.until(m=>m.some(v=>v.type==='snapshot-end'));send(f3,{type:'build-status',id:saved.id});await f3.until(m=>m.some(v=>v.type==='build-receipt'&&v.id===saved.id));assert.deepEqual(f3.messages.find(v=>v.type==='build-receipt'&&v.id===saved.id),saved);
+ console.log('PASS shared farm plant, watering, harvest race and reconnect receipt through actual WebSocket');
+ // A private backpack mirrors only to the bearer of its device key.
+ const p1=await getClient('pack-private',true,{backpack:1}),p2=await getClient('pack-private',true,{backpack:1});
+ for(const c of [p1,p2]){await c.until(m=>m.some(v=>v.type==='snapshot-end'));assert.equal(c.messages[0].backpack,1)}
+ const token='c'.repeat(64),other='d'.repeat(64),saveId=randomUUID(),backpack={stock:[['Wheat',9]],armor:{},wear:[],integrity:[]};
+ send(p1,{type:'backpack-read',token});await p1.until(m=>m.some(v=>v.type==='backpack-state'&&v.revision===0));await pause(550);
+ send(p1,{type:'backpack-write',revision:0,id:saveId,snapshot:backpack});await p1.until(m=>m.some(v=>v.type==='backpack-state'&&v.revision===1));
+ assert.ok(!p2.messages.some(v=>v.type==='backpack-state'));send(p2,{type:'backpack-read',token:other});await p2.until(m=>m.some(v=>v.type==='backpack-state'&&v.revision===0));
+ const closed=once(p1.ws,'close');p1.ws.close();await closed;
+ const p3=await getClient('pack-private',true,{backpack:1});await p3.until(m=>m.some(v=>v.type==='snapshot-end'));send(p3,{type:'backpack-read',token});
+ await p3.until(m=>m.some(v=>v.type==='backpack-state'&&v.revision===1&&v.lastOp===saveId));assert.deepEqual(p3.messages.find(v=>v.type==='backpack-state').snapshot,backpack);
+ await pause(550);send(p3,{type:'backpack-write',revision:0,id:randomUUID(),snapshot:{...backpack,stock:[]}});await p3.until(m=>m.filter(v=>v.type==='backpack-state').length===2);assert.deepEqual(p3.messages.filter(v=>v.type==='backpack-state').at(-1).snapshot,backpack);
+ console.log('PASS private backpack sync, peer isolation, reconnect and stale revision protection through actual WebSocket');
  const options={preset:'abyss',contentPack:1,contentRoom:'chest-test',locker:1,chest:1,construction:1};
  const joinChest=()=>getClient('pack1-'+randomUUID(),true,options);
  const a1=await joinChest(),b1=await joinChest();
