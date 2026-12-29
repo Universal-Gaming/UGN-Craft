@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {normalizeLook} from '../src/look.js';
 import {touchLayout,applyTouchLayout} from '../src/touch-layout.js';
 
-test('existing device settings preserve the old geometry and add bounded defaults',()=>{
+test('existing device settings preserve control sizes with the wider center strip',()=>{
  const preferences=normalizeLook({touch:75,leftHanded:true});
  assert.equal(preferences.touchScale,100);assert.equal(preferences.touchOpacity,100);assert.equal(preferences.touchLift,0);
- assert.deepEqual(touchLayout(preferences,390,844),{pad:112,button:64,buttonHeight:54,gap:8,knob:40,bottom:85,alpha:1,applied:100});
+ assert.deepEqual(touchLayout(preferences,390,844),{pad:112,button:64,buttonHeight:54,gap:8,knob:40,bottom:97,alpha:1,applied:100});
  const p=normalizeLook({touchScale:999,touchOpacity:0,touchLift:1000});
  assert.deepEqual([p.touchScale,p.touchOpacity,p.touchLift],[140,45,64]);
 });
