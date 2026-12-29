@@ -37,3 +37,32 @@ test('malformed circuit saves fail validation and degrade to empty route',()=>{
  }
  assert.equal(validCircuit(s,x=>x<12),false);
 });
+
+test('route optimizer finds the shortest open 3D itinerary from current position',()=>{
+ const b=circuitBook();
+ for(const q of [p('Far',60),p('Near',6),p('Mid',30),p('High',30,57)])assert.ok(b.add(q));
+ const origin=p('Player',0);
+ const previous=b.remainingDistance(origin);
+ const permutations=a=>a.length<2?[a]:a.flatMap((q,i)=>permutations(a.filter((_,j)=>j!==i)).map(rest=>[q,...rest]));
+ const cost=a=>a.reduce((sum,q,i)=>{const r=i?a[i-1]:origin;return sum+Math.hypot(q.x-r.x,q.y-r.y,q.z-r.z)},0);
+ const exact=Math.min(...permutations(b.stops).map(cost));
+ assert.ok(b.optimize(origin));assert.ok(b.remainingDistance(origin)<previous);
+ assert.ok(Math.abs(b.remainingDistance(origin)-exact)<1e-8);
+ const order=b.stops;assert.ok(b.optimize(origin));assert.deepEqual(b.stops,order);
+ assert.ok(b.reverse());assert.deepEqual(b.stops,order.slice().reverse());
+ assert.deepEqual(circuitBook(b.snapshot()).snapshot(),b.snapshot());
+});
+test('route ordering cannot reset ongoing progress, remaining distance excludes visited stops',()=>{
+ const b=route();const here=p('Player',0);
+ assert.ok(b.start());assert.equal(b.optimize(here),false);assert.equal(b.reverse(),false);
+ b.step(here);assert.equal(b.remainingDistance(p('Player',10)),14);
+ b.pause();const before=b.snapshot();assert.equal(b.optimize(here),false);assert.equal(b.reverse(),false);assert.deepEqual(b.snapshot(),before);
+ assert.ok(b.start());b.step(p('Ridge',12));b.step(p('Lake',24));assert.equal(b.remainingDistance(here),0);
+ assert.ok(b.edit());assert.equal(b.optimize({x:NaN,y:45,z:0}),false);assert.equal(b.remainingDistance(null),null);
+ assert.ok(b.reverse());assert.equal(b.completed,1);assert.equal(b.index,0);
+});
+test('eight-stop optimization is bounded and preserves every location exactly once',()=>{
+ const b=circuitBook();for(let i=7;i>=0;i--)assert.ok(b.add(p('S'+i,i*10)));
+ assert.ok(b.optimize(p('Player',0)));assert.deepEqual(b.stops.map(q=>q.name),Array.from({length:8},(_,i)=>'S'+i));
+ assert.equal(b.remainingDistance(p('Player',0)),70);assert.ok(validCircuit(b.snapshot()));
+});
