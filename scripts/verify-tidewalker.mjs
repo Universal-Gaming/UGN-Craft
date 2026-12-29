@@ -27,10 +27,17 @@ try{
  const dive=page.getByRole('button',{name:'Dive',exact:true});await dive.waitFor();await end();console.log('PASS actual joystick enters water and touch labels change');
  b=await dive.boundingBox();await start(b.x+b.width/2,b.y+b.height/2);
  await page.waitForFunction(()=>/Air (?:1[0-9]|[1-9])\/20/.test(document.querySelector('.ugn-effects')?.textContent??''),{},{timeout:90000});
+ const status=page.locator('#ugn-dive-status');
+ await status.waitFor({state:'visible'});
+ await page.waitForFunction(()=>/Surface [2-9] blocks above.*Fish nearby: [1-6]/.test(document.querySelector('#ugn-dive-status')?.textContent??''));
  if(process.env.UGN_UI_SHOTS)await page.screenshot({path:process.env.UGN_UI_SHOTS+'/immersed.png',timeout:90000});
- await end();console.log('PASS holding Dive submerges eyes and consumes air');
+ await end();console.log('PASS holding Dive consumes air, shows depth and bounded nearby shoal');
+ await page.getByRole('button',{name:'Cast',exact:true}).tap();
+ await page.getByText('Surface before casting.',{exact:true}).waitFor();
+ assert.equal(await page.locator('#ugn-tidecast').isVisible(),false);
+ console.log('PASS submerged fishing refused without a cast');
  const swimUp=page.getByRole('button',{name:'Swim up',exact:true});await swimUp.waitFor();b=await swimUp.boundingBox();await start(b.x+b.width/2,b.y+b.height/2);
- await page.waitForFunction(()=>!document.querySelector('.ugn-effects')?.textContent.includes('Air '),{},{timeout:90000});await end();
+ await page.waitForFunction(()=>!document.querySelector('.ugn-effects')?.textContent.includes('Air '),{},{timeout:90000});await end();await status.waitFor({state:'hidden'});
  if(process.env.UGN_UI_SHOTS)await page.screenshot({path:process.env.UGN_UI_SHOTS+'/surfaced.png',timeout:90000});
  assert.deepEqual(errors,[]);console.log('PASS actual Swim up restores air without page errors');
 }finally{await browser.close();await server.close()}
