@@ -24,6 +24,8 @@ import {lightCycle,nightAmbient} from './wildlight.js';
 import {horizonSky} from './horizon-sky.js';
 import {installHonors} from './honors-menu.js';
 import {installTidecast} from './tidecast-view.js';
+import {shoalView} from './shoal-view.js';
+import {surfaceReading} from './tidewatch.js';
 import {buildGuide} from './build-guide.js';
 import {soloTrials} from './guardian-trials.js';
 import {terrainFaces} from './cube-faces.js';
@@ -164,6 +166,18 @@ let burn=0;
 function saveVitals(){if(survival)try{localStorage.setItem(vitalKey,JSON.stringify({...vitals.snapshot(),meal:meal.snapshot()}))}catch{}}if(survival){setInterval(saveVitals,2000);addEventListener('pagehide',saveVitals);}const farmKey=profile.key('ugncraft-farm');let farmData=[];try{farmData=JSON.parse(localStorage.getItem(farmKey)||'[]')}catch{}const farm=farmState(farmData);let cropCheck=0;function saveFarm(){try{localStorage.setItem(farmKey,JSON.stringify(farm.snapshot()))}catch{}}let air=20,drownClock=0;const vitalHUD=document.createElement('div');vitalHUD.id='ugn-vital-status';const paintVitals=vitalDisplay(vitalHUD);if(survival)document.querySelector('#hud').append(vitalHUD);const paintAlerts=survival?survivalAlerts(vitalHUD):null;const paintDefense=survival?defenseDisplay(vitalHUD):null;let miningKey='',miningHits=0;const targetHUD=installTargetHUD();const message=document.createElement('div');message.setAttribute('role','status');message.style.color='#9af4ed';document.querySelector('#hud').append(message);
 let messageTimer;
 const fishing=installTidecast({profile,scene,camera,world,blocks,inv,notice,fx,survival,onCatch:(n,fish)=>{xp.gain(n);try{localStorage.setItem(xpKey,String(xp.xp))}catch{}commissions?.record('catch',fish,1)}});
+const shoals=shoalView(scene,world,blocks,camera);
+const diveHUD=document.createElement('div');diveHUD.id='ugn-dive-status';diveHUD.hidden=true;document.querySelector('#hud').append(diveHUD);
+const waterRead=(x,y,z)=>blocks[world.get([x,y,z].join(','))]?.name;
+function updateDive(dt,paused,medium){
+ if(!freshTitle)shoals.update(dt,q,paused);
+ diveHUD.hidden=medium!=='water'||paused;
+ if(diveHUD.hidden)return;
+ const reading=surfaceReading(waterRead,camera.position);
+ const route=reading?.kind==='surface'?'Surface '+reading.blocks+' block'+(reading.blocks===1?'':'s')+' above':reading?.kind==='covered'?'Overhead covered · find open water':'Surface more than 16 blocks above';
+ const text=route+(shoals.count?' · Fish nearby: '+shoals.count:'');
+ if(diveHUD.textContent!==text)diveHUD.textContent=text;
+}
 profile.onTree=m=>notice(m.error||m.wood+' tree grown');
 function wearTool(expected=null){
  const result=inv.damageTool(expected);
@@ -380,8 +394,10 @@ const targetPos=outline.visible?meshCoords.get(hit.object)?.[hit.instanceId]:nul
 if(targetPos){const pos=targetPos.join(','),name=systems.read(pos),above=[targetPos[0],targetPos[1]+1,targetPos[2]].join(',');actionTarget={block:name,building:keys.has('ControlLeft')&&inv.selected!==null,canTill:['Grass','Dirt'].includes(name)&&!world.has(above),canPlant:name==='Farmland'&&!world.has(above),solo:!profile.online,crop:survival?farm.inspect(pos,name,Date.now()):null};}
 if(focused&&focused.distance<5)actionTarget={...actionTarget,creature,heldName:inv.selected===null?null:blocks[inv.selected]?.name};
 const preview=playerLook.placementGuide&&!creature&&targetPos&&inv.selected!==null&&useLabel(null,survival,false,actionTarget)==='Place'?constructionDestination(world,blocks,targetPos,hit.face.normal,hit.point.y,directionControl.resolve(inv.selected),physics.canPlace,physics.canPlaceShape,limit,!advancedEnabled(profile)):null;const placing=preview?blocks[preview.placing]:null,ghost=preview?blocks[preview.previewId]:null;placeGuide.update(preview,placing?.name,ghost&&(isLocalBuildState(ghost)||ghost.shape==='slab')?shapeGeometry(ghost):null);
-if(creature){guide?.observe(creature.kind);outline.visible=false;miningKey='';miningHits=0;if(profile.vault&&vaultFor(creature))targetHUD.update(null);else targetHUD.creature(creature,survival);}
+if(fishing.reeling){outline.visible=false;targetHUD.update(null);}
+else if(creature){guide?.observe(creature.kind);outline.visible=false;miningKey='';miningHits=0;if(profile.vault&&vaultFor(creature))targetHUD.update(null);else targetHUD.creature(creature,survival);}
 else if(outline.visible){const p=meshCoords.get(hit.object)?.[hit.instanceId];if(p){outline.position.set(...p);const pos=p.join(','),id=world.get(pos),block=blocks[id];const key=pos+':'+id+':'+(inv.selectedItem?.name||'hand');if(key!==miningKey){miningKey='';miningHits=0;}const rule=survival?mining(block,inv.selectedItem):null;if(survival&&(!profile.online||network.ready))atlas.changedDeposit(pos,block?.name??null);fracture.show(p,miningHits,rule?.hits,block);const growing=survival&&!miningHits&&farm.inspect(pos,block?.name,Date.now());
-if(growing)targetHUD.crop(growing,!profile.online,inv.selectedItem?.kind==='Hoe',inv.selectedItem?.name==='Water Bucket');
-else targetHUD.update(block?.name,miningHits,rule?.hits??0,oreHint(block,rule,keys.has("ControlLeft")));}else{outline.visible=false;targetHUD.update(null);}}else{miningKey='';miningHits=0;targetHUD.update(null);}}sky.update(simDt,daylight,day,!!medium||caveState.shade>.6);lamps.update(dt,inv.selected);held.update(dt,!!(f||a),survival&&now<shieldUntil&&inv.selectedItem?.name==='Shield');fishing.update(dt,paused);aim.update(dt,paused,fishing.reeling,actionTarget);if(q===2&&now-lastShadowUpdate>100){renderer.shadowMap.needsUpdate=true;lastShadowUpdate=now;}network.update(dt);photos?.before();renderer.info.reset();renderer.render(scene,camera);held.draw(renderer);photos?.after(renderer.domElement,regionLabel);});
+if(inv.selectedItem?.name==='Fishing Rod'&&fluidKind(block)==='water')targetHUD.water(fishing.inspect(p));
+else if(growing)targetHUD.crop(growing,!profile.online,inv.selectedItem?.kind==='Hoe',inv.selectedItem?.name==='Water Bucket');
+else targetHUD.update(block?.name,miningHits,rule?.hits??0,oreHint(block,rule,keys.has("ControlLeft")));}else{outline.visible=false;targetHUD.update(null);}}else{miningKey='';miningHits=0;targetHUD.update(null);}}sky.update(simDt,daylight,day,!!medium||caveState.shade>.6);updateDive(simDt,paused,medium);lamps.update(dt,inv.selected);held.update(dt,!!(f||a),survival&&now<shieldUntil&&inv.selectedItem?.name==='Shield');fishing.update(dt,paused);aim.update(dt,paused,fishing.reeling,actionTarget);if(q===2&&now-lastShadowUpdate>100){renderer.shadowMap.needsUpdate=true;lastShadowUpdate=now;}network.update(dt);photos?.before();renderer.info.reset();renderer.render(scene,camera);held.draw(renderer);photos?.after(renderer.domElement,regionLabel);});
 }
