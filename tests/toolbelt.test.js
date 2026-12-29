@@ -12,3 +12,10 @@ test('quick bar readout is derived from existing stock and wear without mutation
 });
 
 test('food details appear in the survival toolbelt without changing creative catalog',()=>{const stock=new Map([['Bread',3]]);assert.equal(selectedToolbelt('Bread',stock,new Map(),true).detail,'3 carried · +5 food · +2 reserve');assert.equal(selectedToolbelt('Bread',stock,new Map(),false).detail,'');});
+
+test('armor integrity appears in the quick bar while tool wear remains separate',()=>{
+ const stock=new Map([['Iron Helmet',1]]),wear=new Map([['Iron Helmet',2]]),integrity=new Map([['Iron Helmet',76]]);
+ assert.deepEqual(selectedToolbelt('Iron Helmet',stock,wear,true,integrity),{label:'Iron Helmet',detail:'5% integrity · 4/80',critical:true});
+ assert.deepEqual(selectedToolbelt('Iron Helmet',stock,wear,false,integrity),{label:'Iron Helmet',detail:'',critical:false});
+ assert.equal(integrity.get('Iron Helmet'),76);
+});
