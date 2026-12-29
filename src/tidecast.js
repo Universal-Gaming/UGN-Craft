@@ -1,9 +1,10 @@
 // Tidecast: original UGN fishing loop. The activity is personal, just like
 // inventory; it never creates world edits or changes the multiplayer protocol.
+import {waterName} from './tidewatch.js';
 export const waters=['Shallows','Open pool','Deepwater'];
 export const fishNames=['River Trout','Silverfin'];
 const bounded=n=>Number.isSafeInteger(n)&&n>=0?Math.min(999999,n):0;
-const water=name=>name==='Water'||name==='Flowing Water';
+const water=waterName;
 
 // Work with the loaded terrain, not the visual mesh (which may be rebuilding).
 export function fishingWater(read,x,y,z){
@@ -13,6 +14,28 @@ export function fishingWater(read,x,y,z){
  const open=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>water(read(x+a,y,z+b))).length;
  return depth>=3?'Deepwater':open>=3?'Open pool':'Shallows';
 }
+
+// Cast access is checked at the aimed cell and again when reeling. Sample
+// the line above the real water top; obstructed paths never produce a catch.
+export function castAccess(read,solid,eye,point,submerged=false){
+ if(submerged)return {reason:'Surface before casting'};
+ if(!Array.isArray(point)||point.length!==3||!point.every(Number.isInteger))return {reason:'Aim at an exposed water surface to cast'};
+ const [x,y,z]=point,habitat=fishingWater(read,x,y,z);
+ if(!habitat)return {reason:'Aim at an exposed water surface to cast'};
+ const dx=x-eye.x,dy=y+.52-eye.y,dz=z-eye.z,d=Math.hypot(dx,dy,dz);
+ if(!Number.isFinite(d)||d>9)return {reason:'Water is out of casting range'};
+ // Exclude the endpoint (the float itself) but include the full path.
+ const steps=Math.ceil(d*5);
+ for(let i=1;i<steps;i++){
+  const t=i/steps;
+  if(solid(Math.round(eye.x+dx*t),Math.round(eye.y+dy*t),Math.round(eye.z+dz*t)))return {reason:'Fishing line blocked'};
+ }
+ return {habitat};
+}
+export function fishingHint(habitat){
+ return habitat==='Shallows'?'River Trout more likely':habitat==='Deepwater'?'Silverfin more likely':'Both species equally likely';
+}
+
 export function catchBook(saved){
  const counts=Object.fromEntries(fishNames.map(n=>[n,bounded(saved?.fish?.[n])]));
  const habitats=Object.fromEntries(waters.map(n=>[n,bounded(saved?.waters?.[n])]));
