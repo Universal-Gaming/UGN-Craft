@@ -73,7 +73,7 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,s
  oreFilter.onchange=()=>{oreChoice=oreFilter.value;renderDeposits()};
  prospect.ontoggle=renderDeposits;
  const activeTarget=()=>trail.target??circuit.target??map.target;
- const routePanel=circuitPanel({root:find('[data-circuit]'),book:circuit,pins:()=>map.pins,position:p,inside,changed:()=>{save();render()},activate:()=>{trail.pause();map.track(null)}});
+ const routePanel=circuitPanel({root:find('[data-circuit]'),book:circuit,pins:()=>map.pins,camp,position:p,inside,changed:()=>{save();render()},activate:()=>{trail.pause();map.track(null)}});
  const info=find('[data-info]'),record=find('[data-record]'),retrace=find('[data-retrace]'),erase=find('[data-erase]');
  function trailPanel(){
   const n=trail.path.length;
