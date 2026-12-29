@@ -36,6 +36,7 @@ export function installPlan(key,stock,refresh){
  return {
   update,
   get pinned(){return plan},
+  toggle(r){if(recipes.includes(r)||smelting.includes(r))select(plan===r?null:r)},
   crafted(r){if(r===plan)select(null)},
   tile(r,button){
    const wrap=document.createElement('div'),pin=document.createElement('button');

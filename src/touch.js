@@ -36,7 +36,7 @@ for(const [label,key,action] of [['Up','Space'],['Down','ControlLeft'],['Mine',n
  syncVertical.push(sync);if(mode)new MutationObserver(sync).observe(mode,{childList:true,characterData:true,subtree:true});
  sync();
 }
-let repeatStart=null,repeatInterval=null,activePointer=null;
+let repeatStart=null,repeatInterval=null,activePointer=null,pendingOpen=false;
 function stop(){
  clearTimeout(repeatStart);clearInterval(repeatInterval);
  repeatStart=repeatInterval=null;activePointer=null;
@@ -47,6 +47,10 @@ b.onpointerdown=e=>{
  e.preventDefault();activePointer=e.pointerId;b.setPointerCapture(e.pointerId);
  if(key){keys.add(key);return}
  const actionLabel=b.textContent;
+ // Open dialogs on the completed click, not on pointerdown. Otherwise the
+ // release can be retargeted to a destructive button in the new modal.
+ pendingOpen=label==='Place'&&actionLabel==='Open';
+ if(pendingOpen)return;
  const canRepeat=repeatGuard(inv,label==='Place',actionLabel);
  const repeatPlacement=label==='Place'&&actionLabel==='Place'&&inv.selected!==null;
  const result=action();
@@ -60,11 +64,17 @@ b.onpointerdown=e=>{
   },180);
  },350);
 };
-b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
- if(e.pointerId===activePointer)stop();
+b.onpointerup=e=>{if(e.pointerId===activePointer)stop()};
+b.onpointercancel=b.onlostpointercapture=e=>{
+ if(e.pointerId===activePointer){pendingOpen=false;stop()}
 };
-addEventListener('blur',stop);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+b.onclick=e=>{
+ const open=pendingOpen||e.detail===0;
+ pendingOpen=false;
+ if(open&&label==='Place'&&b.textContent==='Open')action();
+};
+addEventListener('blur',()=>{pendingOpen=false;stop()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pendingOpen=false;stop()}});
 }
 return {get motion(){return analog},reset,updateMedium(wet){if(swimming===wet)return;swimming=wet;for(const sync of syncVertical)sync()}};
 }
