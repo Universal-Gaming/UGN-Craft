@@ -11,6 +11,7 @@ import {chart,cartographer,tile,point} from './cartography.js';
 import {drawAtlas} from './atlas-view.js';
 import {circuitBook} from './expedition-circuit.js';
 import {circuitPanel} from './circuit-view.js';
+import {abyssSites} from './abyss.js';
 import {vaults,riftVaults} from './vaults.js';
 import {campDestination,reconcileCampTarget} from './camp-navigation.js';
 import {depositChart,depositInfo,depositKey,MAX_DEPOSITS,reconcileSurveyTarget,surveyTarget} from './prospector.js';
@@ -103,7 +104,7 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,s
  }
  function camp(){return campDestination(getCamp(),limit)}
  function syncCamp(){const next=reconcileCampTarget(map.target,camp());if(next!==map.target){map.track(next);dirty=true}}
- function landmarks(all=false){const base=camp();return [{name:'Spawn',x:0,z:10},...(base?[base]:[]),...(death?[death]:[]),...(profile.vault?(profile.riftlands?riftVaults:vaults):[]),...(all?sites.locations():sites.nearby(p)),...(all?caves.locations():caves.nearby(p)),...(all&&survival?deposits.all().map(surveyTarget):[])]}
+ function landmarks(all=false){const base=camp();return [{name:'Spawn',x:0,z:10},...(base?[base]:[]),...(death?[death]:[]),...(profile.vault?(profile.riftlands?riftVaults:vaults):[]),...(profile.abyss?abyssSites(seed).map(v=>v.entrance):[]),...(all?sites.locations():sites.nearby(p)),...(all?caves.locations():caves.nearby(p)),...(all&&survival?deposits.all().map(surveyTarget):[])]}
  function draw(){
   drawAtlas(canvas,map,sample,camera,view,landmarks(true),limit,trail.path,circuit.snapshot());
   const q=view.center,text='Map center · X '+Math.round(q.x)+' Z '+Math.round(q.z);

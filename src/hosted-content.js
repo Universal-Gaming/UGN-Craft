@@ -1,8 +1,8 @@
 // Additional terrain is negotiated separately from legacy protocol 108.
 export const CONTENT_PACK=1;
-export const hostedPresets=Object.freeze(['classic','wilds','vaults','homestead','riftlands']);
+export const hostedPresets=Object.freeze(['classic','wilds','vaults','homestead','riftlands','abyss']);
 export const hostedPreset=value=>hostedPresets.includes(value)?value:'classic';
-export const needsContentPack=preset=>preset==='homestead'||preset==='riftlands';
+export const needsContentPack=preset=>preset==='homestead'||preset==='riftlands'||preset==='abyss';
 export function contentCompatible(preset,welcome){
  return !needsContentPack(preset)||(welcome.contentPack===CONTENT_PACK&&welcome.preset===preset&&welcome.snapshot===1);
 }

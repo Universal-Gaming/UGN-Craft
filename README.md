@@ -118,3 +118,7 @@ Third-party and openly licensed components remain subject to their own respectiv
 Create a fresh Riftlands world locally or in a compatible hosted room. Discover the Opal Barrens and Emberglass Marsh, encounter Prismbacks and Embercrests, and defeat the Prism Colossus and Cinder Sovereign in order. The seals and iron combine into the Resonance Blade. Hosted terrain, wildlife, guardian clears, and shared quartermaster lockers use distinct preset/seed/room scopes. Personal inventories remain device-local.
 
 [Preview 21.4 release notes](docs/PREVIEW-21.4.md)
+
+### Preview 21.5 — Abyss & Homesteads
+
+Player-built chests now offer a separate server-persisted shared supply compartment in hosted survival. Abyssal Reach is an opt-in underground preset with two chambers and new hostile encounters; existing worlds retain their generation. Personal farming objectives, irrigation for new plantings, and three new construction plans expand homestead play. See [release notes](docs/PREVIEW-21.5.md).

@@ -15,10 +15,16 @@ export const frontierGoals=[
  {id:'beacon',title:'Craft a Stellar Lantern',target:1,hint:'Combine the shards, star-iron and glass at your crafting station.',event:'craft',matches:n=>n==='Stellar Lantern'},
  {id:'outpost',title:'Light your outpost',target:1,hint:'Place your original UGN crystal lantern.',event:'place',matches:n=>n==='Stellar Lantern'}
 ];
+export const farmGoals=[
+ {id:'till',title:'Prepare 6 garden beds',target:6,hint:'Use a hoe on exposed dirt or grass. Water channels within four blocks accelerate new crops.',event:'till',matches:n=>n==='Farmland'},
+ {id:'sow',title:'Sow 6 crops',target:6,hint:'Plant crop foods on farmland.',event:'plant',matches:n=>['Wheat','Carrot','Potato','Beetroot','Sweet Berries'].includes(n)},
+ {id:'harvest',title:'Gather 12 ripe crops',target:12,hint:'Collect a ripe crop or harvest with a hoe to keep it growing.',event:'harvest',matches:n=>['Wheat','Carrot','Potato','Beetroot','Sweet Berries'].includes(n)},
+ {id:'hearth',title:'Craft 3 homestead meals',target:3,hint:'Combine harvested ingredients at the crafting station.',event:'craft',matches:n=>['Bread','Mooncap Soup','Sun Crisp','Reed Cake','Rabbit Stew','Lily Jam'].includes(n)}
+];
 // Only actual crafting objectives may open an output-filtered recipe view.
 // Use the same matcher that records progress, so a displayed craft advances it.
 export function recipeGoal(id,frontier=false){
-  return (frontier?[...goals,...frontierGoals]:goals).find(g=>g.id===id&&g.event==='craft')??null;
+  return (frontier?[...goals,...frontierGoals,...farmGoals]:[...goals,...farmGoals]).find(g=>g.id===id&&g.event==='craft')??null;
 }
 export function createExpedition(saved={},goalsForWorld=goals){const goals=goalsForWorld;
   const counts=Object.fromEntries(goals.map(g=>[g.id,Math.max(0,Math.min(g.target,Number.isSafeInteger(saved?.[g.id])?saved[g.id]:0))]));
@@ -32,7 +38,7 @@ export function createExpedition(saved={},goalsForWorld=goals){const goals=goals
 }
 export function installExpedition(profile,stock){
   const key=profile.key('ugncraft-expedition-v1');let saved={};try{const raw=localStorage.getItem(key);if(raw)saved=JSON.parse(raw)||{};else{for(const [name,n] of stock){if(!Number.isSafeInteger(n)||n<1)continue;for(const g of goals)if(g.event!=='place'&&g.matches(name))saved[g.id]=Math.min(g.target,(saved[g.id]||0)+n);}}}catch{}
-  const expedition=createExpedition(saved,profile.frontier?[...goals,...frontierGoals]:goals);
+  const expedition=createExpedition(saved,profile.frontier?[...goals,...frontierGoals,...farmGoals]:[...goals,...farmGoals]);
   const card=document.createElement('div');card.id='ugn-journey-hud';
   document.querySelector('#hud').append(card);
   const heading=document.createElement('strong'),label=document.createElement('span'),bar=document.createElement('progress');card.append(heading,label,bar);

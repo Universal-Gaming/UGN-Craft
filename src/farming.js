@@ -2,6 +2,11 @@ export const crops={Beetroot:'Beetroot Crop','Sweet Berries':'Sweet Berry Bush',
 export const CROP_DURATION=60000;
 export const WATER_BOOST=20000;
 const duration=CROP_DURATION;
+export const IRRIGATION_BOOST=15000;
+export function irrigatedPlot(read,x,y,z){
+ for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=4;dz++)if(Math.abs(dx)+Math.abs(dz)<=4&&read(x+dx,y,z+dz)==='Water')return true;
+ return false;
+}
 export function farmState(initial=[]){
  const planted=new Map();
  if(Array.isArray(initial))for(const entry of initial){
@@ -20,9 +25,9 @@ export function farmState(initial=[]){
  return {
   inspect,
   canPlant(pos,food){return Object.hasOwn(crops,food)&&!planted.has(pos)},
-  plant(pos,food,now){
+  plant(pos,food,now,irrigated=false){
    if(!Object.hasOwn(crops,food)||planted.has(pos)||!Number.isFinite(now))return false;
-   planted.set(pos,{food,ready:now+duration});return true;
+   planted.set(pos,{food,ready:now+duration-(irrigated?IRRIGATION_BOOST:0)});return true;
   },
   reap(pos,block,now,collect){
    const crop=inspect(pos,block,now);

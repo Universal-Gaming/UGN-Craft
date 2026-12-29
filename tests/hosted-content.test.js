@@ -19,7 +19,7 @@ import {recipes} from '../src/recipes.js';
 
 test('new presets negotiate exact pack and snapshot; legacy welcomes never become writable',()=>{
  const nonce='12345678-1234-1234-1234-123456789abc';
- for(const preset of ['homestead','riftlands']){
+ for(const preset of ['homestead','riftlands','abyss']){
   const fields=contentRoomFields(preset,'friends',nonce);
   assert.notEqual(fields.room,'friends');assert.equal(contentRoomName(preset,fields),'friends');
   assert.equal(contentRoomName(preset,{room:'friends'}),null);
@@ -38,7 +38,7 @@ test('hosted preset invites, player profiles, world files and lockers are isolat
  const dir=mkdtempSync(join(tmpdir(),'ugn-content-'));
  try{
   const worlds=worldState(dir),lockers=lockerState(dir),profiles=[],scopes=[];
-  for(const preset of ['classic','wilds','vaults','homestead','riftlands']){
+  for(const preset of ['classic','wilds','vaults','homestead','riftlands','abyss']){
    const p=saveProfile(new URLSearchParams('server=wss://example.com&room=friends&world_preset='+preset),'example.com',42);
    profiles.push(p);assert.equal(p.hostedPreset,preset);
    const invite={room:'friends',seed:42,preset,mode:'survival'};assert.deepEqual(readRoomInvite(roomInvite(invite)),invite);
@@ -47,9 +47,9 @@ test('hosted preset invites, player profiles, world files and lockers are isolat
    assert.ok(worlds.edit(key,{pos:'0,0,0',name:'Stone'}));assert.equal(worldState(dir).get(key).get('0,0,0'),'Stone');
    assert.equal(lockers.snapshot(scope).type,'locker-state');
   }
-  assert.equal(new Set(profiles.map(p=>p.worldKey)).size,5);
-  assert.equal(new Set(profiles.map(p=>p.key('stock'))).size,5);
-  assert.equal(new Set(scopes).size,5);
+  assert.equal(new Set(profiles.map(p=>p.worldKey)).size,6);
+  assert.equal(new Set(profiles.map(p=>p.key('stock'))).size,6);
+  assert.equal(new Set(scopes).size,6);
   assert.equal(worlds.get('homestead.43.friends').size,0);
  }finally{rmSync(dir,{recursive:true,force:true})}
 });

@@ -1,3 +1,4 @@
+import {validChestMove,validChestReceipt,sameChestMove} from './shared-chest-protocol.js';
 import {copyStacks} from './storage.js';
 import {LOCKER_VERSION,validLockerClient,validLockerMove,validLockerReceipt,sameLockerMove} from './locker-protocol.js';
 
@@ -18,24 +19,26 @@ function changed(before,item,delta){
 function settlementDelta(move,receipt){
  return move.direction==='store'&&!receipt.accepted?move.amount:move.direction==='take'&&receipt.accepted?move.amount:0;
 }
-function validState(s){
+function validState(s,validMove,validReceipt,sameMove){
  if(!s||s.version!==LOCKER_VERSION||!validLockerClient(s.client)||!Number.isSafeInteger(s.seq)||s.seq<0||s.seq>=Number.MAX_SAFE_INTEGER)return false;
  const p=s.pending;if(p===null)return true;
- if(!validLockerMove(p)||p.seq!==s.seq+1)return false;
+ if(!validMove(p)||p.seq!==s.seq+1)return false;
  if(p.phase==='await')return true;
  if(!['reserve','settle'].includes(p.phase))return false;
  const before=normalized(p.before),after=normalized(p.after);
  if(!before||!after||!equal(before,p.before)||!equal(after,p.after))return false;
  if(p.phase==='reserve')return p.direction==='store'&&equal(after,changed(before,p.item,-p.amount));
- return validLockerReceipt(p.receipt)&&sameLockerMove(p,p.receipt)&&typeof p.advance==='boolean'&&
+ return validReceipt(p.receipt)&&sameMove(p,p.receipt)&&typeof p.advance==='boolean'&&
   (p.advance||!p.receipt.accepted)&&equal(after,changed(before,p.item,settlementDelta(p,p.receipt)));
 }
-export function lockerJournal({storage,key,stockKey,stock,newClient,onStock=()=>{}}){
+export function lockerJournal({storage,key,stockKey,stock,newClient,onStock=()=>{},channel='locker'}){
+ const chest=channel==='chest',validMove=chest?validChestMove:validLockerMove,validReceipt=chest?validChestReceipt:validLockerReceipt,sameMove=chest?sameChestMove:sameLockerMove;
+ const location=p=>chest?{pos:p.pos}:{};
  let state=null,disabled=false,notice='';
  try{
   const raw=storage.getItem(key);
   state=raw===null?{version:LOCKER_VERSION,client:newClient(),seq:0,pending:null}:JSON.parse(raw);
-  if(!validState(state))throw Error('Invalid journal');
+  if(!validState(state,validMove,validReceipt,sameMove))throw Error('Invalid journal');
  }catch{disabled=true;notice='Room locker recovery data is unreadable · no supplies were changed'}
  const fail=error=>({ok:false,error});
  const setNotice=message=>{notice=message;return fail(message)};
@@ -63,7 +66,7 @@ export function lockerJournal({storage,key,stockKey,stock,newClient,onStock=()=>
    try{storage.setItem(stockKey,JSON.stringify(p.after))}
    catch{return setNotice('Could not save backpack · retry to finish this transfer')}
   }
-  const next=p.phase==='reserve'?{...state,pending:{seq:p.seq,direction:p.direction,item:p.item,amount:p.amount,phase:'await'}}:
+  const next=p.phase==='reserve'?{...state,pending:{...location(p),seq:p.seq,direction:p.direction,item:p.item,amount:p.amount,phase:'await'}}:
    {...state,seq:p.advance?p.seq:state.seq,pending:null};
   // If this write fails, the on-disk stock is already exactly p.after;
   // keep the intent locked and reconcile again without a duplicate delta.
@@ -73,11 +76,11 @@ export function lockerJournal({storage,key,stockKey,stock,newClient,onStock=()=>
   notice=p.phase==='reserve'?'Supplies reserved · waiting for room receipt':doneMessage(p);
   return {ok:true};
  }
- function begin(direction,item,amount){
+ function begin(direction,item,amount,pos){
   if(disabled)return fail(notice);
   if(state.pending)return setNotice('Finish the pending transfer first');
-  const op={seq:state.seq+1,direction,item,amount};
-  if(!validLockerMove(op))return setNotice('Choose a supported supply and transfer amount');
+  const op={...location({pos}),seq:state.seq+1,direction,item,amount};
+  if(!validMove(op))return setNotice('Choose a supported supply and transfer amount');
   const before=current();
   if(!before)return setNotice('Backpack could not be verified against its saved copy');
   const after=changed(before,item,direction==='store'?-amount:amount);
@@ -88,9 +91,9 @@ export function lockerJournal({storage,key,stockKey,stock,newClient,onStock=()=>
   notice='Withdrawal requested · waiting for room receipt';return {ok:true};
  }
  function receive(receipt,advance=true){
-  if(disabled||!validLockerReceipt(receipt)||typeof advance!=='boolean'||(!advance&&receipt.accepted))return fail('Invalid room receipt');
+  if(disabled||!validReceipt(receipt)||typeof advance!=='boolean'||(!advance&&receipt.accepted))return fail('Invalid room receipt');
   const p=state.pending;
-  if(!p||p.phase!=='await'||!sameLockerMove(p,receipt))return fail('No matching pending transfer');
+  if(!p||p.phase!=='await'||!sameMove(p,receipt))return fail('No matching pending transfer');
   const delta=settlementDelta(p,receipt);
   if(!delta){
    if(!save({...state,seq:advance?p.seq:state.seq,pending:null}))return fail(notice);
@@ -100,20 +103,20 @@ export function lockerJournal({storage,key,stockKey,stock,newClient,onStock=()=>
   if(!before)return setNotice('Room result saved · backpack could not be verified; retry recovery');
   const after=changed(before,p.item,delta);
   if(!after)return setNotice('Room result saved · backpack stack limit reached; make space before retrying');
-  if(!save({...state,pending:{...p,phase:'settle',before,after,receipt:{seq:receipt.seq,direction:receipt.direction,item:receipt.item,amount:receipt.amount,accepted:receipt.accepted,error:receipt.error},advance}}))return fail(notice);
+  if(!save({...state,pending:{...p,phase:'settle',before,after,receipt:{...location(receipt),seq:receipt.seq,direction:receipt.direction,item:receipt.item,amount:receipt.amount,accepted:receipt.accepted,error:receipt.error},advance}}))return fail(notice);
   return reconcile();
  }
  return {
   begin,receive,reconcile,
-  message(){const p=state?.pending;return !disabled&&p?.phase==='await'?{type:'locker-op',client:state.client,seq:p.seq,direction:p.direction,item:p.item,amount:p.amount}:null},
+  message(){const p=state?.pending;return !disabled&&p?.phase==='await'?{type:channel+'-op',...location(p),client:state.client,seq:p.seq,direction:p.direction,item:p.item,amount:p.amount}:null},
   refuse(m){
-   const p=state?.pending;if(!p||p.phase!=='await'||m.seq!==p.seq)return false;
+   const p=state?.pending;if(!p||p.phase!=='await'||m.seq!==p.seq||chest&&m.pos!==p.pos)return false;
    if(m.uncommitted===true&&m.retry===false&&typeof m.error==='string'&&m.error.length<=160){
-    return receive({seq:p.seq,direction:p.direction,item:p.item,amount:p.amount,accepted:false,error:m.error},false).ok;
+    return receive({...location(p),seq:p.seq,direction:p.direction,item:p.item,amount:p.amount,accepted:false,error:m.error},false).ok;
    }
    notice=typeof m.error==='string'?m.error.slice(0,160):'Room locker unavailable';return false;
   },
-  get pending(){const p=state?.pending;return p?{seq:p.seq,direction:p.direction,item:p.item,amount:p.amount,phase:p.phase}:null},
+  get pending(){const p=state?.pending;return p?{...location(p),seq:p.seq,direction:p.direction,item:p.item,amount:p.amount,phase:p.phase}:null},
   get locked(){return !disabled&&!!state?.pending&&state.pending.phase!=='await'},
   get disabled(){return disabled},
   get notice(){return notice}

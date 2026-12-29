@@ -27,12 +27,12 @@ import {materialCount,constructionLog} from '../src/build-plans.js';
 import {blocks} from '../src/world.js';
 import {recipes,smelting} from '../src/recipes.js';
 test('expanded builds use obtainable block names and uniquely shaped, bounded plans',()=>{
- assert.equal(plans.length,9);
+ assert.equal(plans.length,12);
  for(const plan of plans){
   const ids=new Set(plan.parts.map(p=>p[3]));
   for(const need of ids){
    assert.ok(need==='Planks'||blocks.some(b=>b.name===need),need);
-   if(need!=='Cobble')assert.ok([...recipes,...smelting].some(r=>r.output===need),need+' has a crafting or smelting recipe');
+   if(!['Cobble','Dirt'].includes(need))assert.ok([...recipes,...smelting].some(r=>r.output===need),need+' has a crafting or smelting recipe');
   }
   assert.equal(new Set(plan.parts.map(p=>p.slice(0,3).join(','))).size,plan.parts.length);
  }
@@ -58,7 +58,7 @@ test('construction history grants one record per fully matched design and persis
 });
 
 test('homestead designs preserve old indices and count placed directional gates',()=>{
- assert.deepEqual(plans.slice(6).map(p=>p.name),['Reed paddock','Seed conservatory','Hearth kitchen']);
+ assert.deepEqual(plans.slice(6,9).map(p=>p.name),['Reed paddock','Seed conservatory','Hearth kitchen']);
  const pen=blueprint({index:6,turn:0,x:0,y:1,z:0},128);
  const done=inspectPlan(pen,(x,y,z)=>{
   const need=pen.find(c=>c.x===x&&c.y===y&&c.z===z).need;

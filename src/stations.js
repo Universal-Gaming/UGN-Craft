@@ -13,7 +13,7 @@ export function stations(seed,inv,keys,profile,preset,{validFurnace,validChest,v
   open(type,pos){
    if(type==='Crafting Table')return openWorkshop({keys,inv,pos,valid:validWorkshop,notice});
    if(type==='Furnace')return furnace.open(pos);
-   if(type==='Chest')openChest({keys,inv,model,pos,online:profile.online,openShared:profile.roomLockerAvailable?.()?profile.openRoomLocker:null});
+   if(type==='Chest')openChest({keys,inv,model,pos,online:profile.online,openShared:profile.roomLockerAvailable?.()?profile.openRoomLocker:null,openRoomChest:profile.sharedChestAvailable?.()?profile.openSharedChest:null});
   },
   spill(pos){
    const result=model.spill(pos);
