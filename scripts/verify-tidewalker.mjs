@@ -8,6 +8,8 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{
   localStorage.setItem('ugncraft-graphics','0');localStorage.setItem('ugncraft-checkpoint-v1:42:survival',JSON.stringify({position:[0,17.12,10],yaw:0,pitch:-.1,day:.25}));
+  localStorage.setItem('ugncraft-survival-stock:42',JSON.stringify([['Fishing Rod',1]]));
+  localStorage.setItem('ugncraft-survival-bar:42',JSON.stringify({active:0,slots:['Fishing Rod',...Array(8).fill(null)]}));
   const terrain=[];
   for(let x=-3;x<=3;x++)for(let z=3;z<=12;z++)for(let y=12;y<=20;y++){
    let name=null;

@@ -14,6 +14,7 @@ try{
   await page.addInitScript(()=>{
    if(localStorage.getItem('tidecast-fixture'))return;
    localStorage.setItem('tidecast-fixture','yes');
+   localStorage.setItem('ugncraft-graphics','0');
    const put=(k,v)=>localStorage.setItem('ugncraft-'+k+':42:world:abcdefgh',JSON.stringify(v));
    put('survival-stock',[['Fishing Rod',1],['Bread',5]]);
    put('survival-bar',{active:0,slots:['Fishing Rod','Bread',...Array(7).fill(null)]});
@@ -36,16 +37,24 @@ try{
   const journal=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ugncraft-tidecast-v1:42:world:abcdefgh')));
   const sum=s=>(s['River Trout']||0)+(s.Silverfin||0);
   await btn('Cast').waitFor();
+  const target=page.locator('#ugn-target[data-focus=water]');
+  await target.waitFor({state:'visible'});
+  assert.match(await target.innerText(),/Open pool.*Both species equally likely/s);
+  await page.setViewportSize({width:320,height:640});
+  const bounds=await target.evaluate(e=>({rect:e.getBoundingClientRect().toJSON(),width:e.clientWidth,scroll:e.scrollWidth}));
+  assert.ok(bounds.rect.left>=0&&bounds.rect.right<=322&&bounds.scroll<=bounds.width+2);
+  await page.setViewportSize({width:390,height:844});
   const box=await btn('Cast').boundingBox();
   await send('touchStart',[{id:1,x:box.x+20,y:box.y+20}]);
-  await panel.waitFor({state:'visible'});
+  await panel.waitFor({state:'visible'});await page.locator('#ugn-target').waitFor({state:'hidden'});
+  assert.match(await panel.innerText(),/Both species equally likely/);
   await page.waitForTimeout(1300);await send('touchEnd');
   await btn('Reel').waitFor();assert.equal(sum(await stock()),0);
   await page.locator('#ugn-tidecast[data-bite=true]').waitFor();
   console.log('Bite cue:',await cue.textContent());
   await btn('Reel').tap();await panel.waitFor({state:'hidden'});
   assert.equal(sum(await stock()),1);assert.equal((await journal()).waters['Open pool'],1);
-  console.log('PASS held Cast, visual bite, single catch, open-pool record');
+  console.log('PASS live water survey, 320px HUD, held Cast, no overlapping target HUD, bite, single catch and open-pool record');
   await btn('Cast').tap();await panel.waitFor({state:'visible'});
   await page.locator('#hotbar .ugn-slot').nth(1).tap();await panel.waitFor({state:'hidden'});
   assert.equal(sum(await stock()),1);
