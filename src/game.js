@@ -1,3 +1,4 @@
+import {displayName} from './content-names.js';
 import {advancedEnabled,constructionBlock,CONSTRUCTION_VERSION} from './construction-protocol.js';
 import {isLocalBuildState,slabPieces} from './slab-state.js';
 import {baseItemName,directedGeometry} from './build-direction.js';
@@ -307,8 +308,25 @@ const mouseActive=()=>document.pointerLockElement===renderer.domElement&&!uiBusy
 const mouseMining=miningRepeat({attempt:()=>edit(0,true)===true,canContinue:()=>mouseActive()&&mouseSelection?.()});
 const mousePlacing=miningRepeat({attempt:()=>edit(2,false,true)===true,canContinue:()=>mouseActive()&&placeSelection?.()});
 function stopMouseActions(){mouseMining.stop();mousePlacing.stop();}
+function recallMaterial(){
+ if(uiBusy()||(survival&&vitals.dead))return;
+ if(profile.online&&(!network.ready||network.buildPending)){notice('Wait for the hosted room before sampling');return}
+ stopMouseActions();camera.updateMatrixWorld();ray.setFromCamera(new THREE.Vector2(0,0),camera);
+ const hit=ray.intersectObjects(nearbyMeshes())[0];
+ const point=hit&&hit.distance<=8?meshCoords.get(hit.object)?.[hit.instanceId]:null;
+ if(!point||!insideArea(point[0],point[2],limit)||creatures.focusHit(ray,Math.min(hit.distance,8))){notice('Aim at a block to sample');return}
+ const result=inv.recall(world.get(point.join(',')));
+ if(result.ok)notice('Sampled '+displayName(result.name)+' · Slot '+result.slot+(result.replaced?' · Replaced shortcut':''));
+ else if(result.reason==='unowned')notice('Not carried · '+displayName(result.name));
+ else if(result.reason!=='busy')notice('This block is not available to sample');
+}
+addEventListener('keydown',e=>{
+ if(e.code!=='KeyB'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||'')||e.target?.isContentEditable||uiBusy())return;
+ e.preventDefault();recallMaterial();
+});
 renderer.domElement.addEventListener('mousedown',e=>{
- if(document.pointerLockElement!==renderer.domElement||![0,2].includes(e.button))return;
+ if(document.pointerLockElement!==renderer.domElement||![0,1,2].includes(e.button))return;
+ if(e.button===1){e.preventDefault();recallMaterial();return}
  stopMouseActions();
  if(e.button===0){
   mouseSelection=repeatGuard(inv,false,'Mine');
@@ -322,7 +340,7 @@ addEventListener('mouseup',e=>{if(e.button===0)mouseMining.stop();else if(e.butt
 addEventListener('blur',stopMouseActions);
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==renderer.domElement)stopMouseActions()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMouseActions()});
-const touchInput=installTouch(renderer.domElement,camera,keys,edit,inv);const aim=aimFeedback(scene,inv,survival);const flushProgress=()=>{save.flush();saveVitals();savePlayer();creatures.flush();atlas.flush();};const worldMenu=installWorldMenu(seed,flushProgress,profile);const pauseMenu=installPause({keys,online:profile.online,flush:flushProgress,isBusy:uiBusy,journey,skillMenu,openRecipes:id=>inv.openObjectiveRecipes(id)});locker=installRoomLocker({network,profile,inv,keys,survival,notice});profile.openRoomLocker=()=>locker?.open();profile.roomLockerAvailable=()=>!!locker&&network.locker;installRoomPanel(network,profile,seed,preset,survival?'survival':'creative',locker);fishing.mount(document.querySelector('#ugn-pause'));const guide=survival?installGuide(profile,notice):null;const atlas=installAtlas({getDay:()=>day,getCamp:()=>bedSpawn,profile,guide,stock:inv.stock,seed,world,blocks,camera,limit,keys,creatures,isBusy:uiBusy,onDiscovery(name,earned){
+const touchInput=installTouch(renderer.domElement,camera,keys,edit,inv);if(touchInput){const sample=document.createElement('button');sample.id='ugn-sample';sample.type='button';sample.textContent='Sample';sample.setAttribute('aria-label','Sample aimed block');sample.title='Select the material you are looking at';sample.onclick=recallMaterial;document.body.append(sample)}const aim=aimFeedback(scene,inv,survival);const flushProgress=()=>{save.flush();saveVitals();savePlayer();creatures.flush();atlas.flush();};const worldMenu=installWorldMenu(seed,flushProgress,profile);const pauseMenu=installPause({keys,online:profile.online,flush:flushProgress,isBusy:uiBusy,journey,skillMenu,openRecipes:id=>inv.openObjectiveRecipes(id)});locker=installRoomLocker({network,profile,inv,keys,survival,notice});profile.openRoomLocker=()=>locker?.open();profile.roomLockerAvailable=()=>!!locker&&network.locker;installRoomPanel(network,profile,seed,preset,survival?'survival':'creative',locker);fishing.mount(document.querySelector('#ugn-pause'));const guide=survival?installGuide(profile,notice):null;const atlas=installAtlas({getDay:()=>day,getCamp:()=>bedSpawn,profile,guide,stock:inv.stock,seed,world,blocks,camera,limit,keys,creatures,isBusy:uiBusy,onDiscovery(name,earned){
  if(!survival)return;
  xp.gain(earned);try{localStorage.setItem(xpKey,String(xp.xp))}catch{}
  notice('Discovered '+name+' · +'+earned+' XP');
