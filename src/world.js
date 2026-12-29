@@ -6,6 +6,7 @@ import {climateMap} from './climate.js';
 import {enrich} from './living.js';
 import {decorateFrontier,frontierRegion,hash} from './frontier.js';
 import {structureLayout,structureBlocks} from './structures.js';
+import {buildHomesteadSite} from './homestead-sites.js';
 import {extraBlocks} from './registry.js';
 export const blocks=[{name:'Grass',color:0x659b42},{name:'Dirt',color:0x795338},{name:'Stone',color:0x888e99},{name:'Sand',color:0xd9c38b},{name:'Wood',color:0x9b7046},{name:'Leaves',color:0x397d35},{name:'Planks',color:0xc39b63},{name:'Cobble',color:0x777980},{name:'Water',color:0x397dbd}];
 blocks.push(...extraBlocks);
@@ -29,8 +30,8 @@ return world;
 export const neighbors=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
 export function exposed(world,x,y,z){const self=world.get([x,y,z].join(','));if(fluidKind(blocks[self]))return fluidFaces(world,blocks,x,y,z).length>0;return neighbors.some(([a,b,c])=>{const v=world.get([x+a,y+b,z+c].join(','));return v===undefined||fluidKind(blocks[v])==='water'||!!blocks[v]?.shape||/Leaves$|Glass/.test(blocks[v]?.name||'');});}
 
-export function generateChunk(seed,cx,cz,preset='classic'){const isVault=preset==='vaults';if(isVault)preset='wilds';const x0=cx*16,z0=cz*16;const area=generate(seed,24,x0+8,z0+8,true);for(const key of area.keys()){const [x,y,z]=key.split(',').map(Number);if(x<x0||x>=x0+16||z<z0||z>=z0+16)area.delete(key);}if(preset==='underdeep')extendUnderdeep(area,seed,cx,cz,blockIds);const structure=structureLayout(seed,cx,cz);if(structure){const {x,z,kind}=structure;let y=null;for(let h=55;h>=4;h--){const b=area.get([x,h,z].join(','));if(b!==undefined&&b!==8&&!blocks[b]?.shape&&!/Log|Leaves/.test(blocks[b]?.name||'')){y=h;break;}}if(y!==null){for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)for(let dy=1;dy<=5;dy++)area.delete([x+dx,y+dy,z+dz].join(','));for(const [dx,dy,dz,name] of structureBlocks(kind)){const id=blockIds.get(name);if(id!==undefined)area.set([x+dx,y+dy,z+dz].join(','),id);}}}if(preset!=='classic'&&['wilds','frontier','living'].includes(preset))decorateFrontier(area,seed,cx,cz,blocks,blockIds);
-if(preset==='wilds')scatterWilds(area,seed,cx,cz,blocks,blockIds);
+export function generateChunk(seed,cx,cz,preset='classic'){const isVault=preset==='vaults';if(isVault)preset='wilds';const x0=cx*16,z0=cz*16;const area=generate(seed,24,x0+8,z0+8,true);for(const key of area.keys()){const [x,y,z]=key.split(',').map(Number);if(x<x0||x>=x0+16||z<z0||z>=z0+16)area.delete(key);}if(preset==='underdeep')extendUnderdeep(area,seed,cx,cz,blockIds);const structure=structureLayout(seed,cx,cz,preset);if(structure&&preset==='homestead'){buildHomesteadSite(area,structure,blocks,blockIds,climateMap(seed))}else if(structure){const {x,z,kind}=structure;let y=null;for(let h=55;h>=4;h--){const b=area.get([x,h,z].join(','));if(b!==undefined&&b!==8&&!blocks[b]?.shape&&!/Log|Leaves/.test(blocks[b]?.name||'')){y=h;break;}}if(y!==null){for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)for(let dy=1;dy<=5;dy++)area.delete([x+dx,y+dy,z+dz].join(','));for(const [dx,dy,dz,name] of structureBlocks(kind)){const id=blockIds.get(name);if(id!==undefined)area.set([x+dx,y+dy,z+dz].join(','),id);}}}if(preset!=='classic'&&['wilds','frontier','living','homestead'].includes(preset))decorateFrontier(area,seed,cx,cz,blocks,blockIds);
+if(preset==='wilds'||preset==='homestead')scatterWilds(area,seed,cx,cz,blocks,blockIds);
 if(preset==='living')enrich(area,seed,cx,cz,blocks,blockIds,frontierRegion,hash);
 if(isVault){buildVault(area,seed,cx,cz,blockIds);buildPassage(area,seed,cx,cz,blockIds)}
 return area;}
