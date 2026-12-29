@@ -9,7 +9,7 @@ export function validEdit(m,allowAdvanced=false){return !!m&&validSnapshotEntry(
 export function worldState(dir){
  mkdirSync(dir,{recursive:true});const cache=new Map();
  function path(room){
-  if(typeof room!=='string'||! /^(?:(?:wilds|vaults|homestead)\.-?\d+\.)?[a-zA-Z0-9_-]{1,48}$/.test(room))throw Error('Invalid room key');
+  if(typeof room!=='string'||! /^(?:(?:wilds|vaults|homestead|riftlands)\.-?\d+\.)?[a-zA-Z0-9_-]{1,48}$/.test(room))throw Error('Invalid room key');
   return dir+'/'+room+'.json';
  }
  function get(room){

@@ -10,15 +10,15 @@ export function saveProfile(params, hostname, seed, fallbackEndpoint='') {
   const online=Boolean(endpoint),room=online?roomName(params,seed):null;
   const worldId=online?null:validWorldId(params.get('world_id'));
   const hosted=online?hostedPreset(params.get('world_preset')):null;
-  const vault=hosted==='vaults',homestead=hosted==='homestead';
-  const wild=vault||hosted==='wilds'||homestead;
-  const scope=online?':online:'+encodeURIComponent(endpoint)+':'+encodeURIComponent(room)+(homestead?':homestead':vault?':vaults':wild?':wilds':''):worldId?':world:'+worldId:'';
+  const vault=hosted==='vaults',homestead=hosted==='homestead',riftlands=hosted==='riftlands';
+  const wild=vault||hosted==='wilds'||homestead||riftlands;
+  const scope=online?':online:'+encodeURIComponent(endpoint)+':'+encodeURIComponent(room)+(riftlands?':riftlands':homestead?':homestead':vault?':vaults':wild?':wilds':''):worldId?':world:'+worldId:'';
   // Explicit browser rooms retain their existing world cache path. Discord
   // previously read the local seed cache, which could cross-contaminate rooms.
-  const worldKey=(homestead?'ugncraft-homestead-v1:':vault?'ugncraft-vaults-v1:':wild?'ugncraft-wilds-v1:':'ugncraft-world-v5:')+seed+(online&&discord?':discord:'+encodeURIComponent(room):
+  const worldKey=(riftlands?'ugncraft-riftlands-v1:':homestead?'ugncraft-homestead-v1:':vault?'ugncraft-vaults-v1:':wild?'ugncraft-wilds-v1:':'ugncraft-world-v5:')+seed+(online&&discord?':discord:'+encodeURIComponent(room):
     online?':online:'+encodeURIComponent(endpoint)+':'+encodeURIComponent(params.get('room')||'seed-'+seed):scope);
   return {
-    online,discord,room,worldKey,worldId,wild,vault,homestead,hostedPreset:hosted,
+    online,discord,room,worldKey,worldId,wild,vault,homestead,riftlands,hostedPreset:hosted,
     key(prefix,legacySeed=seed){return prefix+':'+legacySeed+scope;},
     checkpointKey:'ugncraft-checkpoint-v1:'+seed+':'+(params.get('mode')==='survival'?'survival':'creative')+scope
   };

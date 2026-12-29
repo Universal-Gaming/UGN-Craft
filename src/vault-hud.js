@@ -1,13 +1,14 @@
 import {evade,floorCheck} from './evade.js';
 import {warningText,inReach,tells} from './threat.js';
-import {vaults,vaultFor} from './vaults.js';
+import {vaults,riftVaults,vaultFor} from './vaults.js';
 export function bearing(camera,target){
  const dx=target.x-camera.position.x,dz=target.z-camera.position.z;
  const angle=Math.atan2(dx,-dz)+camera.rotation.y;
  const arrow=['↑','↑→','→','↓→','↓','↓←','←','↑←'][(Math.round(angle*4/Math.PI)%8+8)%8];
  const d=Math.round(Math.hypot(dx,dz));return d<2?'Here':arrow+' '+d+' m';
 }
-export function vaultHud(camera,creatures,survival,world,blocks,trial){
+export function vaultHud(camera,creatures,survival,world,blocks,trial,riftlands=false){
+ const courts=riftlands?riftVaults:vaults;
  const card=document.createElement('div');card.id='vault-hud';
  card.innerHTML='<strong></strong><progress max="1" aria-label="Guardian health"></progress><span></span>';
  const [title,hp,detail]=card.children;
@@ -21,9 +22,9 @@ export function vaultHud(camera,creatures,survival,world,blocks,trial){
  let timer=0;
  return dt=>{
   timer-=dt;if(timer>0)return;timer=.08;
-  const near=vaults.find(v=>Math.max(Math.abs(camera.position.x-v.x),Math.abs(camera.position.z-v.z))<9);
+  const near=courts.find(v=>Math.max(Math.abs(camera.position.x-v.x),Math.abs(camera.position.z-v.z))<9);
   const boss=creatures.positions().find(m=>near&&vaultFor(m)===near);
-  const next=vaults.find(v=>!creatures.clears.includes(v.boss));
+  const next=courts.find(v=>!creatures.clears.includes(v.boss));
   hp.hidden=!boss;
   cue.hidden=true;
   if(survival&&boss?.wind>0&&inReach(boss,camera.position)&&
@@ -42,8 +43,8 @@ export function vaultHud(camera,creatures,survival,world,blocks,trial){
   }else{
    card.style.color='#94f4e9';
    const wait=near&&Math.ceil(creatures.rest[near.boss]||0);
-   title.textContent=next?next.name+'  '+bearing(camera,next):'All three vaults cleared';
-   detail.textContent=!survival?'Bosses appear in Survival':wait?'Rematch in '+wait+'s':near&&near!==next&&next?'Clear '+next.name+' first':next?'Vault '+(vaults.indexOf(next)+1)+' of 3 · '+next.boss:'Forge the Eclipse Saber';
+   title.textContent=next?next.name+'  '+bearing(camera,next):'All guardian courts cleared';
+   detail.textContent=!survival?'Bosses appear in Survival':wait?'Rematch in '+wait+'s':near&&near!==next&&next?'Clear '+next.name+' first':next?'Vault '+(courts.indexOf(next)+1)+' of '+courts.length+' · '+next.boss:riftlands?'Forge the Resonance Blade':'Forge the Eclipse Saber';
   }
  };
 }

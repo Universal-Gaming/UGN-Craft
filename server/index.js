@@ -1,6 +1,6 @@
 import {CONTENT_PACK,hostedPreset,needsContentPack,contentRoomName} from '../src/hosted-content.js';
 import {growTree,sprouts} from '../src/orchard.js';
-import {vaults} from '../src/vaults.js';
+import {allVaults} from '../src/vaults.js';
 import {habitat} from './habitat.js';
 import {discordAuth} from './discord-auth.js';
 import {CONSTRUCTION_VERSION,supportsConstruction,constructionRoomMode,constructionToken} from '../src/construction-protocol.js';
@@ -36,7 +36,7 @@ setInterval(()=>{
  }
 },100).unref();
 for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{for(const room of rooms.values())persist(room);process.exit(0)});
-wss.on('connection',ws=>{if(wss.clients.size>maxClients){ws.close(1013);return}let room=null,key=null,id=randomUUID(),last=0,lastEdit=0,lastChat=0,lastAction=0,lastLocker=0;const timeout=setTimeout(()=>{if(!room)ws.close(1008)},10000);ws.on('error',()=>{});ws.on('message',raw=>{if(ws.readyState!==WebSocket.OPEN)return;let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;if(!room){if(m.type!=='join'||typeof m.room!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(m.room))return;const preset=hostedPreset(m.preset),vault=preset==='vaults',wild=vault||preset==='wilds'||preset==='homestead';
+wss.on('connection',ws=>{if(wss.clients.size>maxClients){ws.close(1013);return}let room=null,key=null,id=randomUUID(),last=0,lastEdit=0,lastChat=0,lastAction=0,lastLocker=0;const timeout=setTimeout(()=>{if(!room)ws.close(1008)},10000);ws.on('error',()=>{});ws.on('message',raw=>{if(ws.readyState!==WebSocket.OPEN)return;let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;if(!room){if(m.type!=='join'||typeof m.room!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(m.room))return;const preset=hostedPreset(m.preset),vault=preset==='vaults'||preset==='riftlands',wild=vault||preset==='wilds'||preset==='homestead';
 if(needsContentPack(preset)&&(m.contentPack!==CONTENT_PACK||m.snapshot!==1)){send(ws,{type:'room-incompatible',reason:'This world requires the matching content pack and terrain snapshots'});ws.close(1008,'Incompatible content pack');return}
 const roomName=contentRoomName(preset,m);if(!roomName){ws.close(1008,'Invalid content room');return}
 if(wild&&(!Number.isSafeInteger(m.seed)||m.protocol!==108)){ws.close(1008);return}
@@ -146,7 +146,7 @@ if(m.type==='interact'){
  if(result){
   persist(room);
   if(result.boss){
-   const v=vaults.find(v=>v.boss===result.boss);
+   const v=allVaults.find(v=>v.boss===result.boss);
    for(const peer of room.values())if(peer.survival&&peer.state&&Math.max(Math.abs(peer.state.x-v.x),Math.abs(peer.state.z-v.z))<=8&&Math.abs(peer.state.y-player.state.y)<6)send(peer.ws,{type:'reward',...result});
   }else send(ws,{type:'reward',...result});
  }return;
