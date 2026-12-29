@@ -27,7 +27,7 @@ import {materialCount,constructionLog} from '../src/build-plans.js';
 import {blocks} from '../src/world.js';
 import {recipes,smelting} from '../src/recipes.js';
 test('expanded builds use obtainable block names and uniquely shaped, bounded plans',()=>{
- assert.equal(plans.length,6);
+ assert.equal(plans.length,9);
  for(const plan of plans){
   const ids=new Set(plan.parts.map(p=>p[3]));
   for(const need of ids){
@@ -47,7 +47,7 @@ test('materials tally compatible plank stacks, exact utility supplies and valid 
  assert.equal(materialCount(stock,'Lantern'),0);
 });
 test('construction history grants one record per fully matched design and persists',()=>{
- const log=constructionLog([0,0,-1,6,'3']);
+ const log=constructionLog([0,0,-1,999,'3']);
  assert.equal(log.count,1);
  const total=plans[4].parts.length;
  assert.equal(log.record(4,total-1,total),false);
@@ -55,4 +55,16 @@ test('construction history grants one record per fully matched design and persis
  assert.equal(log.record(4,total,total),true);
  assert.equal(log.record(4,total,total),false);
  assert.deepEqual(constructionLog(log.snapshot()).snapshot(),[0,4]);
+});
+
+test('homestead designs preserve old indices and count placed directional gates',()=>{
+ assert.deepEqual(plans.slice(6).map(p=>p.name),['Reed paddock','Seed conservatory','Hearth kitchen']);
+ const pen=blueprint({index:6,turn:0,x:0,y:1,z:0},128);
+ const done=inspectPlan(pen,(x,y,z)=>{
+  const need=pen.find(c=>c.x===x&&c.y===y&&c.z===z).need;
+  return need==='Oak Fence Gate'?'Oak Fence Gate [W] (Open)':need;
+ });
+ assert.equal(done.done,pen.length);
+ assert.equal(plans[8].parts.filter(p=>p[3]==='Furnace').length,2);
+ assert.equal(materialCount(new Map([['Oak Fence Gate',2]]),'Oak Fence Gate'),2);
 });

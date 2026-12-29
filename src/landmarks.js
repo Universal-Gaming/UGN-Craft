@@ -1,22 +1,22 @@
 import {structureLayout} from './structures.js';
 const names=['Lantern','Heather','Raven','Kestrel','Comet','Mica','Quartz','Willow','Silver','Cobalt','Nova','Drift'];
 const key=q=>q.x+','+q.z;
-export function landmark(seed,cx,cz){
- const site=structureLayout(seed,cx,cz);
+export function landmark(seed,cx,cz,preset='classic'){
+ const site=structureLayout(seed,cx,cz,preset);
  if(!site)return null;
  const i=Math.abs(Math.imul(cx,31)+Math.imul(cz,17)+seed)%names.length;
  return {...site,name:names[i]+' '+site.kind};
 }
-export function survey(seed,world,blocks,saved){
+export function survey(seed,world,blocks,saved,preset='classic'){
  const sites=new Map();
  for(const pos of (Array.isArray(saved)?saved:[]).slice(0,128)){
   if(typeof pos!=='string'||!/^[-]?\d{1,6},[-]?\d{1,6}$/.test(pos))continue;
   const [x,z]=pos.split(',').map(Number);
-  const q=landmark(seed,Math.floor(x/16),Math.floor(z/16));
+  const q=landmark(seed,Math.floor(x/16),Math.floor(z/16),preset);
   if(q&&key(q)===pos)sites.set(pos,q);
  }
  function locate(cx,cz){
-  const q=landmark(seed,cx,cz);
+  const q=landmark(seed,cx,cz,preset);
   if(!q||sites.has(key(q)))return;
   for(let h=5;h<=56;h++){
    if(blocks[world.get([q.x+2,h,q.z-2].join(','))]?.name==='Chest'&&

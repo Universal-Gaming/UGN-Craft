@@ -65,7 +65,7 @@ function validState(slot,raw){
 function validMeta(w){
  return plain(w)&&Object.keys(w).length===5&&typeof w.name==='string'&&w.name.trim().length>0&&w.name.length<=48&&Number.isSafeInteger(w.seed)&&
  ['survival','creative'].includes(w.mode)&&['infinite','256','1024','4096'].includes(w.size)&&
- ['classic','frontier','living','wilds','vaults','underdeep'].includes(w.preset);
+ ['classic','frontier','living','wilds','vaults','underdeep','homestead'].includes(w.preset);
 }
 function library(storage){
  const rows=JSON.parse(storage.getItem(worldLibraryKey)??'[]');

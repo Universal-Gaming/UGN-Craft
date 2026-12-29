@@ -151,3 +151,13 @@ test('expedition circuit progress survives backup and restore; old atlas saves s
  atlas.circuit.index=3;entry[1]=JSON.stringify(atlas);assert.equal(readWorldBackup(JSON.stringify(file)).ok,false);
  delete atlas.circuit;entry[1]=JSON.stringify(atlas);assert.equal(readWorldBackup(JSON.stringify(file)).ok,true);
 });
+
+test('Homestead Wilds backup retains its generator and restores independently',()=>{
+ const s=fixture(),rows=JSON.parse(s.getItem(library));rows[0].preset='homestead';s.setItem(library,JSON.stringify(rows));
+ const backup=createWorldBackup(s,source.id);assert.equal(backup.ok,true,backup.error);
+ assert.equal(backup.world.preset,'homestead');
+ const restored=restoreWorldBackup(s,backup.text,'homestead-copy');
+ assert.equal(restored.ok,true,restored.error);assert.equal(restored.world.preset,'homestead');
+ assert.equal(s.getItem(worldStateKey(restored.world,'world-v5')),rawState['world-v5']);
+ assert.equal(s.getItem(worldStateKey(source,'world-v5')),rawState['world-v5']);
+});

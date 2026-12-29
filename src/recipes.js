@@ -53,3 +53,15 @@ add('Red Bed',1,{'Pale Oak Planks':3,'White Wool':3});
 add('Lantern',1,{Torch:1,'Copper Ingot':2,Glass:1});
 // Portable local river transport, crafted from any matching plank species.
 for(const wood of ['Oak','Birch','Spruce','Jungle','Acacia','Dark Oak','Mangrove','Cherry','Pale Oak'])add('Reed Skiff',1,{[wood+' Planks']:6,Stick:2,String:1});
+
+// Homestead alternate meals combine forage with farming and renewable animal
+// products. Classic recipe options remain available; no new item IDs.
+add('Sun Crisp',1,{Sunspike:1,Wheat:1,Egg:1});
+add('Mooncap Soup',1,{Mooncap:1,'Brown Mushroom':1,Carrot:1});
+add('Reed Cake',1,{'Mist Reed':1,Wheat:1,Egg:1});
+add('Lily Jam',1,{'Flare Lily':1,'Sweet Berries':1,Sugar:1});
+// Resource-efficient original constructions from husbandry and regional plants.
+add('Woven Reed Panel',4,{'Mist Reed':2,Stick:2,'Gloam Silk':1});
+add('Aurora Mosaic',4,{'Prism Moss':2,'Glint Scale':1,'Verdigris Shale':2});
+add('Stellar Lantern',1,{'Daystar':1,'Copper Ingot':1,Glass:2});
+add('Mossy Stone Bricks',4,{'Stone Bricks':4,'Prism Moss':1});

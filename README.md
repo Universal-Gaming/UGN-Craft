@@ -48,6 +48,12 @@ Real captures from the mobile browser preview. The header banner is promotional 
 | **Vaultlands** | Discover ancient courts, defeat guardians, collect sigils and unlock the Eclipse Saber. |
 | **Progression** | Earn experience, unlock survival perks and prepare for tougher encounters. |
 
+## Homestead Wilds
+
+Start a new single-player Homestead Wilds world to discover regional outposts, meet Mossbacks and Suncrests, and collect resources for a working homestead. Build paddocks, seed conservatories and hearth kitchens using the in-game construction guides. Existing worlds keep their own terrain generator.
+
+[Preview 21.3 release notes](docs/PREVIEW-21.3.md)
+
 ## The Vaultlands
 
 Venture beyond your camp into the Sunken Court, Ember Crucible and Hollow Spire. Track your expeditions, confront their guardians and recover ancient sigils as you progress through the world.

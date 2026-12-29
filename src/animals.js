@@ -1,4 +1,5 @@
 import {pastureModel} from './animal-forms.js';
+import {homesteadModel} from './homestead-models.js';
 import {wildModel} from './wild-models.js';
 import * as THREE from 'three';
 export const species=[
@@ -10,6 +11,6 @@ export const species=[
 export function animals(scene,world,blocks,camera,drop,frontier=false,seed=null){
  const geo=new THREE.BoxGeometry(1,1,1),materials=new Map();
  function part(group,color,x,y,z,w,h,d){if(!materials.has(color))materials.set(color,new THREE.MeshLambertMaterial({color}));const mesh=new THREE.Mesh(geo,materials.get(color));mesh.position.set(x,y,z);mesh.scale.set(w,h,d);group.add(mesh);return mesh}
- function spawn(m){return pastureModel(scene,m)||wildModel(scene,m,part)}
+ function spawn(m){return homesteadModel(scene,m)||pastureModel(scene,m)||wildModel(scene,m,part)}
  return spawn;
 }
