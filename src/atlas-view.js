@@ -27,9 +27,10 @@ export function drawAtlas(canvas,chart,sample,camera,view,landmarks,limit,path=[
  }
  for(const q of [...landmarks,...chart.pins]){
   const [a,b]=project(q);
-  c.fillStyle=q.boss?'#f2bc6e':q.camp?'#c4a7ff':q.deep?'#d5b4ff':'#83fff1';c.strokeStyle='#13243a';c.lineWidth=3;
+  c.fillStyle=q.boss?'#f2bc6e':q.camp?'#c4a7ff':q.deep?'#d5b4ff':q.survey?'#ffd27e':'#83fff1';c.strokeStyle='#13243a';c.lineWidth=3;
   c.beginPath();
   if(q.camp){c.moveTo(a-10,b);c.lineTo(a,b-10);c.lineTo(a+10,b);c.lineTo(a+8,b);c.lineTo(a+8,b+9);c.lineTo(a-8,b+9);c.lineTo(a-8,b);c.closePath()}
+  else if(q.survey){c.moveTo(a-7,b-7);c.lineTo(a+7,b-7);c.lineTo(a+7,b+7);c.lineTo(a-7,b+7);c.closePath()}
   else if(q.deep){c.moveTo(a,b-9);c.lineTo(a+9,b);c.lineTo(a,b+9);c.lineTo(a-9,b);c.closePath()}
   else c.arc(a,b,8,0,Math.PI*2);
   c.fill();c.stroke();

@@ -10,7 +10,7 @@ const bar={active:0,slots:['Torch',...Array(8).fill(null)]};
 const stock=[['Torch',2],['Oak Planks',4]];
 const fixtureState={
  'world-v5':[['0,43,8','Torch'],['1,42,8',null]],
- 'atlas-v1':{seen:['0,0'],pins:[{name:'Camp',x:0,y:45,z:8}],target:null,found:['Plains'],sites:[],trail:{path:[],mode:'idle',index:-1}},
+ 'atlas-v1':{seen:['0,0'],pins:[{name:'Camp',x:0,y:45,z:8}],deposits:[{name:'Iron Ore',x:4,y:-6,z:8}],target:null,found:['Plains'],sites:[],trail:{path:[],mode:'idle',index:-1}},
  bed:[0,45,8],chests:[['0,43,7',stock]],'crafting-stock':stock,'creative-bar':bar,'expedition-v1':{timber:3},
  farm:[['1,42,8',{food:'Wheat',ready:123456}]],'starfall-v1':['prism'],
  'mobs-v1':{serial:1,mobs:[{id:1,kind:'Cow',x:2,y:43,z:8,hp:10,yaw:2}],clears:[],rest:{}},
@@ -106,4 +106,15 @@ test('legacy backups without integrity remain valid and malformed armor integrit
  assert.equal(readWorldBackup(JSON.stringify(backup)).ok,true);
  backup.state.push(['survival-stock:integrity',JSON.stringify([['Iron Helmet',81]])]);
  assert.equal(readWorldBackup(JSON.stringify(backup)).ok,false);
+});
+
+test('atlas notes round trip and malformed notes are rejected without changing the old atlas format',()=>{
+ const s=fixture(),backup=createWorldBackup(s,source.id);
+ assert.equal(backup.ok,true);
+ const file=JSON.parse(backup.text),atlas=file.state.find(([slot])=>slot==='atlas-v1');
+ const saved=JSON.parse(atlas[1]);assert.equal(saved.deposits[0].name,'Iron Ore');
+ delete saved.deposits;atlas[1]=JSON.stringify(saved);
+ assert.equal(readWorldBackup(JSON.stringify(file)).ok,true);
+ saved.deposits=[{name:'Coal Ore',x:0,y:'below',z:2}];atlas[1]=JSON.stringify(saved);
+ assert.equal(readWorldBackup(JSON.stringify(file)).ok,false);
 });
