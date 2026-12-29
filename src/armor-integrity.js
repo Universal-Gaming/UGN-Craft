@@ -1,5 +1,6 @@
 import {armorSlot,armorSlots,armorProtection,ownedArmor} from './armor.js';
-import {copyStacks,writeStoragePair} from './storage.js';
+import {copyStacks} from './storage.js';
+import {serviceQuote,commitEquipmentService} from './equipment-service.js';
 
 // Original UGN integrity ratings. A battered suit retains half its nominal
 // protection. Stock remains name/count based; wear is per profile + armor name.
@@ -34,15 +35,6 @@ export function readIntegrity(raw){
  return result;
 }
 const same=(a,b)=>a&&b&&a.size===b.size&&[...a].every(([k,v])=>b.get(k)===v);
-function readStock(raw){
- if(!Array.isArray(raw))return null;
- const seen=new Set(),result=new Map();
- for(const row of raw){
-  if(!Array.isArray(row)||row.length!==2||typeof row[0]!=='string'||!row[0]||seen.has(row[0])||!Number.isSafeInteger(row[1])||row[1]<0)return null;
-  seen.add(row[0]);if(row[1])result.set(...row);
- }
- return result;
-}
 export function armorRepairQuote(stock,wear,name,allowed=()=>true){
  const c=armorCondition(wear,name);
  if(!c||!(stock.get(name)>0)||!allowed(name))return null;
@@ -82,21 +74,15 @@ export function armorCare({storage,key,stock,stockKey,allowed=()=>true}){
   try{storage.setItem(key,JSON.stringify([...staged.next]))}catch{return fail('Armor condition could not save')}
   copyStacks(wear,staged.next);return {ok:true,changed:true,warnings:staged.warnings};
  }
- function repair(name,material){
-  if(!fresh())return fail(blocked);
-  const p=armorRepairQuote(stock,wear,name,allowed);
-  if(!p?.ready||material!==p.material)return fail('Repair unavailable · check materials');
-  try{
-   if(!same(readStock(JSON.parse(storage.getItem(stockKey)??'[]')),readStock([...stock])))return fail('Saved inventory changed · reopen the game before repairing');
-  }catch{return fail('Inventory save could not be read')}
-  const nextStock=new Map(stock),nextWear=new Map(wear);
-  if(p.materials===1)nextStock.delete(material);else nextStock.set(material,p.materials-1);
-  const remaining=p.used-p.restore;if(remaining)nextWear.set(name,remaining);else nextWear.delete(name);
-  // Write the material debit first; never publish a restored suit if either write fails.
-  const result=writeStoragePair(storage,[[stockKey,JSON.stringify([...nextStock])],[key,JSON.stringify([...nextWear])]]);
-  if(!result.ok){if(result.rollbackFailed)blocked='Armor save recovery failed · reopen the game';return fail(blocked||'Could not save repair · nothing consumed')}
-  copyStacks(stock,nextStock);copyStacks(wear,nextWear);
-  return {ok:true,restored:p.restore};
+ function quote(name,material,mode=1){
+  const c=armorCondition(wear,name);
+  return c?serviceQuote(stock,c,[c.material],name,material,mode,allowed):null;
  }
- return {wear,impact,repair,get blocked(){return blocked}};
+ function repair(name,material,mode=1,expected){
+  if(!fresh())return fail(blocked);
+  const result=commitEquipmentService({storage,stock,wear,stockKey,wearKey:key,readWear:readIntegrity,quote:quote(name,material,mode),expected});
+  if(result.rollbackFailed)blocked=result.error;
+  return result;
+ }
+ return {wear,impact,repair,quote,get blocked(){return blocked}};
 }

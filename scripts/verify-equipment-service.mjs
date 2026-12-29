@@ -1,0 +1,60 @@
+// Production build: real placed workshop and mobile equipment service.
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright-core';
+import {preview} from 'vite';
+const server=await preview({preview:{host:'127.0.0.1',port:0,open:false}});
+const browser=await chromium.launch({executablePath:process.argv[2],headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.setDefaultTimeout(90000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/THREE|WebGL|shader/i.test(m.text()))errors.push(m.text())});
+ const key='ugncraft-survival-stock:42:world:abcdefgh';
+ await page.addInitScript(()=>{
+  if(localStorage.getItem('forge-fixture'))return;
+  localStorage.setItem('forge-fixture','1');localStorage.setItem('ugncraft-graphics','0');
+  const put=(key,value)=>localStorage.setItem('ugncraft-'+key+':42:world:abcdefgh',JSON.stringify(value));
+  put('survival-stock',[['Wooden Axe',2],['Oak Planks',1],['Birch Planks',3],['Iron Helmet',1],['Iron Ingot',2],['Stone Pickaxe',1],['Cobble',2]]);
+  put('survival-bar',{active:0,slots:Array(9).fill(null)});
+  const stock='ugncraft-survival-stock:42:world:abcdefgh';
+  localStorage.setItem(stock+':wear',JSON.stringify([['Wooden Axe',55],['Stone Pickaxe',70]]));
+  localStorage.setItem(stock+':integrity',JSON.stringify([['Iron Helmet',80]]));
+  put('mobs-v1',{serial:1,mobs:[],clears:[],rest:{}});put('vitals',{health:20,hunger:20});
+  const edits=[];for(let x=-4;x<=4;x++)for(let z=2;z<=15;z++)for(let y=42;y<=55;y++)edits.push([[x,y,z].join(','),y===42?'Stone':x===0&&y===43&&z===7?'Crafting Table':null]);
+  put('world-v5',edits);
+  localStorage.setItem('ugncraft-checkpoint-v1:42:survival:world:abcdefgh',JSON.stringify({position:[0,44.12,10],yaw:0,pitch:-Math.atan2(1.12,3),day:.23}));
+ });
+ const url='http://127.0.0.1:'+server.httpServer.address().port+'/?seed=42&mode=survival&play=local&world_id=abcdefgh&touch=1';
+ await page.goto(url,{waitUntil:'domcontentloaded'});
+ const d=page.locator('#ugn-station.ugn-workshop'),btn=name=>d.getByRole('button',{name,exact:true}),gear=name=>d.locator('[data-gear="'+name+'"]'),detail=d.locator('[data-service-detail]'),commit=d.locator('[data-service-commit]');
+ const saved=async(suffix='')=>page.evaluate(k=>Object.fromEntries(JSON.parse(localStorage.getItem(k)||'[]')),key+suffix);
+ const click=async locator=>locator.evaluate(e=>{if(e.disabled)throw Error('Disabled action: '+e.textContent);e.click()});
+ async function open(){await page.waitForFunction(()=>document.querySelector('#ugn-target')?.textContent.includes('Crafting Table')&&!document.querySelector('#ugn-target').hidden);await page.getByRole('button',{name:'Open',exact:true}).tap();await d.waitFor();await btn('Equipment service').tap()}
+ await open();assert.equal((await saved())['Wooden Axe'],2);assert.equal((await saved(':wear'))['Wooden Axe'],55);
+ await gear('Wooden Axe').tap();await click(btn('Full'));
+ assert.match(await detail.innerText(),/3 × Oak Planks/);assert.match(await detail.innerText(),/need 2 more/);assert.equal(await commit.isEnabled(),false);
+ await click(btn('Affordable'));assert.match(await detail.innerText(),/1 × Oak Planks/);
+ await commit.tap();assert.equal((await saved())['Oak Planks'],undefined);assert.equal((await saved(':wear'))['Wooden Axe'],31);
+ await detail.getByLabel('Repair material').selectOption('Birch Planks');await click(btn('Full'));
+ assert.match(await detail.innerText(),/2 × Birch Planks/);assert.match(await detail.innerText(),/100% condition/);await click(commit);
+ assert.equal((await saved())['Birch Planks'],1);assert.equal((await saved())['Wooden Axe'],2);assert.equal((await saved(':wear'))['Wooden Axe'],undefined);
+ assert.match(await detail.innerText(),/Fully maintained/);
+ console.log('PASS mobile equipment service, explicit plank variant, exact partial and full repair, no repeat debit');
+ await click(gear('Iron Helmet'));await click(btn('Full'));assert.equal(await commit.isEnabled(),false);
+ await click(btn('Affordable'));await click(commit);
+ assert.equal((await saved())['Iron Ingot'],undefined);assert.equal((await saved(':integrity'))['Iron Helmet'],16);
+ await click(gear('Stone Pickaxe'));await click(btn('Full'));const before=await page.evaluate(k=>localStorage.getItem(k),key);
+ await page.evaluate(k=>localStorage.setItem(k,'[["Cobble",999]]'),key);await click(commit);
+ assert.match(await d.locator('[data-status]').innerText(),/Saved inventory changed/);assert.deepEqual(await saved(),{Cobble:999});
+ assert.equal((await saved(':wear'))['Stone Pickaxe'],70);
+ await page.evaluate(({key,before})=>localStorage.setItem(key,before),{key,before});await click(commit);
+ assert.equal((await saved())['Cobble'],undefined);assert.equal((await saved(':wear'))['Stone Pickaxe'],undefined);
+ console.log('PASS armor batch costs, stale stock refusal, and retry');
+ await page.setViewportSize({width:320,height:640});
+ const layout=await d.evaluate(e=>({width:e.clientWidth,scroll:e.scrollWidth,list:e.querySelector('[data-equipment]').clientWidth,listScroll:e.querySelector('[data-equipment]').scrollWidth}));
+ assert.ok(layout.scroll<=layout.width+2);assert.ok(layout.listScroll<=layout.list+2);
+ await click(btn('Recipes'));assert.equal(await d.getByPlaceholder('Find an item or ingredient').isVisible(),true);
+ await click(btn('Equipment service'));assert.equal(await d.locator('[data-equipment]').isVisible(),true);
+ await click(btn('Close'));await d.waitFor({state:'detached'});await page.reload({waitUntil:'domcontentloaded'});await open();
+ assert.equal((await saved())['Birch Planks'],1);assert.equal((await saved(':integrity'))['Iron Helmet'],16);assert.deepEqual(await saved(':wear'),{});
+ assert.match(await gear('Wooden Axe').innerText(),/maintained/);assert.deepEqual(errors,[]);
+ console.log('PASS 320px service layout, recipe mode, reload persistence and no runtime errors');
+}finally{await browser.close();await server.close()}

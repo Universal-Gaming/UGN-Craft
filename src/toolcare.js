@@ -1,7 +1,8 @@
+import {serviceQuote} from './equipment-service.js';
 // Keep the existing stock + per-tool-name wear representation. No new IDs or
 // save migration. A repaired stack restores the active tool, not every copy.
 const tiers={
- Wooden:[59,['Oak Planks','Birch Planks','Spruce Planks','Jungle Planks','Acacia Planks','Dark Oak Planks','Mangrove Planks','Cherry Planks','Pale Oak Planks']],
+ Wooden:[59,['Oak Planks','Birch Planks','Spruce Planks','Jungle Planks','Acacia Planks','Dark Oak Planks','Mangrove Planks','Cherry Planks','Pale Oak Planks','Bamboo Planks','Crimson Planks','Warped Planks']],
  Stone:[131,['Cobble']],Iron:[250,['Iron Ingot']],Golden:[32,['Gold Ingot']],
  Diamond:[1561,['Diamond']],Netherite:[2031,['Netherite Ingot']]
 };
@@ -51,4 +52,22 @@ export function repairOne(stock,wear,name,material,allowed=()=>true){
  const n=stock.get(material)-1;if(n)stock.set(material,n);else stock.delete(material);
  const remaining=p.used-p.restore;if(remaining)wear.set(name,remaining);else wear.delete(name);
  return true;
+}
+
+// Strict persisted validation at the write boundary; legacy display reads
+// remain tolerant, but servicing never overwrites a malformed wear record.
+export function strictWear(raw){
+ if(!Array.isArray(raw))return null;
+ const result=new Map(),seen=new Set();
+ for(const row of raw){
+  if(!Array.isArray(row)||row.length!==2)return null;
+  const [name,n]=row,max=maxWear(name);
+  if(!max||seen.has(name)||!Number.isSafeInteger(n)||n<0||n>=max)return null;
+  seen.add(name);if(n)result.set(name,n);
+ }
+ return result;
+}
+export function toolServiceQuote(stock,wear,name,material,mode,allowed){
+ const c=condition(wear,name);
+ return c?serviceQuote(stock,c,rule(name)[1],name,material,mode,allowed):null;
 }

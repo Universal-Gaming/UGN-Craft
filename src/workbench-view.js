@@ -1,5 +1,6 @@
 import {recipes,smelting} from './recipes.js';
 import {displayName} from './content-names.js';
+import {installEquipmentService} from './equipment-service-view.js';
 import {chooseVariant,filterWorkshop,workshopGroups,workshopQuote,workshopAvailable,WORKSHOP_PAGE} from './workbench.js';
 
 const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node};
@@ -9,7 +10,7 @@ export function openWorkshop({keys,inv,pos,valid,notice}){
  if(document.querySelector('#ugn-station')||!valid(pos))return;
  keys.clear();document.exitPointerLock?.();
  const d=el('dialog','ugn-menu ugn-workshop');d.id='ugn-station';d.setAttribute('aria-labelledby','ugn-workshop-title');
- d.innerHTML='<header class="ugn-workshop-header"><div><h2 id="ugn-workshop-title">Field workshop</h2><small data-location></small></div><button type="button" data-close>Close</button></header><div class="ugn-workshop-tools"><label>Search recipes<input type="search" placeholder="Find an item or ingredient" autocomplete="off"></label><label>Category<select aria-label="Recipe category"></select></label></div><div class="ugn-workshop-filters"><button type="button" data-all aria-pressed="true">All recipes</button><button type="button" data-ready aria-pressed="false">Ready to make</button><small data-count></small></div><div class="ugn-workshop-body"><section class="ugn-workshop-catalog" aria-label="Recipe catalog"><div class="ugn-workshop-grid" data-grid></div><button type="button" data-more hidden>Show more</button></section><section class="ugn-workshop-detail" aria-label="Selected recipe" data-detail></section></div><p role="status" data-status></p>';
+ d.innerHTML='<header class="ugn-workshop-header"><div><h2 id="ugn-workshop-title">Field workshop</h2><small data-location></small></div><button type="button" data-close>Close</button></header><nav class="ugn-workshop-filters ugn-workshop-tabs" aria-label="Workshop mode"><button type="button" data-recipes-tab aria-pressed="true">Recipes</button><button type="button" data-service-tab aria-pressed="false">Equipment service</button></nav><div data-recipes-panel><div class="ugn-workshop-tools"><label>Search recipes<input type="search" placeholder="Find an item or ingredient" autocomplete="off"></label><label>Category<select aria-label="Recipe category"></select></label></div><div class="ugn-workshop-filters"><button type="button" data-all aria-pressed="true">All recipes</button><button type="button" data-ready aria-pressed="false">Ready to make</button><small data-count></small></div><div class="ugn-workshop-body"><section class="ugn-workshop-catalog" aria-label="Recipe catalog"><div class="ugn-workshop-grid" data-grid></div><button type="button" data-more hidden>Show more</button></section><section class="ugn-workshop-detail" aria-label="Selected recipe" data-detail></section></div></div><div data-service-panel hidden></div><p role="status" data-status></p>';
  document.body.append(d);
  const find=q=>d.querySelector(q),grid=find('[data-grid]'),detail=find('[data-detail]'),query=find('input'),category=find('select'),status=find('[data-status]');
  find('[data-location]').textContent=pos.split(',').join(' / ');
@@ -18,14 +19,15 @@ export function openWorkshop({keys,inv,pos,valid,notice}){
  for(const group of ['All',...new Set(groups.map(g=>g.category).sort())]){
   const option=el('option','',group==='All'?'All categories':group);option.value=group;category.append(option);
  }
- let readyOnly=false,limit=WORKSHOP_PAGE,selected=null,variant=null,mode=1,signature='',history=[];
+ let readyOnly=false,limit=WORKSHOP_PAGE,selected=null,variant=null,mode=1,signature='',history=[],tab='recipes';
+ const service=installEquipmentService({panel:find('[data-service-panel]'),inv,valid:()=>valid(pos),icon,say,notice,refresh:render});
  function icon(name){
   const img=inv.iconForName(name);if(img){img.alt='';img.setAttribute('aria-hidden','true');img.draggable=false;return img}
   return el('span','ugn-workshop-fallback','◆');
  }
  function say(text,error=false){status.textContent=text;status.dataset.error=String(error)}
  function matches(){return filterWorkshop(groups,inv.stock,{query:query.value,category:category.value,readyOnly})}
- function state(){return JSON.stringify([valid(pos),[...inv.stock]])}
+ function state(){return JSON.stringify([valid(pos),[...inv.stock],tab==='service'?inv.serviceItems():null])}
  function select(name,preferred=null){selected=name;variant=chooseVariant(groupFor.get(name),inv.stock,query.value,preferred);mode=1;render()}
  function jump(name){
   if(!groupFor.has(name)||selected===name)return;
@@ -88,7 +90,7 @@ export function openWorkshop({keys,inv,pos,valid,notice}){
   if(!valid(pos))detail.append(el('p','ugn-workshop-empty','Crafting table unavailable.'));
  }
  function render(){
-  signature=state();const rows=matches(),scroll=grid.scrollTop;
+  signature=state();if(tab==='service'){service.render();return}const rows=matches(),scroll=grid.scrollTop;
   find('[data-all]').setAttribute('aria-pressed',String(!readyOnly));find('[data-ready]').setAttribute('aria-pressed',String(readyOnly));
   find('[data-count]').textContent=rows.length+' outputs';
   grid.replaceChildren();
@@ -106,6 +108,11 @@ export function openWorkshop({keys,inv,pos,valid,notice}){
  query.oninput=filter;category.onchange=filter;
  find('[data-all]').onclick=()=>{readyOnly=false;filter()};find('[data-ready]').onclick=()=>{readyOnly=true;filter()};
  find('[data-more]').onclick=()=>{limit+=WORKSHOP_PAGE;render()};
+ function switchTab(next){
+  tab=next;find('[data-recipes-panel]').hidden=next!=='recipes';find('[data-service-panel]').hidden=next!=='service';
+  find('[data-recipes-tab]').setAttribute('aria-pressed',String(next==='recipes'));find('[data-service-tab]').setAttribute('aria-pressed',String(next==='service'));say('');render();
+ }
+ find('[data-recipes-tab]').onclick=()=>switchTab('recipes');find('[data-service-tab]').onclick=()=>switchTab('service');
  find('[data-close]').onclick=()=>d.close();
  const timer=setInterval(()=>{if(signature!==state())render()},250);
  d.onclose=()=>{clearInterval(timer);keys.clear();d.remove()};
