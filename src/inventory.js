@@ -4,7 +4,8 @@ import {recallBlock,recallSlot} from './material-recall.js';
 import {isLocalBuildState} from './slab-state.js';
 import {rationDetails,stageRation,ration} from './rations.js';
 import {furnitureIcon} from './furniture-art.js';
-import {condition,readWear,wearOnce,repairOne,repairPlan} from './toolcare.js';
+import {condition,readWear,wearOnce,repairPlan,toolServiceQuote,strictWear} from './toolcare.js';
+import {commitEquipmentService} from './equipment-service.js';
 import {gearView} from './gear-view.js';
 import {sources} from './recipe-links.js';
 import {hotbarLayouts} from './hotbar-layouts.js';
@@ -80,10 +81,8 @@ function damageArmor(amount){
  return result;
 }
 function repairArmor(name,material){
- if(!survival||profile.inventoryLocked?.())return;
- const result=suit.repair(name,material);
+ const result=serviceEquipment(name,material,1);
  gearNotice=result.ok?displayName(name)+' serviced · restored '+result.restored+' integrity':result.error;
- if(result.ok){planner?.update();render()}
  catalog();
 }
 const wearKey=craftKey+':wear';let wear=readWear([]);
@@ -99,12 +98,43 @@ function damageTool(expected=null){
  saveWear();render();
  return {...result,name:displayName(item.name)};
 }
-let gearNotice='';
+let gearNotice='',toolServiceBlocked='';
+function serviceItems(){
+ if(!survival)return [];
+ return [...stock].flatMap(([name,n])=>{
+  if(!Number.isSafeInteger(n)||n<1||!allowed(name)||!entries.some(e=>e.name===name))return [];
+  const tool=condition(wear,name),c=tool??armorCondition(suit.wear,name);
+  return c?[{name,kind:tool?'tool':'armor',...c}]:[];
+ }).sort((a,b)=>a.percent-b.percent||a.name.localeCompare(b.name));
+}
+function serviceQuoteFor(name,material,mode=1){
+ if(!survival||!entries.some(e=>e.name===name))return null;
+ return armorCondition(suit.wear,name)?suit.quote(name,material,mode):toolServiceQuote(stock,wear,name,material,mode,allowed);
+}
+function serviceEquipment(name,material,mode=1,expected){
+ if(!survival||profile.inventoryLocked?.())return {ok:false,error:'Inventory is locked · finish the room transfer'};
+ const quote=serviceQuoteFor(name,material,mode);
+ if(!quote?.ready)return {ok:false,error:'Repair unavailable · check materials'};
+ const armor=!!armorCondition(suit.wear,name);
+ let result;
+ if(armor)result=suit.repair(name,material,mode,expected);
+ else{
+  if(toolServiceBlocked)return {ok:false,error:toolServiceBlocked};
+  let storage;try{storage=localStorage}catch{return {ok:false,error:'Equipment save could not be read'}}
+  result=commitEquipmentService({storage,stock,wear,stockKey:craftKey,wearKey,readWear:strictWear,quote,expected});
+  if(result.rollbackFailed)toolServiceBlocked=result.error;
+ }
+ if(result.ok){
+  planner?.update();render();if(opened)catalog();
+  if(!armor)for(let i=0;i<result.count;i++)onProgress('repair',name,1);
+ }
+ return result;
+}
 function repairGear(name,material){
  const plan=repairPlan(stock,wear,name,allowed);
- if(!survival||profile.inventoryLocked?.()||!repairOne(stock,wear,name,material,allowed)){gearNotice='Repair unavailable · check materials';catalog();return}
- gearNotice=displayName(name)+' repaired · restored '+plan.restore+' uses';
- saveStock();saveWear();render();catalog();onProgress('repair',name,1);
+ const result=plan?.material===material?serviceEquipment(name,material,1):{ok:false,error:'Repair unavailable · check materials'};
+ gearNotice=result.ok?displayName(name)+' repaired · restored '+result.restored+' uses':result.error;
+ catalog();
 }
 const group=id=>{if(id>=blocks.length)return entries[id].category;const n=entries[id].name;if(blocks[id].shape==='plant')return 'Nature';if(/^UGN/.test(n))return 'UGN';if(/Ore$|^(Coal|Iron|Gold|Diamond|Emerald) Block$/.test(n))return 'Resources';if(/Concrete|Wool|Terracotta|Stained Glass/.test(n))return 'Colors';if(/Bookshelf|Crafting Table|Furnace|Chest/.test(n))return 'Utility';if([4,5].includes(id)||/Log|Leaves/.test(n))return 'Nature';if([0,1,3,8].includes(id)||/Sand$|Gravel|Clay|Snow|Ice/.test(n))return 'Terrain';return 'Building';};
 function slotButton(id,i){const b=document.createElement('button');b.className='ugn-slot'+(i===active?' active':'');b.title=id===null?'Empty':displayName(entries[id].name);b.setAttribute('aria-label','Slot '+(i+1)+': '+b.title);if(id!==null){b.append(icon(id));if(survival){const count=document.createElement('span');count.textContent=stock.get(entries[id].name)||0;count.className='ugn-quantity';if(count.textContent==='1')count.dataset.single='';count.style.cssText='position:absolute;left:2px;bottom:0;font-size:10px';b.append(count);const c=condition(wear,entries[id].name)??armorCondition(suit.wear,entries[id].name);if(c){const meter=document.createElement('span');meter.className='ugn-wear';meter.dataset.condition=c.percent<=10?'critical':c.percent<=25?'low':'good';meter.style.width=Math.max(0,80*c.left/c.max)+'%';b.title+=' · '+c.percent+'% condition';b.append(meter);}}}const n=document.createElement('small');n.textContent=i+1;b.append(n);b.onclick=()=>{active=i;render()};return b;}
@@ -221,5 +251,5 @@ function recall(id){
  const next=recallSlot(slots,active,match.id);if(!next)return {ok:false,reason:'unavailable'};
  ({slots,active}=next);render();return {ok:true,name:match.name,slot:active+1,replaced:next.replaced};
 }
-render();return {collect,consume,stock,recall,stockKey:craftKey,iconForName(name){const id=entries.findIndex(entry=>entry.name===name);return id>=0?icon(id):null},canCraftStation,craftStation,canCraftWorkshop,craftWorkshop,workshopCategory,trackWorkshop,isTracked(recipe){return planner?.pinned===recipe},refresh(){saveStock();render();if(opened)catalog()},openCrafting(){part=null;goalFilter=null;if(!opened)toggle();category='Crafting';catalog()},openObjectiveRecipes(id){const goal=recipeGoal(id,profile.frontier);if(!survival||!goal||profile.inventoryLocked?.())return false;part=null;goalFilter=goal;recipeNotice='';category='Crafting';overlay.querySelector('#ugn-search').value='';readyOnly=recipes.some(r=>goal.matches(r.output)&&allowed(r.output)&&availableBatches(r,stock)>0);if(!opened)toggle();else catalog();overlay.querySelector('#ugn-grid').scrollTop=0;return true},equipArmor,protection,damageArmor,consumeRation,consumeSelected(){return consume(slots[active])},damageTool,get selected(){return slots[active]!==null&&slots[active]<blocks.length&&(!survival||stock.get(entries[slots[active]].name)>0)?slots[active]:null},get selectedItem(){return slots[active]!==null&&slots[active]>=blocks.length&&(!survival||stock.get(entries[slots[active]].name)>0)?entries[slots[active]]:null},get opened(){return opened}};
+render();return {collect,consume,stock,recall,stockKey:craftKey,iconForName(name){const id=entries.findIndex(entry=>entry.name===name);return id>=0?icon(id):null},canCraftStation,craftStation,canCraftWorkshop,craftWorkshop,workshopCategory,trackWorkshop,serviceItems,serviceQuote:serviceQuoteFor,serviceEquipment,isTracked(recipe){return planner?.pinned===recipe},refresh(){saveStock();render();if(opened)catalog()},openCrafting(){part=null;goalFilter=null;if(!opened)toggle();category='Crafting';catalog()},openObjectiveRecipes(id){const goal=recipeGoal(id,profile.frontier);if(!survival||!goal||profile.inventoryLocked?.())return false;part=null;goalFilter=goal;recipeNotice='';category='Crafting';overlay.querySelector('#ugn-search').value='';readyOnly=recipes.some(r=>goal.matches(r.output)&&allowed(r.output)&&availableBatches(r,stock)>0);if(!opened)toggle();else catalog();overlay.querySelector('#ugn-grid').scrollTop=0;return true},equipArmor,protection,damageArmor,consumeRation,consumeSelected(){return consume(slots[active])},damageTool,get selected(){return slots[active]!==null&&slots[active]<blocks.length&&(!survival||stock.get(entries[slots[active]].name)>0)?slots[active]:null},get selectedItem(){return slots[active]!==null&&slots[active]>=blocks.length&&(!survival||stock.get(entries[slots[active]].name)>0)?entries[slots[active]]:null},get opened(){return opened}};
 }
