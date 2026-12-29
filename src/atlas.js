@@ -9,6 +9,8 @@ import {deepSurvey} from './deep-survey.js';
 import {discoveries} from './discoveries.js';
 import {chart,cartographer,tile,point} from './cartography.js';
 import {drawAtlas} from './atlas-view.js';
+import {circuitBook} from './expedition-circuit.js';
+import {circuitPanel} from './circuit-view.js';
 import {vaults} from './vaults.js';
 import {campDestination,reconcileCampTarget} from './camp-navigation.js';
 import {depositChart,depositInfo,depositKey,MAX_DEPOSITS,reconcileSurveyTarget,surveyTarget} from './prospector.js';
@@ -21,12 +23,14 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,s
  const sites=survey(seed,world,blocks,raw?.sites);
  const caves=deepSurvey({seed,world,blocks,limit,saved:raw?.caves,enabled:profile.underdeep&&!profile.online});
  const journal=discoveries(raw?.found),map=chart(raw),sample=cartographer(seed,profile,world,blocks);
- const deposits=depositChart(raw?.deposits,(x,z)=>insideArea(x,z,limit));
+ const inside=(x,z)=>insideArea(x,z,limit);
+ const deposits=depositChart(raw?.deposits,inside),circuit=circuitBook(raw?.circuit,inside);
+ if(circuit.target){trail.pause();map.track(null)}
  if(survival)map.track(reconcileSurveyTarget(map.target,deposits));
  let death=point(raw?.death)?raw.death:null,last='',dirty=false;
  const dialog=document.createElement('dialog');dialog.id='ugn-atlas';dialog.className='ugn-menu';
  dialog.setAttribute('aria-label','Expedition atlas');
- dialog.innerHTML='<header><h2>Expedition atlas</h2><button data-back>Back</button></header><div data-place></div><div data-forecast></div><canvas width="640" height="336" tabindex="0" aria-label="North-up terrain map. Drag or use arrow keys to pan. Pinch to zoom. Tap or press Enter to mark a destination."></canvas><div class="atlas-toolbar"><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-home>My location</button><button data-focus>Find target</button></div><div class="atlas-toolbar atlas-map-actions"><button data-center>Mark center</button><button data-clear>Stop tracking</button><button data-camp hidden>Track camp</button></div><p data-map-center aria-live="polite"></p><p data-caption>Drag or pinch to explore; tap to track a destination. Dark regions are unexplored.</p><details data-trail><summary>Return trail</summary><p data-info></p><div class="atlas-toolbar"><button data-record>Start recording</button><button data-retrace>Retrace</button><button data-erase>Clear trail</button></div></details><form><input maxlength="24" placeholder="Name this location" aria-label="Waypoint name" required><button type="submit" value="here">Save here</button><button type="submit" value="target" data-save-target>Save target</button></form><button class="ugn-full" data-scan>Find a nearby cabin or ruin</button><p data-survey></p><p data-caves hidden></p><details data-prospector hidden><summary></summary><p>Mark visible deposits with Survey or V. Notes show last-seen blocks, not a live ore scanner.</p><label>Filter deposits<select data-ore-filter aria-label="Filter deposits"></select></label><div data-deposits></div></details><div data-pins></div><h3>Regions discovered</h3><p data-regions></p><p data-alert role="status"></p>';
+ dialog.innerHTML='<header><h2>Expedition atlas</h2><button data-back>Back</button></header><div data-place></div><div data-forecast></div><canvas width="640" height="336" tabindex="0" aria-label="North-up terrain map. Drag or use arrow keys to pan. Pinch to zoom. Tap or press Enter to mark a destination."></canvas><div class="atlas-toolbar"><button data-out aria-label="Zoom out">−</button><button data-in aria-label="Zoom in">+</button><button data-home>My location</button><button data-focus>Find target</button></div><div class="atlas-toolbar atlas-map-actions"><button data-center>Mark center</button><button data-clear>Stop tracking</button><button data-camp hidden>Track camp</button></div><p data-map-center aria-live="polite"></p><p data-caption>Drag or pinch to explore; tap to track a destination. Dark regions are unexplored.</p><details data-trail><summary>Return trail</summary><p data-info></p><div class="atlas-toolbar"><button data-record>Start recording</button><button data-retrace>Retrace</button><button data-erase>Clear trail</button></div></details><details data-circuit></details><form><input maxlength="24" placeholder="Name this location" aria-label="Waypoint name" required><button type="submit" value="here">Save here</button><button type="submit" value="target" data-save-target>Save target</button></form><button class="ugn-full" data-scan>Find a nearby cabin or ruin</button><p data-survey></p><p data-caves hidden></p><details data-prospector hidden><summary></summary><p>Mark visible deposits with Survey or V. Notes show last-seen blocks, not a live ore scanner.</p><label>Filter deposits<select data-ore-filter aria-label="Filter deposits"></select></label><div data-deposits></div></details><div data-pins></div><h3>Regions discovered</h3><p data-regions></p><p data-alert role="status"></p>';
  document.body.append(dialog);
  const find=s=>dialog.querySelector(s),canvas=find('canvas'),p=camera.position;
  const view=atlasViewport(canvas.width,canvas.height,limit),gesture=atlasMultiGesture();
@@ -36,7 +40,7 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,s
  entry.textContent='Expedition atlas';entry.className='ugn-full';pause.querySelector('[data-resume]').after(entry);
  let back=false,arrivalUntil=0;
  function save(){
-  try{localStorage.setItem(key,JSON.stringify({...map.snapshot(),trail:trail.snapshot(),sites:sites.snapshot(),caves:caves.snapshot(),death,found:[...journal.found],deposits:deposits.snapshot()}));dirty=false}
+  try{localStorage.setItem(key,JSON.stringify({...map.snapshot(),trail:trail.snapshot(),sites:sites.snapshot(),caves:caves.snapshot(),death,found:[...journal.found],deposits:deposits.snapshot(),circuit:circuit.snapshot()}));dirty=false}
   catch{find('[data-alert]').textContent='Atlas storage unavailable. Changes will last this session.'}
  }
  const prospect=find('[data-prospector]'),oreFilter=find('[data-ore-filter]');
@@ -68,6 +72,8 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,s
  }
  oreFilter.onchange=()=>{oreChoice=oreFilter.value;renderDeposits()};
  prospect.ontoggle=renderDeposits;
+ const activeTarget=()=>trail.target??circuit.target??map.target;
+ const routePanel=circuitPanel({root:find('[data-circuit]'),book:circuit,pins:()=>map.pins,position:p,inside,changed:()=>{save();render()},activate:()=>{trail.pause();map.track(null)}});
  const info=find('[data-info]'),record=find('[data-record]'),retrace=find('[data-retrace]'),erase=find('[data-erase]');
  function trailPanel(){
   const n=trail.path.length;
@@ -79,9 +85,9 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,s
   erase.hidden=!n;
   erase.textContent='Clear trail';
  }
- record.onclick=()=>{if(trail.mode==='record')trail.pause();else trail.start(p);save();render()};
+ record.onclick=()=>{if(trail.mode==='record')trail.pause();else{circuit.pause();trail.start(p)};save();render()};
  retrace.onclick=()=>{
-  if(trail.target)trail.pause();else{map.track(null);trail.retrace(p)}
+  if(trail.target)trail.pause();else{circuit.pause();map.track(null);trail.retrace(p)}
   save();render();
  };
  erase.onclick=()=>{
@@ -99,7 +105,7 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,s
  function syncCamp(){const next=reconcileCampTarget(map.target,camp());if(next!==map.target){map.track(next);dirty=true}}
  function landmarks(all=false){const base=camp();return [{name:'Spawn',x:0,z:10},...(base?[base]:[]),...(death?[death]:[]),...(profile.vault?vaults:[]),...(all?sites.locations():sites.nearby(p)),...(all?caves.locations():caves.nearby(p)),...(all&&survival?deposits.all().map(surveyTarget):[])]}
  function draw(){
-  drawAtlas(canvas,map,sample,camera,view,landmarks(true),limit,trail.path);
+  drawAtlas(canvas,map,sample,camera,view,landmarks(true),limit,trail.path,circuit.snapshot());
   const q=view.center,text='Map center · X '+Math.round(q.x)+' Z '+Math.round(q.z);
   if(find('[data-map-center]').textContent!==text)find('[data-map-center]').textContent=text;
   find('[data-in]').disabled=!view.canZoomIn;find('[data-out]').disabled=!view.canZoomOut;
@@ -110,6 +116,7 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,s
   forecast();
   studies?.render();
   trailPanel();
+  routePanel.render();
   renderDeposits();
   find('[data-regions]').textContent=[...journal.found].join('  ·  ')||'Explore to reveal regions.';
   const pins=landmarks();
@@ -119,9 +126,9 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,s
   if(!caveInfo.hidden)caveInfo.textContent='Caverns charted · '+caves.count+'/128'+(caves.count>=128?' · Survey complete':' · '+(3-caves.count%3)+' to next XP bonus. Follow cavern hints underground; purple diamonds mark discoveries.');
   draw();
   find('[data-place]').textContent=sample(Math.round(p.x),Math.round(p.z)).name+'  ·  X '+Math.round(p.x)+'  Y '+Math.round(p.y)+'  Z '+Math.round(p.z);
-  find('[data-focus]').disabled=!map.target&&!trail.target;
+  find('[data-focus]').disabled=!activeTarget();
   find('[data-save-target]').disabled=!map.target;
-  find('[data-clear]').disabled=!map.target&&!trail.target;
+  find('[data-clear]').disabled=!activeTarget();
   find('[data-camp]').hidden=!camp();
   const list=find('[data-pins]');list.replaceChildren();
   for(const q of [...map.pins,...pins]){
@@ -135,9 +142,9 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,s
    }
    list.append(row);
   }
-  find('[data-caption]').textContent=trail.target?'Return · '+directions(camera,trail.target):map.target?'Tracking '+(map.target.survey?displayName(map.target.name)+' · Last seen':map.target.name)+' · '+directions(camera,map.target)+' · X '+map.target.x+' Z '+map.target.z:'Drag or pinch to explore; tap to track a destination. Dark regions are unexplored.';
+  find('[data-caption]').textContent=trail.target?'Return · '+directions(camera,trail.target):circuit.target?'Circuit '+(circuit.index+1)+'/'+circuit.stops.length+' · '+circuit.target.name+' · '+directions(camera,circuit.target):map.target?'Tracking '+(map.target.survey?displayName(map.target.name)+' · Last seen':map.target.name)+' · '+directions(camera,map.target)+' · X '+map.target.x+' Z '+map.target.z:'Drag or pinch to explore; tap to track a destination. Dark regions are unexplored.';
  }
- function track(q){if(trail.target)trail.pause();map.track(q);save();render()}
+ function track(q){if(trail.target)trail.pause();circuit.pause();map.track(q);save();render()}
  find('[data-scan]').onclick=()=>{
   const site=sites.scan(p,limit);
   find('[data-alert]').textContent='';
@@ -153,7 +160,7 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,s
  find('[data-in]').onclick=()=>{view.zoom(1);draw()};
  find('[data-out]').onclick=()=>{view.zoom(-1);draw()};
  find('[data-home]').onclick=()=>{view.focus(p);draw()};
- find('[data-focus]').onclick=()=>{view.focus(trail.target??map.target);draw()};
+ find('[data-focus]').onclick=()=>{view.focus(activeTarget());draw()};
  find('[data-center]').onclick=()=>track({name:'Trail marker',...view.marker()});
  function coordinates(e){
   const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];
@@ -193,7 +200,7 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,s
   e.preventDefault();const input=find('input');
   const destination=e.submitter?.value==='target'?map.target:p;
   if(!destination||!map.mark(input.value,destination)){find('[data-alert]').textContent='Use a name and keep up to 12 locations.';return}
-  if(trail.target)trail.pause();input.value='';find('[data-alert]').textContent='';save();render();
+  if(trail.target)trail.pause();circuit.pause();input.value='';find('[data-alert]').textContent='';save();render();
  };
  function discover(travel=false){
    const k=tile(p.x,p.z);if(k!==last){last=k;if(map.visit(p))dirty=true;}
@@ -246,16 +253,21 @@ export function installAtlas({getDay,getCamp=()=>null,profile,guide,stock,seed,s
   },
   flush(){if(dirty)save()},
   stats(){return {studies:studies?.total()||0,regions:journal.found.size,sites:sites.count}},
-  stopReturn(){map.track(null);save()},
-  death(restored){if(trail.path.length)trail.pause();if(!restored||!death)death={name:'Last fall',y:Math.round(p.y),x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save();return death},
+  stopReturn(){circuit.pause();map.track(null);save()},
+  death(restored){circuit.pause();if(trail.path.length)trail.pause();if(!restored||!death)death={name:'Last fall',y:Math.round(p.y),x:Math.round(p.x),z:Math.round(p.z)};map.track(death);save();return death},
   update(dt,active=true){
-   compass(dt,camera,trail.target??map.target,look.compass);clock-=dt;if(clock>0||document.body.classList.contains('ugn-title-flow'))return;clock=.2;
+   compass(dt,camera,activeTarget(),look.compass);clock-=dt;if(clock>0||document.body.classList.contains('ugn-title-flow'))return;clock=.2;
    syncCamp();
    if(dialog.open)forecast();
    discover(active&&!dialog.open&&!pause.open);
    if(!dialog.open&&trail.step(p)){dirty=true;if(trail.mode==='arrived')arrivalUntil=performance.now()+4500}
    if(trail.target){
     hud.hidden=false;hud.textContent='Return · '+(trail.index+1)+' left · '+directions(camera,trail.target);return;
+   }
+   if(circuit.target){
+    const reached=circuit.step(p,active&&!dialog.open&&!pause.open);
+    if(reached){save();if(reached.complete){notice='Expedition circuit complete · '+circuit.completed+' total';noticeUntil=performance.now()+6500}}
+    const next=circuit.target;if(next){hud.hidden=false;hud.textContent='Circuit '+(circuit.index+1)+'/'+circuit.stops.length+' · '+next.name+' · '+directions(camera,next);return}
    }
    const q=map.target;hud.hidden=!q;
    if(!q&&trail.mode==='record'){hud.hidden=false;hud.textContent='Recording trail · '+trail.path.length+'/512'}

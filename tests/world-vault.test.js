@@ -139,3 +139,15 @@ test('portable skiff checkpoint and inventory survive backup/restore unchanged',
  assert.equal(s.getItem(worldStateKey(restored.world,'checkpoint-v1')),row);
  assert.equal(s.getItem(worldStateKey(restored.world,'survival-stock')),items);
 });
+
+test('expedition circuit progress survives backup and restore; old atlas saves stay valid',()=>{
+ const s=fixture(),key=worldStateKey(source,'atlas-v1'),atlas=JSON.parse(s.getItem(key));
+ const circuit={mode:'active',index:1,completed:2,stops:[{name:'Camp',x:0,y:45,z:8},{name:'Ridge',x:12,y:45,z:8}]};
+ atlas.circuit=circuit;s.setItem(key,JSON.stringify(atlas));
+ const backup=createWorldBackup(s,source.id);assert.equal(backup.ok,true,backup.error);
+ const restored=restoreWorldBackup(s,backup.text,target,100);assert.equal(restored.ok,true,restored.error);
+ assert.deepEqual(JSON.parse(s.getItem(worldStateKey(restored.world,'atlas-v1'))).circuit,circuit);
+ const file=JSON.parse(backup.text),entry=file.state.find(([slot])=>slot==='atlas-v1');
+ atlas.circuit.index=3;entry[1]=JSON.stringify(atlas);assert.equal(readWorldBackup(JSON.stringify(file)).ok,false);
+ delete atlas.circuit;entry[1]=JSON.stringify(atlas);assert.equal(readWorldBackup(JSON.stringify(file)).ok,true);
+});

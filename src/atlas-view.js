@@ -1,4 +1,4 @@
-export function drawAtlas(canvas,chart,sample,camera,view,landmarks,limit,path=[]){
+export function drawAtlas(canvas,chart,sample,camera,view,landmarks,limit,path=[],circuit=null){
  const c=canvas.getContext('2d'),p=camera.position,u=canvas.width/2,v=canvas.height/2,step=view.scale;
  const project=view.project;
  c.fillStyle='#0d1830';c.fillRect(0,0,u*2,v*2);
@@ -25,6 +25,12 @@ export function drawAtlas(canvas,chart,sample,camera,view,landmarks,limit,path=[
   c.strokeStyle='#ffbf73';c.lineWidth=4;c.stroke();
   c.fillStyle='#ffdfa3';c.beginPath();c.arc(...project(path[0]),7,0,Math.PI*2);c.fill();c.restore();
  }
+ if(circuit?.stops?.length){
+  c.save();c.lineJoin='round';c.lineCap='round';c.beginPath();c.moveTo(...project(circuit.stops[0]));
+  for(const q of circuit.stops.slice(1))c.lineTo(...project(q));
+  c.strokeStyle='#101b32';c.lineWidth=10;c.stroke();
+  c.strokeStyle='#bd99ff';c.lineWidth=4;c.setLineDash([9,5]);c.stroke();c.setLineDash([]);c.restore();
+ }
  for(const q of [...landmarks,...chart.pins]){
   const [a,b]=project(q);
   c.fillStyle=q.boss?'#f2bc6e':q.camp?'#c4a7ff':q.deep?'#d5b4ff':q.survey?'#ffd27e':'#83fff1';c.strokeStyle='#13243a';c.lineWidth=3;
@@ -35,9 +41,18 @@ export function drawAtlas(canvas,chart,sample,camera,view,landmarks,limit,path=[
   else c.arc(a,b,8,0,Math.PI*2);
   c.fill();c.stroke();
  }
- if(chart.target){
-  c.strokeStyle='#fff8d4';c.lineWidth=3;c.setLineDash([6,7]);c.beginPath();c.moveTo(...project(p));c.lineTo(...project(chart.target));c.stroke();c.setLineDash([]);
-  const [tx,tz]=project(chart.target);
+ if(circuit?.stops?.length){
+  c.save();c.font='bold 13px system-ui';c.textAlign='center';c.textBaseline='middle';
+  circuit.stops.forEach((q,i)=>{
+   const [x,y]=project(q);if(x<-15||x>2*u+15||y<-15||y>2*v+15)return;
+   c.fillStyle=i<circuit.index?'#82ebca':circuit.mode==='active'&&i===circuit.index?'#ffe3a4':'#c9adff';c.strokeStyle='#17223a';c.lineWidth=3;
+   c.beginPath();c.arc(x,y,11,0,Math.PI*2);c.fill();c.stroke();c.fillStyle='#18233a';c.fillText(String(i+1),x,y);
+  });c.restore();
+ }
+ const target=circuit?.mode==='active'?circuit.stops[circuit.index]:chart.target;
+ if(target){
+  c.strokeStyle='#fff8d4';c.lineWidth=3;c.setLineDash([6,7]);c.beginPath();c.moveTo(...project(p));c.lineTo(...project(target));c.stroke();c.setLineDash([]);
+  const [tx,tz]=project(target);
   if(tx>=0&&tx<=2*u&&tz>=0&&tz<=2*v){
    c.fillStyle='#fff9ad';c.strokeStyle='#30244a';c.lineWidth=3;
    c.beginPath();c.moveTo(tx,tz-12);c.lineTo(tx+10,tz);c.lineTo(tx,tz+12);c.lineTo(tx-10,tz);c.closePath();c.fill();c.stroke();
