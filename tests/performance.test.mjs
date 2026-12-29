@@ -1,1 +1,3 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {adaptiveResolution} from '../src/performance.js';test('adaptive resolution responds to sustained frame load',()=>{const p=adaptiveResolution();for(let i=0;i<1000;i++)p.update(.05);assert.equal(p.scale,.6);for(let i=0;i<3000;i++)p.update(.01);assert.equal(p.scale,1)});
+import test from 'node:test';import assert from 'node:assert/strict';import {adaptiveResolution,frameElapsed} from '../src/performance.js';test('adaptive resolution responds to sustained frame load',()=>{const p=adaptiveResolution();for(let i=0;i<1000;i++)p.update(.05);assert.equal(p.scale,.6);for(let i=0;i<3000;i++)p.update(.01);assert.equal(p.scale,1)});
+
+test('first or nonmonotonic frame timestamps never advance survival clocks backward',()=>{assert.equal(frameElapsed(1500,null),0);assert.equal(frameElapsed(1500,1600),0);assert.equal(frameElapsed(NaN,1600),0);assert.equal(frameElapsed(1650,1600),.05)});

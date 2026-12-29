@@ -724,3 +724,7 @@ body.ugn-title-flow #ugn-sample,body:has(dialog[open],#ugn-inventory:not([hidden
 #ugn-target[data-focus=water]{--species:#83dce8}
 #ugn-dive-status{color:#9cecf2;margin-top:3px;overflow-wrap:anywhere}
 #ugn-dive-status[hidden]{display:none}
+
+#ugn-skiff-hud{display:flex;flex-direction:column;gap:3px;margin-top:4px;color:#a1f2e1}
+#ugn-skiff-hud[hidden]{display:none}
+#ugn-skiff-hud button{pointer-events:auto;align-self:start;min-height:30px;padding:3px 9px;border:1px solid #78c6c2;background:#203c48;color:#e8fff7;border-radius:6px;font:600 11px system-ui;touch-action:manipulation}

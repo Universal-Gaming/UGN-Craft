@@ -129,3 +129,13 @@ test('watered crop cycle survives world backup and restore; legacy rows remain v
  entry[1]=JSON.stringify([['1,42,8',{food:'Wheat',ready:123456,watered:'true'}]]);
  assert.equal(readWorldBackup(JSON.stringify(file)).ok,false);
 });
+test('portable skiff checkpoint and inventory survive backup/restore unchanged',()=>{
+ const s=fixture(),cp={position:[0,44.67,8],yaw:0,pitch:-.4,day:.23,skiff:true};
+ const row=JSON.stringify(cp),items=JSON.stringify([['Reed Skiff',1],['Fishing Rod',1]]);
+ s.setItem(worldStateKey(source,'checkpoint-v1'),row);
+ s.setItem(worldStateKey(source,'survival-stock'),items);
+ const backup=createWorldBackup(s,source.id);assert.equal(backup.ok,true,backup.error);
+ const restored=restoreWorldBackup(s,backup.text,target,100);assert.equal(restored.ok,true,restored.error);
+ assert.equal(s.getItem(worldStateKey(restored.world,'checkpoint-v1')),row);
+ assert.equal(s.getItem(worldStateKey(restored.world,'survival-stock')),items);
+});

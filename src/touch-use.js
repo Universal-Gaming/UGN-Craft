@@ -11,6 +11,7 @@ const drink=name=>Boolean(ration(name)?.drink);
 export function primaryLabel(target){return target?.creature?'Strike':'Mine'}
 export function useLabel(item,survival,reeling=false,target=null){
  const name=item?.name,block=target?.block;
+ if(name==='Reed Skiff'&&survival)return target?.skiff?'Pack':'Launch';
  if(name==='Fishing Rod')return reeling?'Reel':'Cast';
  if(survival&&name==='Shield')return 'Block';
  if(survival&&item?.category==='Armor')return 'Equip';
@@ -44,7 +45,7 @@ export function useLabel(item,survival,reeling=false,target=null){
 export function repeatGuard(inv,secondary,label){
  const item=inv.selectedItem,block=inv.selected;
  if(secondary&&label&&!['Place','Block','Shoot'].includes(label))return null;
- if(secondary&&item&&(item.category==='Armor'||item.category==='Food'||item.name==='Fishing Rod'||ration(item.name)))return null;
+ if(secondary&&item&&(item.category==='Armor'||item.category==='Food'||(item.name==='Fishing Rod'||item.name==='Reed Skiff')||ration(item.name)))return null;
  return ()=>inv.selectedItem===item&&inv.selected===block;
 }
 
