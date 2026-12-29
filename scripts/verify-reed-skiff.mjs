@@ -32,14 +32,14 @@ try{
  await page.goto(url,{waitUntil:'domcontentloaded'});
  await btn('Open inventory').tap();await btn('Crafting').tap();await page.locator('#ugn-search').fill('Reed Skiff');await btn('Ready now').tap();
  assert.equal(await page.locator('#ugn-grid .ugn-item').count(),1);
- await page.getByRole('button',{name:/Make 1 Reed Skiff using Oak Planks/}).tap();
+ const recipe=page.locator('#ugn-grid .ugn-item').filter({hasText:'Reed Skiff ×1'});assert.match(await recipe.innerText(),/Oak Planks 6\/6/);await recipe.tap();
  await page.getByText('Made 1 × Reed Skiff',{exact:true}).waitFor();
- assert.deepEqual(await stock(),{'Fishing Rod':1,'Reed Skiff':1});await page.locator('#ugn-close').tap();
+ assert.deepEqual(await stock(),{'Oak Planks':0,Stick:0,String:0,'Fishing Rod':1,'Reed Skiff':1});await page.locator('#ugn-close').tap();
  console.log('PASS real inventory crafting consumes exactly six matching planks, two sticks, one string');
  const panel=page.locator('#ugn-skiff-hud'),cdp=await page.context().newCDPSession(page);
  const start=(x,y)=>cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
  const end=()=>cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
- const launch=btn('Launch');await launch.waitFor();await page.getByText('Water',{exact:true}).waitFor();
+ const launch=btn('Launch');await launch.waitFor();await page.locator('#ugn-target').getByText('Water',{exact:true}).waitFor();
  let b=await launch.boundingBox();await start(b.x+b.width/2,b.y+b.height/2);
  await panel.waitFor({state:'visible'});await page.waitForTimeout(1300);await end();
  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).skiff===true,cpKey);
