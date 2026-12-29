@@ -15,7 +15,7 @@ export function lockerState(dir){
  const folder=dir+'/.lockers';
  const cache=new Map();
  function path(scope){
-  const match=typeof scope==='string'&&/^(classic|wilds|vaults|homestead|riftlands)\.(-?\d+)\.([a-zA-Z0-9_-]{1,48})$/.exec(scope);
+  const match=typeof scope==='string'&&/^(classic|wilds|vaults|homestead|riftlands|abyss)\.(-?\d+)\.([a-zA-Z0-9_-]{1,48})$/.exec(scope);
   if(!match||lockerScope(match[1],Number(match[2]),match[3])!==scope)throw Error('Invalid locker scope');
   return folder+'/'+scope+'.json';
  }

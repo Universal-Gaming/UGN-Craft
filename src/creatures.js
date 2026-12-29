@@ -1,3 +1,4 @@
+import {deepGround} from './abyss.js';
 import {pickCreature} from './creature-pick.js';
 import {contactShadows} from './contact-shadows.js';
 import {vaultFor} from './vaults.js';
@@ -14,8 +15,9 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
  const shadows=contactShadows(scene,world,blocks,camera);
  const key=profile.key('ugncraft-mobs-v1'),visuals=new Map();let state,day=null,frame=[],timer=0,saveTime=0;
  if(!profile.online&&!freshTitle)try{state=JSON.parse(localStorage.getItem(key)||'null')}catch{}
- function ground(x,z){
+ function ground(x,z,hint){
   x=Math.round(x);z=Math.round(z);if(!insideArea(x,z,limit))return null;
+  if(profile.abyss&&Number.isFinite(hint))return deepGround((a,y,b)=>blocks[world.get([a,y,b].join(','))],x,z,hint);
   for(let y=55;y>=-9;y--){
    const b=blocks[world.get([x,y,z].join(','))];if(!b||b.shape)continue;
    return /Water|Lava|Log|Leaves/.test(b.name)?null:y+.5;
@@ -23,7 +25,7 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
  }
  const solid=(x,y,z)=>occludes(blocks[world.get([x,y,z].join(','))]);
  const alert=survival?installHostileWarning(camera,solid):null;
- const sim=profile.online?null:population({state,seed,ground,solid,frontier:profile.frontier,living:preset==='living',wild:profile.wild,vault:profile.vault,homestead:profile.homestead,riftlands:profile.riftlands});
+ const sim=profile.online?null:population({state,seed,ground,solid,frontier:profile.frontier,living:preset==='living',wild:profile.wild,vault:profile.vault,homestead:profile.homestead,riftlands:profile.riftlands,abyss:profile.abyss});
  function save(){if(sim&&!freshTitle)try{localStorage.setItem(key,JSON.stringify(sim.snapshot()))}catch{}}
  if(sim&&!freshTitle){addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})}
  function reward(m){

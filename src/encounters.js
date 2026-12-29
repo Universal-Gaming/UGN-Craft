@@ -2,7 +2,9 @@
 export const tactics=[
  {reach:2.35,tell:.82,recover:1.6,speed:1.9,damage:3},
  {reach:1.55,tell:.48,recover:.9,speed:2.8,damage:2},
- {reach:2.1,tell:1.05,recover:1.85,speed:1.6,damage:4}
+ {reach:2.1,tell:1.05,recover:1.85,speed:1.6,damage:4},
+ {reach:1.8,tell:.58,recover:1.25,speed:2.55,damage:3},
+ {reach:3.0,tell:1.35,recover:2.15,speed:1.45,damage:5}
 ];
 export function visible(a,b,solid){
  const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z,b.y-a.y)*2);
@@ -33,7 +35,7 @@ export function pursue(m,p,d,index,dt,hurt,solid){
 // Ground remains the existing terrain query. A shape such as a closed gate
 // may be ignored by ground but still occupies the body column.
 export function bodyClear(m,x,y,z,solid){
- const small=m.baby||['Chicken','Gloam Hare','Fincrest','Cinderkit','Skitter','Mossback','Suncrest','Prismback','Embercrest'].includes(m.kind);
+ const small=m.baby||['Chicken','Gloam Hare','Fincrest','Cinderkit','Skitter','Mossback','Suncrest','Prismback','Embercrest','Basalt Lurker'].includes(m.kind);
  const foot=Math.ceil(y+.05),cx=Math.round(x),cz=Math.round(z);
  for(let i=0;i<(small?1:2);i++)if(solid(cx,foot+i,cz))return false;
  return true;

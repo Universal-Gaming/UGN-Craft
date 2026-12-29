@@ -72,7 +72,19 @@ function skitter(){
  }
  return {type:1,bones};
 }
-const builders={Strider:strider,Sentinel:sentinel,Skitter:skitter},cache=new Map();
+function basaltLurker(){
+ const def=skitter();def.scale=1.12;
+ for(const b of def.bones)for(const part of b.parts){if(part.glow)part.color=0xff7955;else if(part.color===plate||part.color===edge)part.color=0x584950}
+ for(const side of [-1,1])def.bones[0].parts.push(p(0xc66b46,side*.33,.94,-.15,.13,.45,.18,0,0,side*.52));
+ return def;
+}
+function echoWarden(){
+ const def=strider();def.scale=1.14;
+ for(const b of def.bones)for(const part of b.parts){if(part.glow)part.color=0xd7a6ff;else if(part.color===plate)part.color=0x6a537f;}
+ def.bones[0].parts.push(p(0xb69bda,0,1.7,-.25,.27,.64,.21,0,0,.36,true),p(0x453953,0,1.19,-.43,.63,.75,.24));
+ return def;
+}
+const builders={Strider:strider,Sentinel:sentinel,Skitter:skitter,'Basalt Lurker':basaltLurker,'Echo Warden':echoWarden},cache=new Map();
 export function shardborn(scene,m){
  if(!Object.hasOwn(builders,m.kind))return;
  if(!cache.has(m.kind))cache.set(m.kind,compileCreature(builders[m.kind]()));

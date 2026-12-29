@@ -3,7 +3,9 @@ import {tactics,visible} from './encounters.js';
 const attacks={
  Sentinel:{label:'Core pulse',tactic:tactics[0]},
  Skitter:{label:'Lunge',tactic:tactics[1]},
- Strider:{label:'Heavy swing',tactic:tactics[2]}
+ Strider:{label:'Heavy swing',tactic:tactics[2]},
+ 'Basalt Lurker':{label:'Scoria lunge',tactic:tactics[3]},
+ 'Echo Warden':{label:'Resonance strike',tactic:tactics[4]}
 };
 export const attackName=kind=>Object.hasOwn(attacks,kind)?attacks[kind].label:null;
 // Read exactly the ordinary encounter's existing range, heading and
