@@ -25,7 +25,7 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  }
  function summarize(){
   const names=[...peers.values()].map(p=>p.name);
-  setLabel('Online: '+(names.length+1)+(names.length?' · '+names.join(', '):'')+(profile.construction===CONSTRUCTION_VERSION?' · Precision builds':''),true);
+  setLabel('Online: '+(names.length+1)+(names.length?' · '+names.join(', '):'')+(profile.construction===CONSTRUCTION_VERSION?' · Precision builds':' · Basic builds'),true);
  }
  function remove(id){
   const p=peers.get(id);if(!p)return;

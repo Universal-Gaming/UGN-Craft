@@ -73,3 +73,11 @@ test('snapshot progress refreshes the idle timeout but cannot extend the total d
  for(let i=0;i<4;i++){now+=29000;h.message(s,{type:'snapshot-chunk',offset:i,entries:[[i+',0,0','Stone']]});}
  assert.equal(h.fire(),4000);assert.equal(h.conn.phase,'retry');assert.equal(h.snapshots.length,0);
 });
+
+test('incompatible construction room refuses before snapshot and pauses without automatic retry',()=>{
+ const h=harness();h.conn.start();const s=h.sockets[0];h.open(s);
+ h.message(s,{type:'room-incompatible',reason:'Update UGN Craft'});
+ assert.equal(h.conn.phase,'incompatible');assert.equal(h.conn.ready,false);
+ assert.equal(h.timers.size,0);assert.equal(h.conn.send({type:'edit'}),false);
+ assert.equal(h.received[0].type,'room-incompatible');h.conn.retry();assert.equal(h.conn.phase,'connecting');
+});

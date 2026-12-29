@@ -7,7 +7,8 @@ export function constructionClient({send,newId,settled=()=>{},retry,now=Date.now
   get pending(){return Boolean(pending)},
   start(edit,callback){
    if(pending)return false;
-   const id=newId();pending={id,callback};deadline=now()+timeout;
+   let id;try{id=newId()}catch{return false}
+   pending={id,callback};deadline=now()+timeout;
    if(!send({type:'build-edit',id,...edit})){pending=null;deadline=0;return false}
    return true;
   },

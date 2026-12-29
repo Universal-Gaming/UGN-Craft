@@ -4,7 +4,7 @@ import {habitat} from './habitat.js';
 import {discordAuth} from './discord-auth.js';
 import {CONSTRUCTION_VERSION,supportsConstruction,constructionRoomMode,constructionToken} from '../src/construction-protocol.js';
 import {constructionReceipts,checkConstruction} from './construction.js';
-import {advancedName,worldState} from './world-state.js';
+import {advancedName,validEdit,worldState} from './world-state.js';
 import {lockerState} from './locker-state.js';
 import {LOCKER_VERSION,lockerScope} from '../src/locker-protocol.js';
 import {snapshotFrames} from '../src/room-snapshot.js';
@@ -74,7 +74,10 @@ return}if(m.type==='build-status'||m.type==='build-edit'){
  if(Date.now()-lastEdit<80){reject('Building too quickly');return}lastEdit=Date.now();
  try{
   const player=room.get(id);
-  if(!player?.state||typeof m.pos!=='string'||Math.hypot(...m.pos.split(',').map((v,i)=>Number(v)-player.state[['x','y','z'][i]]))>9){reject('Block out of reach');return}
+  if(!player?.state){reject('Player position unavailable · try again');return}
+  if(!validEdit(m,true)){reject('Invalid construction request');return}
+  const [x,y,z]=m.pos.split(',').map(Number);
+  if(Math.hypot(x-player.state.x,y-player.state.y,z-player.state.z)>9){reject('Block out of reach');return}
   const invalid=checkConstruction(m,room.simulation.read);
   if(invalid){reject(invalid);return}
   if(!worlds.edit(key,m,true)){reject('World edit limit reached');return}
