@@ -58,6 +58,24 @@ for(const x of [-1,0,1]){
  kitchen[i]=[x,0,2,x===0?'Chest':'Furnace'];
 }
 kitchen.push([0,0,1,'Crafting Table'],[0,3,1,'Lantern']);
+const terrace=[],minehead=[],storehouse=[];
+for(let x=-3;x<=3;x++)for(let z=0;z<=4;z++){
+ if(Math.abs(x)===3||z===0||z===4)terrace.push([x,0,z,'Stone Bricks']);
+ else if(x!==0)terrace.push([x,0,z,'Dirt']);
+}
+terrace.push([-3,1,0,'Lantern'],[3,1,0,'Lantern']);
+for(let x=-2;x<=2;x++)for(let z=0;z<=3;z++){
+ if(Math.abs(x)===2||z===3){minehead.push([x,0,z,'Cobble'],[x,1,z,'Stone Bricks']);}
+ minehead.push([x,2,z,'Stone Bricks']);
+}
+minehead.push([-1,0,2,'Chest'],[1,0,2,'Furnace'],[0,0,3,'Crafting Table'],[0,3,0,'Lantern']);
+ // Replace the rear wall with the crafting station rather than overlapping cells.
+minehead.splice(minehead.findIndex(c=>c[0]===0&&c[1]===0&&c[2]===3),1);
+for(let x=-2;x<=2;x++)for(let z=0;z<=4;z++){
+ if(Math.abs(x)===2||z===4)storehouse.push([x,0,z,'Stone Bricks'],[x,1,z,'Planks']);
+ storehouse.push([x,2,z,z===2&&Math.abs(x)<2?'Glass':'Planks']);
+}
+storehouse.push([-1,0,3,'Chest'],[1,0,3,'Chest'],[-1,0,1,'Chest'],[1,0,1,'Chest'],[0,3,2,'Lantern']);
 export const plans=[
  {name:'Signal post',description:'A small illuminated trail marker.',parts:post},
  {name:'Trail arch',description:'A gateway to mark your route.',parts:arch},
@@ -67,7 +85,10 @@ export const plans=[
  {name:'Starglass pavilion',description:'A spacious gathering shelter with glowing lanterns and a glass roof.',parts:pavilion},
  {name:'Reed paddock',description:'A fenced enclosure and gate for feeding and breeding land animals.',parts:paddock},
  {name:'Seed conservatory',description:'A bright sheltered growing area with room for garden beds and seed storage.',parts:conservatory},
- {name:'Hearth kitchen',description:'A compact two-furnace cooking station with crafting and storage.',parts:kitchen}
+ {name:'Hearth kitchen',description:'A compact two-furnace cooking station with crafting and storage.',parts:kitchen},
+ {name:'Irrigation terrace',description:'Six garden rows with an open central water channel; add water and till the soil.',parts:terrace},
+ {name:'Minehead bunker',description:'A stone shelter with crafting, smelting and storage near a dungeon entrance.',parts:minehead},
+ {name:'Crew storehouse',description:'A covered communal storage shelter with four player-built chests.',parts:storehouse}
 ];
 export const isMaterial=(need,have)=>have===need||need==='Oak Fence Gate'&&baseItemName(have)===need||need==='Planks'&&typeof have==='string'&&have.endsWith(' Planks');
 export function materialCount(stock,need){
