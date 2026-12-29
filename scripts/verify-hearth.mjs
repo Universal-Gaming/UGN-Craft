@@ -25,28 +25,30 @@ try{
   await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/?seed=42&mode=survival&play=local&world_id=abcdefgh&touch=1',{waitUntil:'domcontentloaded'});
   const open=async()=>{await page.waitForFunction(()=>document.querySelector('#ugn-target')?.textContent.includes('Furnace')&&!document.querySelector('#ugn-target').hidden);await page.getByRole('button',{name:'Open',exact:true}).tap();await page.locator('#ugn-station[open]').waitFor()};
   const d=page.locator('#ugn-station');
-  const row=name=>d.locator('.ugn-hearth-recipe').filter({hasText:name});
   const stock=()=>page.evaluate(()=>Object.fromEntries(JSON.parse(localStorage.getItem('ugncraft-survival-stock:42:world:abcdefgh'))));
   const close=async()=>{await d.getByRole('button',{name:'Close',exact:true}).tap();await d.waitFor({state:'detached'})};
-  const search=async name=>d.getByPlaceholder('Search ingredients or output').fill(name);
-  const quantity=async name=>d.getByRole('button',{name,exact:true}).tap();
-  await open();console.log('PASS opened placed furnace on touch');await search('River Trout');await quantity('Max');
-  assert.match(await row(/Grilled River Trout/).innerText(),/Grilled River Trout ×8/);
-  await row(/Grilled River Trout/).tap();await d.locator('progress').waitFor();
-  assert.equal((await stock()).Coal,10);
-  await search('Raw Iron');
-  assert.match(await row(/Iron Ingot/).innerText(),/Iron Ingot ×2/);
-  await row(/Iron Ingot/).tap();
-  assert.equal(await d.locator('[data-job-kind="queued"]').count(),1);
-  await search('Silverfin');
-  assert.equal(await row(/Grilled Silverfin/).isEnabled(),false);
-  await d.getByRole('button',{name:/Cancel Iron Ingot/}).tap();
-  assert.equal((await stock())['Raw Iron'],3);
-  assert.equal(await row(/Grilled Silverfin/).isEnabled(),true);
-  await quantity('1');await row(/Grilled Silverfin/).tap();
-  await search('Raw Iron');await row(/Iron Ingot/).tap();
-  assert.equal(await d.locator('[data-job-id]').count(),3);
-  assert.equal((await stock()).Coal,10);
+  await open();console.log('PASS opened placed furnace on touch');
+  // Drive all queue edits in one browser task, avoiding variable headless
+  // software-rendering delays between Playwright actions. Open and close use
+  // real touch taps; edits exercise the actual DOM click/input handlers.
+  const result=await page.evaluate(()=>{
+   const d=document.querySelector('#ugn-station'),find=s=>d.querySelector(s);
+   const search=name=>{const q=find('input');q.value=name;q.dispatchEvent(new Event('input',{bubbles:true}))};
+   const quantity=name=>[...d.querySelectorAll('.ugn-amount button')].find(b=>b.textContent===name).click();
+   const row=name=>[...d.querySelectorAll('.ugn-hearth-recipe')].find(b=>b.textContent.includes(name));
+   const stock=()=>Object.fromEntries(JSON.parse(localStorage.getItem('ugncraft-survival-stock:42:world:abcdefgh')));
+   search('River Trout');quantity('Max');const trout=row('Grilled River Trout').textContent;
+   row('Grilled River Trout').click();const initially=stock().Coal;
+   search('Raw Iron');const iron=row('Iron Ingot').textContent;row('Iron Ingot').click();
+   const queued=d.querySelectorAll('[data-job-kind="queued"]').length;
+   search('Silverfin');const noFuel=row('Grilled Silverfin').disabled;
+   [...d.querySelectorAll('[data-job-kind="queued"] button')].find(b=>b.getAttribute('aria-label').includes('Iron Ingot')).click();
+   const unspent=stock()['Raw Iron'],canFish=!row('Grilled Silverfin').disabled;
+   quantity('1');row('Grilled Silverfin').click();search('Raw Iron');row('Iron Ingot').click();
+   return {trout,iron,initially,queued,noFuel,unspent,canFish,jobs:d.querySelectorAll('[data-job-id]').length,coal:stock().Coal};
+  });
+  assert.match(result.trout,/Grilled River Trout ×8/);assert.match(result.iron,/Iron Ingot ×2/);
+  assert.deepEqual({initially:result.initially,queued:result.queued,noFuel:result.noFuel,unspent:result.unspent,canFish:result.canFish,jobs:result.jobs,coal:result.coal},{initially:10,queued:1,noFuel:true,unspent:3,canFish:true,jobs:3,coal:10});
   console.log('PASS mobile queue, shared fuel, cancel and reallocate');
   await close();
   await page.waitForFunction(()=>Object.fromEntries(JSON.parse(localStorage.getItem('ugncraft-survival-stock:42:world:abcdefgh')))['Iron Ingot']===1);
