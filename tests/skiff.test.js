@@ -57,3 +57,18 @@ test('optional afloat checkpoint preserves legacy format and requires owning ski
  assert.equal(savedSkiffOwned({getItem:()=>JSON.stringify([[skiffName,1]])},'key'),true);
  assert.equal(savedSkiffOwned({getItem:()=>JSON.stringify([[skiffName,0]])},'key'),false);
 });
+test('original skiff model uses shared hull geometry and finite animated paddle poses',async()=>{
+ const {skiffModel}=await import('../src/skiff-view.js');
+ const view=skiffModel();let meshes=0;
+ view.pose({x:7,y:12,z:3,yaw:1,vx:4,vz:2},1.4);
+ view.group.updateMatrixWorld(true);view.group.traverse(o=>{assert.ok(o.matrixWorld.elements.every(Number.isFinite));if(o.isMesh)meshes++});
+ assert.equal(meshes,5);assert.equal(view.group.position.y,12.42);
+});
+test('touch labels distinguish launch and pack without repeating either action',async()=>{
+ const {useLabel,repeatGuard}=await import('../src/touch-use.js');
+ const item={name:skiffName,category:'Tools',kind:'skiff'},inv={selectedItem:item,selected:null};
+ assert.equal(useLabel(item,true,false,{block:'Water'}),'Launch');
+ assert.equal(useLabel(item,true,false,{skiff:true,block:'Stone'}),'Pack');
+ assert.equal(repeatGuard(inv,true,'Launch'),null);assert.equal(repeatGuard(inv,true,'Pack'),null);
+ assert.equal(repeatGuard(inv,true),null);
+});
