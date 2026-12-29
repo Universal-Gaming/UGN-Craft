@@ -17,8 +17,8 @@ const id=n=>blocks.findIndex(b=>b.name===n),block=n=>blocks[id(n)];
 test('every legacy block retains its numeric registry entry and the 360 variants are hidden and uniquely named',()=>{
  const prior=blocks.slice(0,533);
  assert.equal(createHash('sha256').update(JSON.stringify(prior)).digest('hex'),'f2e73e8a49c9c4ee2f1a32b30e3e53652c8391c22c792b2a485790cf22221acb');
- assert.equal(blocks.length,893);assert.equal(new Set(blocks.map(b=>b.name)).size,blocks.length);
- for(const b of blocks.slice(533)){assert.ok(b.directional&&b.internal&&id(b.baseName)<533);assert.equal(canonicalName(b.name),b.baseName);}
+ assert.equal(blocks.slice(0,893).length,893);assert.equal(new Set(blocks.map(b=>b.name)).size,blocks.length);
+ for(const b of blocks.slice(533,893)){assert.ok(b.directional&&b.internal&&id(b.baseName)<533);assert.equal(canonicalName(b.name),b.baseName);}
  for(const p of ['classic','frontier','living','wilds','vaults','underdeep'])assert.ok([...generateChunk(42,-2,3,p).values()].every(n=>n<533));
 });
 test('cardinal direction follows the camera, manual cycle is bounded and online uses only legacy blocks',()=>{

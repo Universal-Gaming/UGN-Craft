@@ -1,6 +1,7 @@
 // Cardinal turns follow the camera's Y rotation and the legacy shapes:
 // turn 0 points north (-Z), then west (-X), south (+Z), east (+X).
 export const facingNames=Object.freeze(['North','West','South','East']);
+import {slabBaseName} from './slab-state.js';
 const directions=['N','W','S','E'];
 const shapes=new Set(['stairs','door','doorOpen','gate','gateOpen','trapdoor','trapdoorOpen']);
 export const directionalShape=shape=>shapes.has(shape);
@@ -10,7 +11,7 @@ export function variantName(name,turn){
  if(typeof name!=='string'||!Number.isInteger(turn)||turn<0||turn>3)return name;
  return name.replace(/( \(Open\))?$/,(_,open='')=>' ['+directions[turn]+']'+open);
 }
-export function canonicalName(name){return typeof name==='string'?name.replace(/ \[[NWSE]\](?= \(Open\)$|$)/,''):name}
+export function canonicalName(name){return typeof name==='string'?slabBaseName(name).replace(/ \[[NWSE]\](?= \(Open\)$|$)/,''):name}
 export function baseItemName(name){return canonicalName(name)?.replace(/ \(Open\)$/,'')}
 export function facingFromName(name){const m=typeof name==='string'&&name.match(/ \[([NWSE])\](?= \(Open\)$|$)/);return m?directions.indexOf(m[1]):null;}
 
