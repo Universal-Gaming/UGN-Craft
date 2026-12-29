@@ -26,6 +26,7 @@ export function useLabel(item,survival,reeling=false,target=null){
  if(rangedDelay(name))return 'Shoot';
  if(!target||!block)return 'Place';
  if(survival&&target.crop&&target.solo&&item?.kind==='Hoe')return 'Harvest';
+ if(survival&&target.crop&&target.solo&&name==='Water Bucket')return 'Water';
  if(name==='Water Bucket'&&sprouts.has(block))return 'Water';
  if(item?.kind==='Axe'&&/ Log$/.test(block)&&!block.includes('Stripped'))return 'Strip';
  if(target.building)return 'Place';

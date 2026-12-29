@@ -72,3 +72,13 @@ test('repeated placement cannot turn into a station, creature, water or switch i
  assert.equal(placementRepeatAllowed({...inv,selected:null},true,{block:'Stone'}),false);
  assert.equal(placementRepeatAllowed({selected:null,selectedItem:{name:'Bow'}},true,{block:'Stone'}),false);
 });
+
+test('planted solo crops expose a single water action without changing bucket pouring, drinking or hosted behavior',()=>{
+ const bucket={name:'Water Bucket',kind:'bucket'},crop={block:'Wheat Crop',crop:{seconds:30,watered:false},solo:true};
+ assert.equal(useLabel(bucket,true,false,crop),'Water');
+ assert.equal(useLabel(bucket,true,false,{...crop,crop:{seconds:0,watered:true}}),'Water');
+ assert.equal(useLabel(bucket,true,false,{...crop,solo:false}),'Pour');
+ assert.equal(useLabel(bucket,true,false,{block:'Farmland'}),'Pour');
+ assert.equal(useLabel({name:'Water Bottle',category:'Food'},true,false,crop),'Drink');
+ assert.equal(repeatGuard({selectedItem:bucket,selected:null},true,'Water'),null);
+});

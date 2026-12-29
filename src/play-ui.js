@@ -49,10 +49,10 @@ export function installTargetHUD(){
   const hint=document.createElement('small');root.append(hint);
   const survey=document.createElement('button');survey.type='button';survey.textContent='Survey';survey.setAttribute('aria-label','Survey aimed deposit');survey.hidden=true;root.append(survey);
   let surveyEnabled=false,touchSurvey=false;
-  return {enableSurvey(action,touch){surveyEnabled=true;touchSurvey=touch;survey.onclick=action},crop(crop,solo,hoe){
+  return {enableSurvey(action,touch){surveyEnabled=true;touchSurvey=touch;survey.onclick=action},crop(crop,solo,hoe,water){
     survey.hidden=true;root.hidden=false;root.dataset.focus='crop';
     name.textContent=displayName(crop.food)+(crop.seconds?' · '+crop.seconds+'s':' · Ripe');
-    hint.textContent=crop.seconds?'Growing':solo?(hoe?'Place · Pick 2 and replant':'Mine for 3 · Hoe to replant'):'Mine to harvest';
+    hint.textContent=crop.seconds?(solo?(crop.watered?'Growing · Watered this cycle':water?'Water · Up to 20s sooner':'Growing · Water bucket to tend'):'Growing'):solo?(hoe?'Harvest · Pick 2 and replant':'Mine for 3 · Hoe to replant'):'Mine to harvest';
     bar.hidden=false;bar.value=crop.progress;bar.setAttribute('aria-label','Crop growth');
   },creature(m,survival){
     survey.hidden=true;const info=describeCreature(m,survival);

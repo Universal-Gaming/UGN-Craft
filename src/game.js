@@ -242,14 +242,16 @@ if(button===0&&creatures.focus(ray,Math.min(5,hit?.distance??5))){
  if(creatures.interact(ray,Math.min(5,hit?.distance??5),'hit',tool??null)){fx.sound('mine');wearTool();if(!profile.online)aim.confirm()}return;
 }
 if(!hit||hit.distance>8)return;const p=meshCoords.get(hit.object)[hit.instanceId];if(!p||!insideArea(p[0],p[2],limit))return;let changed=p.join(',');const current=blocks[world.get(changed)]?.name;
-if(button===2&&survival&&!profile.online&&inv.selectedItem?.kind==='Hoe'){
+if(button===2&&survival&&!profile.online&&(inv.selectedItem?.kind==='Hoe'||tool==='Water Bucket')){
  const now=Date.now(),crop=farm.inspect(changed,current,now);
  if(crop){
-  if(crop.seconds)return notice('Growing · '+crop.seconds+'s left');
-  if(farm.reap(changed,current,now,(food,count)=>inv.collect(food,count))){
-   saveFarm();cropVisuals.set(changed,0);rebuild(changed);wearTool();fx.sound('place');
-   notice('+2 '+crop.food+' · Replanted');
-  }
+  const action=tool==='Water Bucket'?'water':'reap';
+  if(action==='water'&&blocks[world.get([p[0],p[1]-1,p[2]].join(','))]?.name!=='Farmland')return notice('Garden crop needs farmland underneath');
+  const result=inv.tendGarden(farm,farmKey,action,changed,current,now);
+  if(!result.ok)return notice(result.error);
+  cropVisuals.set(changed,farm.inspect(changed,current,now).stage);rebuild(changed);fx.sound('place');
+  if(action==='reap'){wearTool();notice('+2 '+displayName(crop.food)+' · Replanted')}
+  else notice(displayName(crop.food)+' watered · '+Math.ceil(result.advance/1000)+'s sooner');
   return;
  }
 }
@@ -380,6 +382,6 @@ if(focused&&focused.distance<5)actionTarget={...actionTarget,creature,heldName:i
 const preview=playerLook.placementGuide&&!creature&&targetPos&&inv.selected!==null&&useLabel(null,survival,false,actionTarget)==='Place'?constructionDestination(world,blocks,targetPos,hit.face.normal,hit.point.y,directionControl.resolve(inv.selected),physics.canPlace,physics.canPlaceShape,limit,!advancedEnabled(profile)):null;const placing=preview?blocks[preview.placing]:null,ghost=preview?blocks[preview.previewId]:null;placeGuide.update(preview,placing?.name,ghost&&(isLocalBuildState(ghost)||ghost.shape==='slab')?shapeGeometry(ghost):null);
 if(creature){guide?.observe(creature.kind);outline.visible=false;miningKey='';miningHits=0;if(profile.vault&&vaultFor(creature))targetHUD.update(null);else targetHUD.creature(creature,survival);}
 else if(outline.visible){const p=meshCoords.get(hit.object)?.[hit.instanceId];if(p){outline.position.set(...p);const pos=p.join(','),id=world.get(pos),block=blocks[id];const key=pos+':'+id+':'+(inv.selectedItem?.name||'hand');if(key!==miningKey){miningKey='';miningHits=0;}const rule=survival?mining(block,inv.selectedItem):null;if(survival&&(!profile.online||network.ready))atlas.changedDeposit(pos,block?.name??null);fracture.show(p,miningHits,rule?.hits,block);const growing=survival&&!miningHits&&farm.inspect(pos,block?.name,Date.now());
-if(growing)targetHUD.crop(growing,!profile.online,inv.selectedItem?.kind==='Hoe');
+if(growing)targetHUD.crop(growing,!profile.online,inv.selectedItem?.kind==='Hoe',inv.selectedItem?.name==='Water Bucket');
 else targetHUD.update(block?.name,miningHits,rule?.hits??0,oreHint(block,rule,keys.has("ControlLeft")));}else{outline.visible=false;targetHUD.update(null);}}else{miningKey='';miningHits=0;targetHUD.update(null);}}sky.update(simDt,daylight,day,!!medium||caveState.shade>.6);lamps.update(dt,inv.selected);held.update(dt,!!(f||a),survival&&now<shieldUntil&&inv.selectedItem?.name==='Shield');fishing.update(dt,paused);aim.update(dt,paused,fishing.reeling,actionTarget);if(q===2&&now-lastShadowUpdate>100){renderer.shadowMap.needsUpdate=true;lastShadowUpdate=now;}network.update(dt);photos?.before();renderer.info.reset();renderer.render(scene,camera);held.draw(renderer);photos?.after(renderer.domElement,regionLabel);});
 }
