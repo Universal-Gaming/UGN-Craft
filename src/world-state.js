@@ -6,7 +6,7 @@ export const worldStateSlots=Object.freeze([
  'farm','starfall-v1','mobs-v1','objective-v1','perk-v1','sightings-v1','survival-bar','survival-stock',
  'build-v1','build-record-v1','commissions-v1','honors-v1','tidecast-v1','trials-v1','trail-color-v1','vitals','xp',
  'crafting-stock:plan','crafting-stock:armor','crafting-stock:wear',
- 'survival-stock:plan','survival-stock:armor','survival-stock:wear','chests:looted','checkpoint-v1'
+ 'survival-stock:plan','survival-stock:armor','survival-stock:wear','survival-stock:integrity','chests:looted','checkpoint-v1'
 ]);
 export function worldStateKey({id,seed,mode},slot){
  if(!worldStateSlots.includes(slot))throw new Error('Unknown world state slot');

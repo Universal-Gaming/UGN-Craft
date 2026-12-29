@@ -22,7 +22,7 @@ const fixtureState={
  'crafting-stock:plan':[false,'Torch',4,[['Stick',1],['Coal',1]]],
  'survival-stock:plan':[false,'Torch',4,[['Stick',1],['Coal',1]]],
  'crafting-stock:armor':{},'survival-stock:armor':{head:'Iron Helmet'},
- 'crafting-stock:wear':[],'survival-stock:wear':[['Iron Pickaxe',4]],
+ 'crafting-stock:wear':[],'survival-stock:wear':[['Iron Pickaxe',4]],'survival-stock:integrity':[['Iron Helmet',24]],
  'chests:looted':['0,43,7'],'checkpoint-v1':{position:[0,45,8],yaw:0,pitch:0,day:.23}
 };
 const rawState={...Object.fromEntries(Object.entries(fixtureState).map(([k,v])=>[k,JSON.stringify(v)])),
@@ -98,4 +98,12 @@ test('an unplayed named world can move to an empty browser with no save entries'
  const result=restoreWorldBackup(s,backup.text,target);
  assert.equal(result.ok,true);assert.equal(result.entries,0);
  assert.equal(JSON.parse(s.getItem(library))[0].id,target);
+});
+
+test('legacy backups without integrity remain valid and malformed armor integrity is rejected',()=>{
+ const s=fixture(),backup=JSON.parse(createWorldBackup(s,source.id).text);
+ backup.state=backup.state.filter(([slot])=>slot!=='survival-stock:integrity');
+ assert.equal(readWorldBackup(JSON.stringify(backup)).ok,true);
+ backup.state.push(['survival-stock:integrity',JSON.stringify([['Iron Helmet',81]])]);
+ assert.equal(readWorldBackup(JSON.stringify(backup)).ok,false);
 });
