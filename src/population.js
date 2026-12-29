@@ -8,6 +8,7 @@ import {animalFood} from './breeding.js';
 import {frontierRegion} from './frontier.js';
 import {habitats} from './living.js';
 import {nearestAdult,herdHeading} from './wildlife-steering.js';
+import {foodLure} from './husbandry.js';
 const passive=['Cow','Pig','Chicken','Sheep'];
 const loot={...Object.fromEntries(vaults.map(v=>[v.boss,[v.loot]])),...Object.fromEntries(wilds.map(w=>[w.animal,[w.drop]])),Cow:['Raw Beef','Leather'],Pig:['Raw Pork'],Chicken:['Raw Chicken','Feather'],Sheep:['Raw Mutton','White Wool'],Glintback:['Glint Scale'],Bristlewing:['Bristle Plume'],Sentinel:['Rotten Flesh'],Skitter:['String'],Strider:['Bone']};
 export const hostileNames=['Sentinel','Skitter','Strider'];
@@ -18,6 +19,7 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
  const sample=climateMap(seed??42);
  const native={taiga:'Sheep',desert:'Chicken',jungle:'Pig',savanna:'Cow','dark forest':'Pig','cherry grove':'Chicken',forest:'Sheep',plains:'Cow'};
  const mobs=(state?.mobs||[]).filter(m=>Object.hasOwn(loot,m.kind)&&[m.x,m.y,m.z,m.id,m.hp,m.yaw].every(Number.isFinite)&&m.hp>0).slice(0,48);
+ const lured=new Set();
  let serial=Math.max(0,state?.serial||0,...mobs.map(m=>m.id)),clock=0,cycle=0;
  function spawn(kind,x,z,baby=false){
   const y=ground(x,z);if(!Number.isFinite(y)||mobs.length>=(vault&&!vaultFor({kind})?45:48)||!Object.hasOwn(loot,kind))return;
@@ -51,6 +53,7 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
   if(tool&&animalFood[m.kind]===tool&&!m.cool&&!m.love){m.love=30;return {items:[],consume:tool};}
  }
  function step(dt,players,light,hurt){
+  lured.clear();
   if(!players.length)return;
   if(vault)for(const [i,v] of vaults.entries()){
    rest[v.boss]=Math.max(0,(rest[v.boss]||0)-dt);
@@ -91,13 +94,21 @@ export function population({state,ground,solid=()=>false,seed,frontier=false,liv
     const other=mobs.find(o=>o!==m&&o.love&&o.kind===m.kind&&distance(o,m)<12);
     if(other){m.yaw=Math.atan2(other.x-m.x,other.z-m.z);
      if(distance(other,m)<2&&Math.abs(other.y-m.y)<2&&spawn(m.kind,m.x,m.z,true)){other.love=m.love=0;other.cool=m.cool=60;}}
-   }else if(m.graze>0)continue;
-   else if(!m.turn){
+   }else {
+    const lure=foodLure(m,p,solid);
+    if(lure){
+     lured.add(m.id);m.graze=0;m.turn=0;m.yaw=lure.yaw;
+     // No overshoot or crowding at the player; keep collision checks.
+     advance(m,Math.min(1.5*dt,lure.stepLimit),ground,solid);continue;
+    }
+    if(m.graze>0)continue;
+    if(!m.turn){
     m.turn=2+random()*4;m.yaw=herdHeading(m,mobs,m.yaw+random()*2-1);
     if(random()<.32){m.graze=1+random()*2;continue}
+   }
    }
    if(!advance(m,speed*dt,ground,solid)&&enemy<0&&!m.flee&&!m.baby&&!m.love)m.turn=0;
   }
  }
- return {spawn,act,step,mobs,clears,rest,snapshot:()=>({serial,mobs,clears:[...clears],rest})};
+ return {spawn,act,step,mobs,lured,clears,rest,snapshot:()=>({serial,mobs,clears:[...clears],rest})};
 }

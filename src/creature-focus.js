@@ -13,6 +13,7 @@ export function describeCreature(m,survival){
  else if(survival){
   if(m.flee>0)hints.push('Startled');
   else if(m.love)hints.push('Seeking mate');
+  else if(m.lured)hints.push('Following '+animalFood[m.kind]+(m.cool?' · Resting '+Math.ceil(m.cool)+'s':''));
   else if(m.cool)hints.push('Resting '+Math.ceil(m.cool)+'s');
   else {if(m.graze>0)hints.push('Grazing');if(animalFood[m.kind])hints.push('Feed '+animalFood[m.kind])}
   const rule=products[m.kind];
