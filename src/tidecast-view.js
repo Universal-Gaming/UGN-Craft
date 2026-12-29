@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {look} from './look.js';
-import {catchBook,fishNames,fishingWater,tidecast,waters} from './tidecast.js';
+import {catchBook,fishNames,castAccess,tidecast,waters,fishingHint} from './tidecast.js';
+import {occludes} from './encounters.js';
+import {fluidAtPoint} from './fluid-surface.js';
 
 export function installTidecast({profile,scene,camera,world,blocks,inv,notice,fx,survival,onCatch}){
  const key=profile.key('ugncraft-tidecast-v1');
@@ -13,8 +15,10 @@ export function installTidecast({profile,scene,camera,world,blocks,inv,notice,fx
  bar.max=1;bar.setAttribute('aria-label','Time remaining to reel');
  cue.setAttribute('role','status');panel.append(cue,hint,bar);document.body.append(panel);
  const journal=document.createElement('details');journal.id='ugn-catch-journal';
- journal.innerHTML='<summary></summary><p>Craft a Fishing Rod from 3 sticks and 2 string. Aim at exposed water and use Cast. Wait for the bite, then tap Reel or right-click. Cook your catch in a furnace with coal.</p><div></div><p data-goal></p>';
+ journal.innerHTML='<summary></summary><p>Craft a Fishing Rod from 3 sticks and 2 string. Aim at exposed water with the rod to inspect the habitat. Cast from above water and wait for the bite, then tap Reel or right-click. Shallows favor River Trout; Deepwater favors Silverfin. Stay within range and keep the line clear. Cook your catch in a furnace.</p><div></div><p data-goal></p>';
  const read=(x,y,z)=>blocks[world.get([x,y,z].join(','))]?.name;
+ const solid=(x,y,z)=>occludes(blocks[world.get([x,y,z].join(','))]);
+ const inspect=point=>castAccess(read,solid,camera.position,point,fluidAtPoint(world,blocks,camera.position)!==null);
  const marker=new THREE.Group();
  const float=new THREE.Mesh(new THREE.BoxGeometry(.15,.18,.15),new THREE.MeshBasicMaterial({color:0xd5b0ff}));
  const cap=new THREE.Mesh(new THREE.BoxGeometry(.12,.07,.12),new THREE.MeshBasicMaterial({color:0x70f4e1}));
@@ -37,9 +41,10 @@ export function installTidecast({profile,scene,camera,world,blocks,inv,notice,fx
   journal.querySelector('[data-goal]').textContent=book.complete?'Waterways mastered · both fish and all three water habitats recorded.':'Waterways challenge · land both species and catch a fish in each of the three water habitats.';
  }
  function save(){try{localStorage.setItem(key,JSON.stringify(book.snapshot()))}catch{notice('Catch recorded for this session; journal storage unavailable.')}}
- function valid(active){
-  const [x,y,z]=active.point;
-  return inv.selectedItem?.name==='Fishing Rod'&&fishingWater(read,x,y,z)!==null&&camera.position.distanceToSquared(new THREE.Vector3(x,y+.5,z))<=9**2&&!document.hidden;
+ function lineReason(active){
+  if(inv.selectedItem?.name!=='Fishing Rod'||document.hidden)return 'Line cancelled';
+  const result=inspect(active.point);
+  return result.reason||(result.habitat!==active.habitat?'Water habitat changed · Cast again':'');
  }
  function event(result){
   if(!result)return;
@@ -55,18 +60,20 @@ export function installTidecast({profile,scene,camera,world,blocks,inv,notice,fx
  }
  function use(point){
   if(cast.active){
-   if(!valid(cast.active)){cast.cancel();notice('Line lost. Cast again.');return}
+   const reason=lineReason(cast.active);if(reason){cast.cancel();notice(reason);return}
    event(cast.reel());return;
   }
-  const habitat=point&&fishingWater(read,...point);
-  if(!habitat){notice('Aim at an exposed water surface to cast.');return}
-  const [x,y,z]=point;
-  if(camera.position.distanceToSquared(new THREE.Vector3(x,y+.5,z))>9**2)return;
-  cast.cast(point,habitat);fx.sound('place');
+  const result=inspect(point);
+  if(result.reason){notice(result.reason+'.');return}
+  cast.cast(point,result.habitat);fx.sound('place');
  }
  function update(dt,paused){
   const active=cast.active;
-  if(active)event(cast.advance(dt,!paused&&valid(active)));
+  if(active){
+   const reason=paused?'Paused':lineReason(active);
+   if(reason){cast.cancel();if(!paused&&reason!=='Line cancelled')notice(reason)}
+   else event(cast.advance(dt));
+  }
   const state=cast.active,show=!!state&&!paused;
   marker.visible=line.visible=ring.visible=show;panel.hidden=!show;
   if(!show)return;
@@ -79,7 +86,7 @@ export function installTidecast({profile,scene,camera,world,blocks,inv,notice,fx
   hand.set(look.leftHanded?-.24:.24,-.18,-.55).applyMatrix4(camera.matrixWorld);
   data.setXYZ(0,hand.x,hand.y,hand.z);data.setXYZ(1,marker.position.x,marker.position.y,marker.position.z);data.needsUpdate=true;
   const title=bite?'BITE — REEL NOW':'Tidecast · '+state.habitat;
-  const text=bite?'Tap Reel or right-click before the bar empties.':'Wait for the float to dip. Reeling now cancels.';
+  const text=bite?'Tap Reel or right-click before the bar empties.':fishingHint(state.habitat)+' · Wait for the bite.';
   if(cue.textContent!==title)cue.textContent=title;
   if(hint.textContent!==text)hint.textContent=text;
   panel.dataset.bite=String(bite);bar.hidden=!bite;bar.value=state.remaining/state.duration;
@@ -87,5 +94,5 @@ export function installTidecast({profile,scene,camera,world,blocks,inv,notice,fx
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cast.cancel()});
  addEventListener('blur',()=>{cast.cancel()});
  drawJournal();
- return {use,update,stats:()=>book.snapshot(),mount(menu){menu.querySelector('[data-journey]').before(journal)},get reeling(){return !!cast.active}};
+ return {use,update,inspect,stats:()=>book.snapshot(),mount(menu){menu.querySelector('[data-journey]').before(journal)},get reeling(){return !!cast.active}};
 }
