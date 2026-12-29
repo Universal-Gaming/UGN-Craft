@@ -27,7 +27,7 @@ try{
  await page.goto(url,{waitUntil:'domcontentloaded'});
  const panel=page.locator('[data-circuit]'),list=panel.locator('ol'),select=panel.getByRole('combobox',{name:'Saved waypoint for circuit'});
  async function open(){
-  await btn('Open game menu').tap();await btn('Expedition atlas').tap();if(!await panel.evaluate(e=>e.open))await panel.locator('summary').tap();await panel.locator('ol').waitFor({state:'visible'});
+  await btn('Open game menu').tap();await btn('Expedition atlas').tap();if(!await panel.evaluate(e=>e.open))await panel.locator('summary').tap();await panel.locator('[data-circuit-status]').waitFor({state:'visible'});
  }
  async function close(){await page.locator('#ugn-atlas [data-back]').tap();await btn('Resume game').tap()}
  await open();
