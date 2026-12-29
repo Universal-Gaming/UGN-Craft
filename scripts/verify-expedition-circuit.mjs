@@ -17,6 +17,7 @@ try{
   localStorage.setItem('ugncraft-graphics','0');
   const put=(k,v)=>localStorage.setItem('ugncraft-'+k+':42:world:abcdefgh',JSON.stringify(v));
   put('atlas-v1',{seen:['0,1','0,0','0,-1','0,-2'],pins:[{name:'Harbor',x:0,y:45,z:0},{name:'Lookout',x:0,y:45,z:-12},{name:'Unknown altitude',x:30,z:30}],target:null,found:['Plains']});
+  put('bed',[10,45.5,10]);
   put('vitals',{health:20,hunger:20});put('mobs-v1',{serial:0,mobs:[],clears:[],rest:{}});
   const edits=[];
   for(let x=-4;x<=4;x++)for(let z=-16;z<=14;z++)for(let y=43;y<=55;y++)edits.push([[x,y,z].join(','),y===43?'Stone':null]);
@@ -32,10 +33,14 @@ try{
  async function close(){await page.locator('#ugn-atlas [data-back]').tap();await btn('Resume game').tap()}
  await open();
  assert.equal(await select.locator('option').count(),2);
+ await btn('Add camp').tap();assert.deepEqual((await route()).stops,[{name:'Registered camp',x:10,y:46,z:10}]);
+ await btn('Remove Registered camp from circuit').tap();assert.equal((await route()).stops.length,0);
  await btn('Add here').tap();assert.equal((await route()).stops.length,1);assert.ok(await btn('Start circuit').isDisabled());
  await select.selectOption({label:'Lookout · X 0 Y 45 Z -12'});await btn('Add waypoint').tap();
  await select.selectOption({label:'Harbor · X 0 Y 45 Z 0'});await btn('Add waypoint').tap();
- await btn('Move Harbor earlier').tap();
+ await btn('Reverse route').tap();
+ assert.deepEqual((await route()).stops.map(p=>p.name),['Harbor','Lookout','Here 0, 10']);
+ await btn('Optimize route').tap();
  assert.deepEqual((await route()).stops.map(p=>p.name),['Here 0, 10','Harbor','Lookout']);
  await btn('Find target').waitFor();
  await page.setViewportSize({width:320,height:640});
@@ -43,7 +48,7 @@ try{
  assert.ok(bounds.rect.left>=0&&bounds.rect.right<=322&&bounds.scroll<=bounds.width+2);
  if(process.env.UGN_UI_SHOTS)await panel.screenshot({path:process.env.UGN_UI_SHOTS+'/circuit-planner.png',timeout:90000});
  await page.setViewportSize({width:390,height:844});
- console.log('PASS real mobile itinerary creation, height filter, reorder and narrow layout');
+ console.log('PASS real mobile itinerary creation, height filter, reverse, exact optimization and narrow layout');
  await btn('Start circuit').tap();assert.equal((await route()).mode,'active');assert.equal((await route()).index,0);
  await btn('Pause circuit').tap();assert.equal((await route()).mode,'paused');
  await btn('Resume circuit').tap();assert.equal((await route()).mode,'active');assert.equal((await route()).index,0);

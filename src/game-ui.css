@@ -749,3 +749,6 @@ body.ugn-title-flow #ugn-sample,body:has(dialog[open],#ugn-inventory:not([hidden
 #ugn-atlas .ugn-circuit-actions button{min-width:36px;min-height:38px;padding:5px;font-size:13px}
 #ugn-atlas [data-circuit] button[hidden]{display:none}
 @media(max-width:360px){#ugn-atlas .ugn-circuit-stop{grid-template-columns:26px minmax(0,1fr)}#ugn-atlas .ugn-circuit-actions{grid-column:2;justify-content:flex-start}}
+
+#ugn-atlas [data-circuit-order][hidden],#ugn-atlas [data-add-camp][hidden]{display:none}
+#ugn-atlas [data-add-camp]{grid-column:1/-1}
