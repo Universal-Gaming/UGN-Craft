@@ -1,3 +1,4 @@
+import {animalFood} from '../src/breeding.js';
 import {CONTENT_PACK,hostedPreset,needsContentPack,contentRoomName} from '../src/hosted-content.js';
 import {growTree,sprouts} from '../src/orchard.js';
 import {allVaults} from '../src/vaults.js';
@@ -19,6 +20,7 @@ import {WebSocketServer,WebSocket} from 'ws';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
 const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:119,contentPack:CONTENT_PACK,terrainSnapshot:1,roomLocker:LOCKER_VERSION,construction:constructionEnabled?CONSTRUCTION_VERSION:0,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
+const allowedFood=new Set(Object.values(animalFood));
 const wss=new WebSocketServer({server,maxPayload:4096});const rooms=new Map();
 function send(ws,msg){if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify(msg))}
 function broadcast(room,msg,except){for(const p of room.values())if(p.ws!==except)send(p.ws,msg)}
@@ -155,5 +157,5 @@ if(m.type==='chat'){if(typeof m.text!=='string'||Date.now()-lastChat<1000)return
  const reject=()=>{if(room.get(id)?.snapshot)send(ws,{type:'edit-rejected'});};
  if(Date.now()-lastEdit<80){reject();return}lastEdit=Date.now();
  try{if(worlds.edit(key,m))broadcast(room,{type:'edit',pos:m.pos,name:m.name});else reject();}catch{console.error('World edit save failed');ws.close(1011,'World save unavailable');}
- return}if(m.type!=='position'||Date.now()-last<45)return;const {x,y,z,yaw}=m;if(![x,y,z,yaw].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e7))return;last=Date.now();const state={x,y,z,yaw,name:room.get(id).name};room.get(id).state=state;broadcast(room,{type:'position',id,...state},ws)});ws.on('close',()=>{clearTimeout(timeout);if(room){room.delete(id);broadcast(room,{type:'leave',id});if(!room.size){persist(room);rooms.delete(key)}}})});
+ return}if(m.type!=='position'||Date.now()-last<45)return;const {x,y,z,yaw}=m;if(![x,y,z,yaw].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e7))return;last=Date.now();const state={x,y,z,yaw,name:room.get(id).name};room.get(id).state={...state,heldFood:room.get(id).survival&&allowedFood.has(m.heldFood)?m.heldFood:null};broadcast(room,{type:'position',id,...state},ws)});ws.on('close',()=>{clearTimeout(timeout);if(room){room.delete(id);broadcast(room,{type:'leave',id});if(!room.size){persist(room);rooms.delete(key)}}})});
 server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('UGN Craft listening'));

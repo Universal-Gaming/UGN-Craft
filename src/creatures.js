@@ -68,11 +68,11 @@ export function creatureController({profile,scene,world,blocks,camera,seed,prese
   const intent=action==='use'?husbandryIntent(target,tool):null;
   if(action==='use'&&!intent)return false;
   const msg={type:'interact',id:target.id,action,tool};
-  if(sim){
-   if(intent){
+  if(intent){
     if(intent.reason){notice(intent.reason);return true}
     if(profile.inventoryLocked?.()||intent.consume&&!(inv.stock.get(intent.consume)>0)){notice('Selected resource unavailable');return true}
    }
+  if(sim){
    const result=sim.act({...camera.position,survival},msg);
    if(!result){if(intent){notice('Animal out of reach or blocked');return true}return false}
    reward(result);save();

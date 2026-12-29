@@ -45,12 +45,13 @@ Real captures from the mobile browser preview. The header banner is promotional 
 | **Gathering and crafting** | Harvest resources, craft tools and gear, smelt materials and prepare for expeditions. |
 | **Building and storage** | Construct bases, store supplies and build a home in your world. |
 | **Multiplayer** | Explore shared rooms with friends and work together to complete challenges. |
+| **Riftlands** | Explore Opal Barrens and Emberglass Marsh, challenge two guardian dungeons and forge the Resonance Blade. |
 | **Vaultlands** | Discover ancient courts, defeat guardians, collect sigils and unlock the Eclipse Saber. |
 | **Progression** | Earn experience, unlock survival perks and prepare for tougher encounters. |
 
 ## Homestead Wilds
 
-Start a new single-player Homestead Wilds world to discover regional outposts, meet Mossbacks and Suncrests, and collect resources for a working homestead. Build paddocks, seed conservatories and hearth kitchens using the in-game construction guides. Existing worlds keep their own terrain generator.
+Start a new single-player or hosted Homestead Wilds world (content-pack-capable host required) to discover regional outposts, meet Mossbacks and Suncrests, and collect resources for a working homestead. Build paddocks, seed conservatories and hearth kitchens using the in-game construction guides. Existing worlds keep their own terrain generator.
 
 [Preview 21.3 release notes](docs/PREVIEW-21.3.md)
 
@@ -110,3 +111,10 @@ Third-party and openly licensed components remain subject to their own respectiv
   Universal Gaming Network<br />
   <a href="https://universalgaming.us/">universalgaming.us</a>
 </div>
+
+
+## Riftlands — Preview 21.4
+
+Create a fresh Riftlands world locally or in a compatible hosted room. Discover the Opal Barrens and Emberglass Marsh, encounter Prismbacks and Embercrests, and defeat the Prism Colossus and Cinder Sovereign in order. The seals and iron combine into the Resonance Blade. Hosted terrain, wildlife, guardian clears, and shared quartermaster lockers use distinct preset/seed/room scopes. Personal inventories remain device-local.
+
+[Preview 21.4 release notes](docs/PREVIEW-21.4.md)
