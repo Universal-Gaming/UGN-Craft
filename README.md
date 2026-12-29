@@ -122,3 +122,11 @@ Create a fresh Riftlands world locally or in a compatible hosted room. Discover 
 ### Preview 21.5 — Abyss & Homesteads
 
 Player-built chests now offer a separate server-persisted shared supply compartment in hosted survival. Abyssal Reach is an opt-in underground preset with two chambers and new hostile encounters; existing worlds retain their generation. Personal farming objectives, irrigation for new plantings, and three new construction plans expand homestead play. See [release notes](docs/PREVIEW-21.5.md).
+
+### Preview 21.7 — Shared homesteads & Crownlands
+
+- Swim and jump onto a one-block shore with collision-safe headroom checks (21.6).
+- Hosted Survival crops share a persistent server clock, irrigation, watering and acknowledged harvests; legacy planted crop timers restart when adopted.
+- Private device-scoped backpack snapshots mirror inventory, equipped armor and condition to the host with revision checks. Local inventory remains the gameplay authority; conflicts preserve local data, not cross-device account recovery.
+- New optional Crownlands world preset: Auroral Basin, Copperbloom Highlands, Auroral Bastion and Copperbloom Sanctum with two original guardians and monument crafting rewards.
+- River bridge, survey watchtower and grand workshop construction plans.
