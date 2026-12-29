@@ -1,4 +1,5 @@
 import {readIntegrity} from './armor-integrity.js';
+import {validDepositNotes} from './prospector.js';
 import {newWorldId,normalizeWorld,validWorldId} from './world-library.js';
 import {validCheckpoint} from './checkpoint.js';
 import {worldLibraryKey,worldStateKey,worldStateKeys,worldStateSlots} from './world-state.js';
@@ -43,6 +44,7 @@ function validState(slot,raw){
  if(slot.endsWith(':wear')||slot.endsWith('-stock'))return stock(v);
  if(slot.endsWith('-bar'))return hotbar(v)&&(!Object.hasOwn(v,'reserve')||hotbar(v.reserve));
  switch(slot){
+  case 'atlas-v1':return plain(v)&&(!Object.hasOwn(v,'deposits')||validDepositNotes(v.deposits));
   case 'world-v5':return pairs(v,coordinate,n=>n===null||short(n));
   case 'bed':return v===null||Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
   case 'chests':return pairs(v,coordinate,stock);
