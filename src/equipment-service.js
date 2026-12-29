@@ -12,7 +12,7 @@ export function serviceQuote(stock,condition,materials,name,material,mode=1,allo
  const per=Math.ceil(condition.max*.4),full=Math.ceil(condition.used/per);
  const count=mode==='full'?full:mode==='max'?Math.min(full,available):Math.min(1,full);
  const restored=Math.min(condition.used,count*per);
- return {...condition,name,material:selected,choices,available,full,count,restored,after:Math.floor((condition.left+restored)*100/condition.max),missing:Math.max(0,count-available),ready:count>0&&available>=count};
+ return {...condition,name,material:selected,choices,available,full,count,restored,after:restored?Math.floor((condition.left+restored)*100/condition.max):condition.percent,missing:Math.max(0,count-available),ready:count>0&&available>=count};
 }
 const same=(a,b)=>a&&b&&a.size===b.size&&[...a].every(([k,v])=>b.get(k)===v);
 function readStock(raw){
