@@ -54,6 +54,7 @@ try{
  for(let i=0;i<3;i++)await mine.tap();
  await page.waitForFunction(()=>!document.querySelector('#ugn-route')?.textContent.includes('Iron Ore · Last seen')||document.querySelector('#ugn-route')?.hidden);
  await open();assert.equal((await read()).deposits.length,0);assert.equal((await read()).target,null);
+ await notes.getByText('No surveyed deposits. Aim at an exposed ore and mark it.',{exact:true}).waitFor();
  assert.match(await notes.innerText(),/No surveyed deposits/);
  assert.deepEqual(errors,[]);console.log('PASS mining the marked block removes its saved note and route without revealing the newly exposed ore automatically');
 }finally{await browser.close();await server.close()}
