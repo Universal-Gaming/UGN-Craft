@@ -25,9 +25,25 @@ import {randomUUID} from 'node:crypto';
 const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:120,sharedChest:CHEST_VERSION,contentPack:CONTENT_PACK,terrainSnapshot:1,roomLocker:LOCKER_VERSION,construction:constructionEnabled?CONSTRUCTION_VERSION:0,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
 const allowedFood=new Set(Object.values(animalFood));
 const wss=new WebSocketServer({server,maxPayload:4096});const rooms=new Map();
-function send(ws,msg){if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify(msg))}
+// Do not silently drop authoritative edits or receipts under backpressure.
+const ephemeral=new Set(['population','position']);
+function send(ws,msg){
+ if(ws.readyState!==WebSocket.OPEN)return false;
+ if(ws.bufferedAmount>=65536){
+  if(!ephemeral.has(msg.type))ws.terminate();
+  return false;
+ }
+ try{ws.send(JSON.stringify(msg),error=>{if(error)ws.terminate()});return true}catch{ws.terminate();return false}
+}
+const heartbeat=setInterval(()=>{
+ for(const ws of wss.clients){
+  if(ws.alive===false){ws.terminate();continue}
+  ws.alive=false;try{ws.ping()}catch{ws.terminate()}
+ }
+},30000);heartbeat.unref();
+wss.on('close',()=>clearInterval(heartbeat));
 function broadcast(room,msg,except){for(const p of room.values())if(p.ws!==except)send(p.ws,msg)}
-function persist(room){try{room.simulation?.save()}catch(e){console.error('Population save failed',e.message)}}
+function persist(room){if(room.failed)return;try{room.simulation?.save()}catch(e){console.error('Population save failed',e.message)}}
 let ticks=0;
 setInterval(()=>{
  ticks++;
@@ -35,18 +51,21 @@ setInterval(()=>{
   const sim=room.simulation;if(!sim)continue;
   const players=[...room.values()].filter(p=>p.modern&&p.state).map(p=>({...p.state,ws:p.ws,survival:p.survival}));
   if(!players.length)continue;
-  sim.tick(players,(p,amount)=>send(p.ws,{type:'hurt',amount}));
+  if(room.failed)continue;
+  try{sim.tick(players,(p,amount)=>send(p.ws,{type:'hurt',amount}))}
+  catch(error){room.failed=true;console.error('Room simulation failed:',error.name);for(const p of room.values())p.ws.close(1011,'Room simulation unavailable');continue}
   if(ticks%2===0){const msg={type:'population',day:sim.day,clears:[...sim.sim.clears],rest:sim.sim.rest,mobs:sim.sim.mobs};for(const p of players)send(p.ws,msg);}
   if(ticks%50===0)persist(room);
  }
 },100).unref();
 for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{for(const room of rooms.values())persist(room);process.exit(0)});
-wss.on('connection',ws=>{if(wss.clients.size>maxClients){ws.close(1013);return}let room=null,key=null,id=randomUUID(),last=0,lastEdit=0,lastChat=0,lastAction=0,lastLocker=0,lastChest=0;const timeout=setTimeout(()=>{if(!room)ws.close(1008)},10000);ws.on('error',()=>{});ws.on('message',raw=>{if(ws.readyState!==WebSocket.OPEN)return;let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;if(!room){if(m.type!=='join'||typeof m.room!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(m.room))return;const preset=hostedPreset(m.preset),vault=preset==='vaults'||preset==='riftlands',wild=vault||preset==='wilds'||preset==='homestead';
+wss.on('connection',ws=>{ws.alive=true;ws.on('pong',()=>{ws.alive=true});if(wss.clients.size>maxClients){ws.close(1013);return}let room=null,key=null,id=randomUUID(),last=0,lastEdit=0,lastChat=0,lastAction=0,lastLocker=0,lastChest=0;const timeout=setTimeout(()=>{if(!room)ws.close(1008)},10000);ws.on('error',()=>{});ws.on('message',raw=>{if(ws.readyState!==WebSocket.OPEN)return;let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;if(!room){if(m.type!=='join'||typeof m.room!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(m.room))return;const preset=hostedPreset(m.preset),vault=preset==='vaults'||preset==='riftlands',wild=vault||preset==='wilds'||preset==='homestead';
 if(needsContentPack(preset)&&(m.contentPack!==CONTENT_PACK||m.snapshot!==1)){send(ws,{type:'room-incompatible',reason:'This world requires the matching content pack and terrain snapshots'});ws.close(1008,'Incompatible content pack');return}
 const roomName=contentRoomName(preset,m);if(!roomName){ws.close(1008,'Invalid content room');return}
 if((wild||preset==='abyss')&&(!Number.isSafeInteger(m.seed)||m.protocol!==108)){ws.close(1008);return}
 key=(wild||preset==='abyss')?preset+'.'+m.seed+'.'+roomName:roomName;
 const existing=rooms.get(key),name=guestName(m.name),modern=m.protocol===108;
+if(existing?.failed){ws.close(1011,'Room simulation unavailable');return}
 if(existing?.size>=maxRoom){ws.close(1013);return}
 let edits;try{edits=worlds.get(key)}catch{ws.close(1011,'World unavailable');return}
 const supports=supportsConstruction(m),hasAdvanced=[...edits.values()].some(advancedName);
@@ -65,7 +84,7 @@ candidate.construction=mode;room=candidate;rooms.set(key,room);clearTimeout(time
 const locker=modern&&m.survival===true&&m.locker===LOCKER_VERSION?lockerScope(preset,m.seed,roomName):null;
 const chest=modern&&mode&&m.chest===CHEST_VERSION;
 room.set(id,{ws,state:null,name,modern,snapshot:!!frames,survival:m.survival===true,locker,chest});
-const welcome={type:'welcome',trees:true,protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))};
+const welcome={type:'welcome',heartbeat:1,trees:true,protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))};
 if(needsContentPack(preset)){welcome.contentPack=CONTENT_PACK;welcome.preset=preset;}
 if(frames){welcome.snapshot=1;welcome.count=edits.size;}
 if(locker)welcome.locker=LOCKER_VERSION;
@@ -76,7 +95,8 @@ send(ws,welcome);
 // only be broadcast after the snapshot-end frame, never between its chunks.
 if(frames){for(const frame of frames){if(ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>4*1024*1024){ws.close(1013,'Snapshot backpressure');return}ws.send(JSON.stringify(frame));}}
 else{for(const [pos,name] of edits){if(ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>4*1024*1024){ws.close(1013,'Snapshot backpressure');return}ws.send(JSON.stringify({type:'edit',pos,name}));}}
-return}if(m.type==='build-status'||m.type==='build-edit'){
+return}if(m.type==='ping'){if(Number.isSafeInteger(m.seq))send(ws,{type:'pong',seq:m.seq});return}
+if(m.type==='build-status'||m.type==='build-edit'){
  if(!room.construction||!constructionToken(m.id))return;
  const prior=receipts.get(key,m.id);
  if(prior){send(ws,prior);return}
