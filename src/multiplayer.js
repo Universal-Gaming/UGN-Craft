@@ -1,3 +1,4 @@
+import {activityProof,observeActivityProof} from './activity-identity.js';
 import {CHEST_VERSION} from './shared-chest-protocol.js';
 import {animalFood} from './breeding.js';
 import {CONTENT_PACK,contentCompatible,contentRoomFields} from './hosted-content.js';
@@ -20,20 +21,27 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  try{url=new URL(endpoint);if(!['ws:','wss:'].includes(url.protocol)||url.username||url.password)throw Error()}
  catch{label.textContent='Invalid multiplayer endpoint · world actions paused';return unavailable}
  const peers=new Map(),geo=new THREE.BoxGeometry(1,1,1),skin=new THREE.MeshLambertMaterial({color:0xcda17e});
- const self=guestName(params.get('name')),gate=roomActionGate();
+ let self=guestName(params.get('name')),selfVerified=false,identitySupported=false;const gate=roomActionGate();
  const foods=new Set(Object.values(animalFood));
- let lastSent=null,lastFood=null,timer=0,heartbeat=0,lockerVersion=false,chestVersion=false,incompatible='';
+ let lastSent=null,lastFood=null,timer=0,heartbeat=0,lockerVersion=false,chestVersion=false,basicEdits=false,farmVersion=false,farmReady=false,incompatible='';
  function setLabel(text,online=false){
   if(label.textContent!==text)label.textContent=text;
   label.classList.toggle('online',online);
  }
  function summarize(){
-  const names=[...peers.values()].map(p=>p.name);
-  setLabel('Online: '+(names.length+1)+(names.length?' · '+names.join(', '):'')+(profile.construction===CONSTRUCTION_VERSION?' · Precision builds':' · Basic builds'),true);
+  const names=[...peers.values()].map(p=>p.name+(p.verified?' (Discord)':''));
+  setLabel('Online: '+(names.length+1)+(names.length?' · '+names.join(', '):'')+(profile.construction===CONSTRUCTION_VERSION?' · Precision builds':' · Basic builds')+(insideActivity?(selfVerified?' · Discord verified':' · Guest identity'):''),true);
  }
  function remove(id){
   const p=peers.get(id);if(!p)return;
   scene.remove(p.group);p.outfit.dispose();p.tag.material.map.dispose();p.tag.material.dispose();peers.delete(id);
+ }
+ function renamePeer(p,name,verified){
+  name=guestName(name);
+  if(p.name===name&&p.verified===verified)return;
+  p.group.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose();
+  p.name=name;p.verified=verified;p.tag=nameLabel(name+(verified?' ✓':''));p.group.add(p.tag);p.outfit.color.copy(outfit(name));
+  if(connection.ready)summarize();
  }
  function position(m){
   if(![m.x,m.y,m.z,m.yaw].every(n=>Number.isFinite(n)&&Math.abs(n)<1e7)||typeof m.id!=='string')return;
@@ -45,32 +53,36 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
    part(skin,0,0,.45,.45,.45);part(clothes,0,-.55,.55,.65,.3);
    for(const x of [-.16,.16])limbs.push(part(clothes,x,-1.15,.23,.55,.25));
    for(const x of [-.39,.39])limbs.push(part(skin,x,-.55,.18,.65,.22));
-   group.position.set(m.x,m.y,m.z);scene.add(group);const tag=nameLabel(name);group.add(tag);
-   p={group,target:new THREE.Vector3(),yaw:0,limbs,tag,outfit:clothes,phase:0,name};
+   group.position.set(m.x,m.y,m.z);scene.add(group);const tag=nameLabel(name+(m.verified===true?' ✓':''));group.add(tag);
+   p={group,target:new THREE.Vector3(),yaw:0,limbs,tag,outfit:clothes,phase:0,name,verified:m.verified===true};
    peers.set(m.id,p);messages.receive('System',name+' joined the world');if(connection.ready)summarize();
   }
-  p.target.set(m.x,m.y,m.z);p.yaw=m.yaw;
+  renamePeer(p,m.name??p.name,m.verified===true);p.target.set(m.x,m.y,m.z);p.yaw=m.yaw;
  }
  const messages=chat(text=>connection.send({type:'chat',text}));
  const construction=constructionClient({send:m=>connection.send(m),newId:()=>crypto.randomUUID(),retry:()=>connection.retry(),settled:()=>profile.onLockerState?.()});
  const connection=roomConnection({
   socketFactory:()=>new WebSocket(url),
-  join:()=>({type:'join',protocol:108,snapshot:1,construction:CONSTRUCTION_VERSION,locker:LOCKER_VERSION,chest:CHEST_VERSION,preset:profile.hostedPreset,contentPack:CONTENT_PACK,seed,survival:params.get('mode')==='survival',...contentRoomFields(profile.hostedPreset,roomName(params,seed),crypto.randomUUID()),name:self}),
+  join:()=>({type:'join',protocol:108,snapshot:1,construction:CONSTRUCTION_VERSION,basicEdits:1,farm:1,locker:LOCKER_VERSION,chest:CHEST_VERSION,preset:profile.hostedPreset,contentPack:CONTENT_PACK,seed,survival:params.get('mode')==='survival',...contentRoomFields(profile.hostedPreset,roomName(params,seed),crypto.randomUUID()),name:self,...(insideActivity&&activityProof()?{ticket:activityProof()}:{} )}),
   validateWelcome:m=>contentCompatible(profile.hostedPreset,m),
   onState(phase){
-   if(phase==='ready'){summarize();construction.ready(profile.construction===CONSTRUCTION_VERSION);profile.onLockerState?.();return}
+   if(phase==='ready'){summarize();construction.ready(profile.construction===CONSTRUCTION_VERSION);if(insideActivity&&identitySupported&&activityProof()&&!selfVerified)connection.send({type:'identity',ticket:activityProof()});profile.onLockerState?.();return}
    if(phase==='incompatible'){setLabel(incompatible+' · world actions paused');return}
    setLabel(({connecting:'Connecting to hosted room',joining:'Joining hosted room',syncing:'Synchronizing terrain',retry:'Disconnected · reconnecting',stopped:'Room suspended'})[phase]+' · world actions paused');
   },
   onSnapshot:entries=>profile.onSnapshot?.(entries),
   onLost(){
    for(const id of peers.keys())remove(id);
-   profile.trees=false;profile.construction=0;lockerVersion=chestVersion=false;profile.onRoomLost?.();profile.onLockerState?.();lastSent=null;gate.reset();
+   profile.trees=false;profile.construction=0;selfVerified=false;identitySupported=false;lockerVersion=chestVersion=basicEdits=farmVersion=farmReady=false;profile.onRoomLost?.();profile.onLockerState?.();lastSent=null;gate.reset();
   },
   onMessage(m){
    if(m.type==='room-incompatible'){incompatible=typeof m.reason==='string'?m.reason.slice(0,160):'Room needs a compatible client';construction.ready(false);return}
    if(m.type==='build-receipt'){construction.receive(m);return}
-   if(m.type==='welcome'){profile.construction=m.construction===CONSTRUCTION_VERSION&&m.snapshot===1?CONSTRUCTION_VERSION:0;lockerVersion=m.locker===LOCKER_VERSION;chestVersion=m.chest===CHEST_VERSION;profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();if(connection.ready){summarize();profile.onLockerState?.()}return}
+   if(m.type==='welcome'){identitySupported=m.identity===1;if(m.self){self=guestName(m.self.name);selfVerified=m.self.verified===true;}profile.construction=m.construction===CONSTRUCTION_VERSION&&m.snapshot===1?CONSTRUCTION_VERSION:0;basicEdits=m.basicEdits===1&&profile.construction===CONSTRUCTION_VERSION;farmVersion=m.farm===1&&basicEdits;farmReady=false;lockerVersion=m.locker===LOCKER_VERSION;chestVersion=m.chest===CHEST_VERSION;profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();if(connection.ready){summarize();profile.onLockerState?.()}return}
+   if(m.type==='farm-state'&&farmVersion){farmReady=profile.onFarmState?.(m)===true;return}
+   if(m.type==='farm-error'){farmReady=false;profile.onFarmError?.(m.reason);return}
+   if(m.type==='identity'&&identitySupported){self=guestName(m.name);selfVerified=m.verified===true;summarize();return}
+   if(m.type==='peer-identity'){const p=peers.get(m.id);if(p)renamePeer(p,m.name,m.verified===true);return}
    if(['chest-state','chest-receipt','chest-error'].includes(m.type)){if(chestVersion)profile.onChestMessage?.(m);return}
    if(['locker-state','locker-receipt','locker-error'].includes(m.type)){if(lockerVersion)profile.onLockerMessage?.(m);return}
    if(m.type==='edit-rejected'){profile.onRoomRejected?.();connection.retry();return}
@@ -82,12 +94,13 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
    else if(m.type==='leave'){const p=peers.get(m.id);if(p)messages.receive('System',p.name+' left the world');remove(m.id);summarize()}
   }
  });
+ if(insideActivity)observeActivityProof(ticket=>{if(connection.ready&&identitySupported)connection.send({type:'identity',ticket})});
  connection.start();
  addEventListener('pagehide',()=>connection.stop());
  addEventListener('pageshow',e=>{if(e.persisted)connection.retry()});
  return {
-  get ready(){return connection.ready},get construction(){return connection.ready&&profile.construction===CONSTRUCTION_VERSION},get buildPending(){return construction.pending},get locker(){return connection.ready&&lockerVersion},get chest(){return connection.ready&&chestVersion},get phase(){return connection.phase},
-  retry:()=>connection.retry(),suspend:()=>connection.stop(),roster:()=>connection.ready?[{name:self,self:true},...[...peers.values()].map(p=>({name:p.name,self:false}))]:[],
+  get ready(){return connection.ready},get construction(){return connection.ready&&profile.construction===CONSTRUCTION_VERSION},get farm(){return connection.ready&&farmVersion&&farmReady},get farmSupported(){return farmVersion},get basicEdits(){return connection.ready&&basicEdits},get buildPending(){return construction.pending},get locker(){return connection.ready&&lockerVersion},get chest(){return connection.ready&&chestVersion},get phase(){return connection.phase},
+  retry:()=>connection.retry(),suspend:()=>connection.stop(),roster:()=>connection.ready?[{name:self,self:true,verified:selfVerified},...[...peers.values()].map(p=>({name:p.name,self:false,verified:p.verified}))]:[],
   tryAction:()=>construction.pending?'wait':gate.take(connection.writable,performance.now()),
   build:(edit,callback)=>connection.ready&&profile.construction===CONSTRUCTION_VERSION&&construction.start(edit,callback),
   peers:()=>[...peers.values()].map(p=>p.target),

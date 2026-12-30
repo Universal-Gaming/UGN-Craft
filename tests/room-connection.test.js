@@ -81,3 +81,15 @@ test('incompatible construction room refuses before snapshot and pauses without 
  assert.equal(h.timers.size,0);assert.equal(h.conn.send({type:'edit'}),false);
  assert.equal(h.received[0].type,'room-incompatible');h.conn.retry();assert.equal(h.conn.phase,'connecting');
 });
+
+test('negotiated heartbeat detects a half-open proxy socket and cancels on stop',()=>{
+ let now=0;const h=harness(()=>now);h.conn.start();const a=h.sockets[0];h.open(a);
+ h.message(a,{type:'welcome',id:'peer',heartbeat:1});
+ assert.equal(h.conn.ready,true);now=10000;assert.equal(h.fire(),10000);
+ assert.deepEqual(h.sent.at(-1),{type:'ping',seq:1});
+ h.message(a,{type:'pong',seq:1});
+ for(now=20000;now<=50000;now+=10000){assert.equal(h.fire(),10000);assert.equal(h.conn.ready,true)}
+ assert.equal(h.fire(),10000);assert.equal(h.conn.phase,'retry');assert.equal(a.readyState,3);
+ h.fire();const b=h.sockets[1];h.open(b);h.message(b,{type:'welcome',id:'b',heartbeat:1});
+ h.conn.stop();assert.equal(h.timers.size,0);
+});
