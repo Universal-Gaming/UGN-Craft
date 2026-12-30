@@ -23,7 +23,7 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  const peers=new Map(),geo=new THREE.BoxGeometry(1,1,1),skin=new THREE.MeshLambertMaterial({color:0xcda17e});
  let self=guestName(params.get('name')),selfVerified=false,identitySupported=false;const gate=roomActionGate();
  const foods=new Set(Object.values(animalFood));
- let lastSent=null,lastFood=null,timer=0,heartbeat=0,lockerVersion=false,chestVersion=false,basicEdits=false,incompatible='';
+ let lastSent=null,lastFood=null,timer=0,heartbeat=0,lockerVersion=false,chestVersion=false,basicEdits=false,farmVersion=false,farmReady=false,incompatible='';
  function setLabel(text,online=false){
   if(label.textContent!==text)label.textContent=text;
   label.classList.toggle('online',online);
@@ -63,7 +63,7 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  const construction=constructionClient({send:m=>connection.send(m),newId:()=>crypto.randomUUID(),retry:()=>connection.retry(),settled:()=>profile.onLockerState?.()});
  const connection=roomConnection({
   socketFactory:()=>new WebSocket(url),
-  join:()=>({type:'join',protocol:108,snapshot:1,construction:CONSTRUCTION_VERSION,basicEdits:1,locker:LOCKER_VERSION,chest:CHEST_VERSION,preset:profile.hostedPreset,contentPack:CONTENT_PACK,seed,survival:params.get('mode')==='survival',...contentRoomFields(profile.hostedPreset,roomName(params,seed),crypto.randomUUID()),name:self,...(insideActivity&&activityProof()?{ticket:activityProof()}:{} )}),
+  join:()=>({type:'join',protocol:108,snapshot:1,construction:CONSTRUCTION_VERSION,basicEdits:1,farm:1,locker:LOCKER_VERSION,chest:CHEST_VERSION,preset:profile.hostedPreset,contentPack:CONTENT_PACK,seed,survival:params.get('mode')==='survival',...contentRoomFields(profile.hostedPreset,roomName(params,seed),crypto.randomUUID()),name:self,...(insideActivity&&activityProof()?{ticket:activityProof()}:{} )}),
   validateWelcome:m=>contentCompatible(profile.hostedPreset,m),
   onState(phase){
    if(phase==='ready'){summarize();construction.ready(profile.construction===CONSTRUCTION_VERSION);if(insideActivity&&identitySupported&&activityProof()&&!selfVerified)connection.send({type:'identity',ticket:activityProof()});profile.onLockerState?.();return}
@@ -73,12 +73,14 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
   onSnapshot:entries=>profile.onSnapshot?.(entries),
   onLost(){
    for(const id of peers.keys())remove(id);
-   profile.trees=false;profile.construction=0;selfVerified=false;identitySupported=false;lockerVersion=chestVersion=basicEdits=false;profile.onRoomLost?.();profile.onLockerState?.();lastSent=null;gate.reset();
+   profile.trees=false;profile.construction=0;selfVerified=false;identitySupported=false;lockerVersion=chestVersion=basicEdits=farmVersion=farmReady=false;profile.onRoomLost?.();profile.onLockerState?.();lastSent=null;gate.reset();
   },
   onMessage(m){
    if(m.type==='room-incompatible'){incompatible=typeof m.reason==='string'?m.reason.slice(0,160):'Room needs a compatible client';construction.ready(false);return}
    if(m.type==='build-receipt'){construction.receive(m);return}
-   if(m.type==='welcome'){identitySupported=m.identity===1;if(m.self){self=guestName(m.self.name);selfVerified=m.self.verified===true;}profile.construction=m.construction===CONSTRUCTION_VERSION&&m.snapshot===1?CONSTRUCTION_VERSION:0;basicEdits=m.basicEdits===1&&profile.construction===CONSTRUCTION_VERSION;lockerVersion=m.locker===LOCKER_VERSION;chestVersion=m.chest===CHEST_VERSION;profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();if(connection.ready){summarize();profile.onLockerState?.()}return}
+   if(m.type==='welcome'){identitySupported=m.identity===1;if(m.self){self=guestName(m.self.name);selfVerified=m.self.verified===true;}profile.construction=m.construction===CONSTRUCTION_VERSION&&m.snapshot===1?CONSTRUCTION_VERSION:0;basicEdits=m.basicEdits===1&&profile.construction===CONSTRUCTION_VERSION;farmVersion=m.farm===1&&basicEdits;farmReady=false;lockerVersion=m.locker===LOCKER_VERSION;chestVersion=m.chest===CHEST_VERSION;profile.trees=m.trees===true;for(const p of Array.isArray(m.players)?m.players:[])position(p);lastSent=null;gate.reset();if(connection.ready){summarize();profile.onLockerState?.()}return}
+   if(m.type==='farm-state'&&farmVersion){farmReady=profile.onFarmState?.(m)===true;return}
+   if(m.type==='farm-error'){farmReady=false;profile.onFarmError?.(m.reason);return}
    if(m.type==='identity'&&identitySupported){self=guestName(m.name);selfVerified=m.verified===true;summarize();return}
    if(m.type==='peer-identity'){const p=peers.get(m.id);if(p)renamePeer(p,m.name,m.verified===true);return}
    if(['chest-state','chest-receipt','chest-error'].includes(m.type)){if(chestVersion)profile.onChestMessage?.(m);return}
@@ -97,7 +99,7 @@ export function multiplayer(scene,camera,seed,onEdit=()=>{},profile){
  addEventListener('pagehide',()=>connection.stop());
  addEventListener('pageshow',e=>{if(e.persisted)connection.retry()});
  return {
-  get ready(){return connection.ready},get construction(){return connection.ready&&profile.construction===CONSTRUCTION_VERSION},get basicEdits(){return connection.ready&&basicEdits},get buildPending(){return construction.pending},get locker(){return connection.ready&&lockerVersion},get chest(){return connection.ready&&chestVersion},get phase(){return connection.phase},
+  get ready(){return connection.ready},get construction(){return connection.ready&&profile.construction===CONSTRUCTION_VERSION},get farm(){return connection.ready&&farmVersion&&farmReady},get farmSupported(){return farmVersion},get basicEdits(){return connection.ready&&basicEdits},get buildPending(){return construction.pending},get locker(){return connection.ready&&lockerVersion},get chest(){return connection.ready&&chestVersion},get phase(){return connection.phase},
   retry:()=>connection.retry(),suspend:()=>connection.stop(),roster:()=>connection.ready?[{name:self,self:true,verified:selfVerified},...[...peers.values()].map(p=>({name:p.name,self:false,verified:p.verified}))]:[],
   tryAction:()=>construction.pending?'wait':gate.take(connection.writable,performance.now()),
   build:(edit,callback)=>connection.ready&&profile.construction===CONSTRUCTION_VERSION&&construction.start(edit,callback),

@@ -1,3 +1,5 @@
+import {roomFarm} from './room-farm.js';
+import {crops} from '../src/farming.js';
 import {verifyDiscordSession} from './discord-session.js';
 import {CHEST_VERSION,chestPosition} from '../src/shared-chest-protocol.js';
 import {sharedChests} from './shared-chests.js';
@@ -17,13 +19,15 @@ import {snapshotFrames} from '../src/room-snapshot.js';
 try { process.loadEnvFile('.env'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 const worlds=worldState(process.env.WORLD_DIR||'./worlds');
 const constructionEnabled=process.env.UGN_CONSTRUCTION!=='0',receipts=constructionReceipts();
+const farms=roomFarm(process.env.WORLD_DIR||'./worlds');
 const chests=sharedChests(process.env.WORLD_DIR||'./worlds');
 const lockers=lockerState(process.env.WORLD_DIR||'./worlds');
 import {guestName} from '../src/session.js';
 import {WebSocketServer,WebSocket} from 'ws';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:120,sharedChest:CHEST_VERSION,basicEdits:1,contentPack:CONTENT_PACK,terrainSnapshot:1,roomLocker:LOCKER_VERSION,construction:constructionEnabled?CONSTRUCTION_VERSION:0,players:wss.clients.size,rooms:rooms.size,discordIdentity:1,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
+const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:120,sharedChest:CHEST_VERSION,basicEdits:1,roomFarm:1,contentPack:CONTENT_PACK,terrainSnapshot:1,roomLocker:LOCKER_VERSION,construction:constructionEnabled?CONSTRUCTION_VERSION:0,players:wss.clients.size,rooms:rooms.size,discordIdentity:1,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
+const cropNames=new Set(Object.values(crops));
 const allowedFood=new Set(Object.values(animalFood));
 const wss=new WebSocketServer({server,maxPayload:4096});const rooms=new Map();
 // Do not silently drop authoritative edits or receipts under backpressure.
@@ -85,19 +89,21 @@ if(m.snapshot===1&&!frames){ws.close(1011,'Snapshot unavailable');return}
 candidate.construction=mode;room=candidate;rooms.set(key,room);clearTimeout(timeout);
 const locker=modern&&m.survival===true&&m.locker===LOCKER_VERSION?lockerScope(preset,m.seed,roomName):null;
 const chest=modern&&mode&&m.chest===CHEST_VERSION,basic=!!(modern&&mode&&m.basicEdits===1);
-room.set(id,{ws,state:null,name,verified:!!identity,modern,snapshot:!!frames,survival:m.survival===true,locker,chest,basic});
+room.set(id,{ws,state:null,name,verified:!!identity,modern,snapshot:!!frames,survival:m.survival===true,locker,chest,basic,farm:basic&&m.farm===1&&m.survival===true});
 const welcome={type:'welcome',heartbeat:1,identity:1,self:{name,verified:!!identity},trees:true,protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,...p.state,name:p.name,verified:p.verified}))};
 if(needsContentPack(preset)){welcome.contentPack=CONTENT_PACK;welcome.preset=preset;}
 if(frames){welcome.snapshot=1;welcome.count=edits.size;}
 if(locker)welcome.locker=LOCKER_VERSION;
 if(chest)welcome.chest=CHEST_VERSION;
 if(basic)welcome.basicEdits=1;
+if(room.get(id).farm)welcome.farm=1;
 if(room.construction)welcome.construction=CONSTRUCTION_VERSION;
 send(ws,welcome);
 // Queue an entire bounded snapshot in one event-loop turn. A live edit can
 // only be broadcast after the snapshot-end frame, never between its chunks.
 if(frames){for(const frame of frames){if(ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>4*1024*1024){ws.close(1013,'Snapshot backpressure');return}ws.send(JSON.stringify(frame));}}
 else{for(const [pos,name] of edits){if(ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>4*1024*1024){ws.close(1013,'Snapshot backpressure');return}ws.send(JSON.stringify({type:'edit',pos,name}));}}
+if(room.get(id).farm){let state;try{state=farms.snapshot(key,room.simulation.read)}catch{state={type:'farm-error',reason:'Room crop save unavailable'}}if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<4*1024*1024)ws.send(JSON.stringify(state));else ws.terminate()}
 return}if(m.type==='identity'){
  const player=room.get(id),identity=verifyDiscordSession(m.ticket,process.env.DISCORD_CLIENT_SECRET);
  if(identity&&!player.verified){player.name=identity.name;player.verified=true;if(player.state)player.state.name=player.name;
@@ -118,11 +124,34 @@ if(m.type==='build-status'||m.type==='build-edit'){
   const [x,y,z]=m.pos.split(',').map(Number);
   if(Math.hypot(x-player.state.x,y-player.state.y,z-player.state.z)>9){reject('Block out of reach');return}
   const basicOp=m.op==='mine-basic'||m.op==='place-basic';
+  const farmOp=['farm-till','farm-plant','farm-water','farm-reap'].includes(m.op);
+  const read=room.simulation.read;
+  const farmBroadcast=()=>{let state;try{state=farms.snapshot(key,read)}catch{return}for(const peer of room.values())if(peer.farm)send(peer.ws,state)};
+  if(farmOp){
+   if(!player.farm){reject('Room farming capability missing');return}
+   if((read(x,y,z)??null)!==m.expected){reject('Block changed · try again');return}
+   let result;
+   if(m.op==='farm-till'){
+    if(!['Grass','Dirt'].includes(m.expected)||m.name!=='Farmland'||read(x,y+1,z)!=null){reject('Farmland space changed');return}
+    if(!worlds.edit(key,m)){reject('World edit limit reached');return}result={};broadcast(room,{type:'edit',pos:m.pos,name:m.name});
+   }else if(m.op==='farm-plant'){
+    if(m.expected!==null||!Object.hasOwn(crops,m.food)||m.name!==crops[m.food]){reject('Invalid planting request');return}
+    result=farms.plant(key,m.pos,m.food,read,name=>worlds.edit(key,{pos:m.pos,name}));
+    if(!result.error)broadcast(room,{type:'edit',pos:m.pos,name:m.name});
+   }else{
+    if(m.name!==m.expected){reject('Invalid crop action');return}result=farms.tend(key,m.pos,m.op,read);
+   }
+   if(result.error){reject(result.error);return}
+   const receipt=receipts.record(key,m.id,{type:'build-receipt',id:m.id,status:'accepted',pos:m.pos,name:m.name,...result});
+   farmBroadcast();send(ws,receipt);return;
+  }
   const invalid=basicOp?(player.basic?checkBasicEdit(m,room.simulation.read,player.survival):'Client terrain capability missing'):m.op==='mine-chest'?(m.expected!=='Chest'||m.name!==null||room.simulation.read(x,y,z)!=='Chest'?'Chest changed · retry':chests.hasContents(key,m.pos)?'Empty the shared chest before mining':null):checkConstruction(m,room.simulation.read);
   if(invalid){reject(invalid);return}
   if(m.name!=='Chest'&&worlds.get(key).get(m.pos)==='Chest'&&chests.hasContents(key,m.pos)){reject('Empty the shared chest before mining');return}
+  const harvest=basicOp&&m.op==='mine-basic'&&player.farm&&cropNames.has(m.expected)?farms.harvest(key,m.pos,read):null;
   if(!worlds.edit(key,m,true)){reject('World edit limit reached');return}
-  const receipt=receipts.record(key,m.id,{type:'build-receipt',id:m.id,status:'accepted',pos:m.pos,name:m.name});
+  if(cropNames.has(m.expected)){try{if(farms.clear(key,m.pos))farmBroadcast()}catch{console.error('Crop metadata cleanup failed')}}
+  const receipt=receipts.record(key,m.id,{type:'build-receipt',id:m.id,status:'accepted',pos:m.pos,name:m.name,...(harvest?{harvest}:{})});
   broadcast(room,{type:'edit',pos:m.pos,name:m.name});send(ws,receipt);
  }catch{console.error('Construction save failed');reject('Construction could not be saved');}
  return;
@@ -208,6 +237,6 @@ if(m.type==='interact'){
 if(m.type==='chat'){if(typeof m.text!=='string'||Date.now()-lastChat<1000)return;const message=m.text.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,240);if(!message)return;lastChat=Date.now();broadcast(room,{type:'chat',name:room.get(id).name,text:message});return;}if(m.type==='edit'){
  const reject=()=>{if(room.get(id)?.snapshot)send(ws,{type:'edit-rejected'});};
  if(Date.now()-lastEdit<80){reject();return}lastEdit=Date.now();
- try{if(m.name!=='Chest'&&chestPosition(m.pos)&&worlds.get(key).get(m.pos)==='Chest'&&chests.hasContents(key,m.pos)){reject();return}if(worlds.edit(key,m))broadcast(room,{type:'edit',pos:m.pos,name:m.name});else reject();}catch{console.error('World edit save failed');ws.close(1011,'World save unavailable');}
+ try{if(m.name!=='Chest'&&chestPosition(m.pos)&&worlds.get(key).get(m.pos)==='Chest'&&chests.hasContents(key,m.pos)){reject();return}const prior=worlds.get(key).get(m.pos);if(worlds.edit(key,m)){broadcast(room,{type:'edit',pos:m.pos,name:m.name});if(cropNames.has(prior)&&prior!==m.name){try{if(farms.clear(key,m.pos)&&room.simulation){const state=farms.snapshot(key,room.simulation.read);for(const peer of room.values())if(peer.farm)send(peer.ws,state)}}catch{console.error('Crop metadata cleanup failed')}}}else reject();}catch{console.error('World edit save failed');ws.close(1011,'World save unavailable');}
  return}if(m.type!=='position'||Date.now()-last<45)return;const {x,y,z,yaw}=m;if(![x,y,z,yaw].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e7))return;last=Date.now();const state={x,y,z,yaw,name:room.get(id).name};room.get(id).state={...state,heldFood:room.get(id).survival&&allowedFood.has(m.heldFood)?m.heldFood:null};broadcast(room,{type:'position',id,...state,verified:room.get(id).verified},ws)});ws.on('close',()=>{clearTimeout(timeout);if(room){room.delete(id);broadcast(room,{type:'leave',id});if(!room.size){persist(room);rooms.delete(key)}}})});
 server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('UGN Craft listening'));

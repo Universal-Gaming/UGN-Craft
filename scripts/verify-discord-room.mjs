@@ -20,8 +20,8 @@ async function client(name,proof){
  sockets.push(ws);ws.on('message',v=>messages.push(JSON.parse(v)));
  await once(ws,'open');
  const send=m=>ws.send(JSON.stringify(m)),until=async f=>{for(let i=0;i<160;i++){const found=messages.find(f);if(found)return found;await new Promise(r=>setTimeout(r,25))}throw Error('Timed out waiting for room packet')};
- send({type:'join',room:'discord-test',seed:42,protocol:108,snapshot:1,construction:1,basicEdits:1,survival:true,name,ticket:proof});
- const welcome=await until(m=>m.type==='welcome');await until(m=>m.type==='snapshot-end');
+ send({type:'join',room:'discord-test',seed:42,protocol:108,snapshot:1,construction:1,basicEdits:1,farm:1,survival:true,name,ticket:proof});
+ const welcome=await until(m=>m.type==='welcome');await until(m=>m.type==='snapshot-end');await until(m=>m.type==='farm-state');
  send({type:'position',x:0,y:14,z:0,yaw:0});
  return {ws,send,until,welcome};
 }
@@ -55,6 +55,23 @@ try{
  a.send({type:'build-edit',id:placeA,op:'place-basic',pos,expected:null,name:'Stone'});
  b.send({type:'build-edit',id:placeB,op:'place-basic',pos,expected:null,name:'Dirt'});
  assert.deepEqual((await Promise.all([a.until(m=>m.type==='build-receipt'&&m.id===placeA),b.until(m=>m.type==='build-receipt'&&m.id===placeB)])).map(m=>m.status).sort(),['accepted','rejected']);
+ await wait(110);
+ const soil='1,15,0',crop='1,16,0';a.send({type:'edit',pos:soil,name:'Farmland'});await b.until(m=>m.type==='edit'&&m.pos===soil);await wait(110);
+ a.send({type:'edit',pos:crop,name:null});await b.until(m=>m.type==='edit'&&m.pos===crop);await wait(110);
+ const plantA=randomUUID(),plantB=randomUUID();
+ a.send({type:'build-edit',id:plantA,op:'farm-plant',pos:crop,expected:null,name:'Wheat Crop',food:'Wheat'});
+ b.send({type:'build-edit',id:plantB,op:'farm-plant',pos:crop,expected:null,name:'Wheat Crop',food:'Wheat'});
+ assert.deepEqual((await Promise.all([a.until(m=>m.type==='build-receipt'&&m.id===plantA),b.until(m=>m.type==='build-receipt'&&m.id===plantB)])).map(m=>m.status).sort(),['accepted','rejected']);
+ const [cropA,cropB]=await Promise.all([a.until(m=>m.type==='farm-state'&&m.rows.length===1),b.until(m=>m.type==='farm-state'&&m.rows.length===1)]);
+ assert.deepEqual(cropA.rows,cropB.rows);await wait(110);
+ const waterA=randomUUID(),waterB=randomUUID();
+ a.send({type:'build-edit',id:waterA,op:'farm-water',pos:crop,expected:'Wheat Crop',name:'Wheat Crop'});
+ b.send({type:'build-edit',id:waterB,op:'farm-water',pos:crop,expected:'Wheat Crop',name:'Wheat Crop'});
+ assert.deepEqual((await Promise.all([a.until(m=>m.type==='build-receipt'&&m.id===waterA),b.until(m=>m.type==='build-receipt'&&m.id===waterB)])).map(m=>m.status).sort(),['accepted','rejected']);
+ const watered=await a.until(m=>m.type==='farm-state'&&m.rows[0]?.[1]?.watered===true);
+ const gardener=await client('Gardener',ticket);
+ assert.deepEqual((await gardener.until(m=>m.type==='farm-state')).rows,watered.rows);
+ console.log('PASS shared garden planting, watering race, crop timing and late-join snapshot');
  console.log('PASS concurrent ordinary block placement and mining settle once and reconnect recovers the receipt');
  console.log('PASS signed Discord identity on join, late authorization, forged proof rejection, peer synchronization and heartbeat over real WebSockets');
 }finally{
