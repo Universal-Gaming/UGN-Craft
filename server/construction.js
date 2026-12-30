@@ -1,4 +1,4 @@
-import {constructionToken,constructionTransition} from '../src/construction-protocol.js';
+import {constructionToken,constructionTransition,constructionBlock} from '../src/construction-protocol.js';
 import {validEdit} from './world-state.js';
 import {blocks} from '../src/world.js';
 const names=new Map(blocks.map(b=>[b.name,b]));
@@ -17,5 +17,20 @@ export function checkConstruction(m,read){
  if(current!==m.expected)return 'Block changed · try again';
  const from=names.get(current),to=names.get(m.name);
  if(!constructionTransition(m.op,from,to)||m.name!==null&&!to)return 'Invalid construction transition';
+ return null;
+}
+
+// Ordinary block edits use the same compare-and-set and receipt protocol as
+// advanced construction. No inventory authority is claimed by this validator.
+export function checkBasicEdit(m,read,survival){
+ if(!constructionToken(m?.id)||!validEdit(m)||!(m.expected===null||typeof m.expected==='string'&&names.has(m.expected)))return 'Invalid terrain request';
+ const point=m.pos.split(',').map(Number),current=read(...point)??null;
+ if(current!==m.expected)return 'Block changed · try again';
+ const from=names.get(current),to=names.get(m.name);
+ if(m.op==='mine-basic'){
+  if(!from||constructionBlock(from)||from.name==='Chest'||['Flowing Water','Flowing Lava','Cooled Basalt'].includes(from.name)||survival&&from.name==='Bedrock'||m.name!==null)return 'Invalid mining transition';
+ }else if(m.op==='place-basic'){
+  if(current!==null&&current!=='Water'||!to||constructionBlock(to)||to.internal||to.open)return 'Invalid placement transition';
+ }else return 'Invalid terrain operation';
  return null;
 }

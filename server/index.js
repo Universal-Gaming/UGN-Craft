@@ -8,7 +8,7 @@ import {allVaults} from '../src/vaults.js';
 import {habitat} from './habitat.js';
 import {discordAuth} from './discord-auth.js';
 import {CONSTRUCTION_VERSION,supportsConstruction,constructionRoomMode,constructionToken} from '../src/construction-protocol.js';
-import {constructionReceipts,checkConstruction} from './construction.js';
+import {constructionReceipts,checkConstruction,checkBasicEdit} from './construction.js';
 import {advancedName,validEdit,worldState} from './world-state.js';
 import {lockerState} from './locker-state.js';
 import {LOCKER_VERSION,lockerScope} from '../src/locker-protocol.js';
@@ -23,7 +23,7 @@ import {guestName} from '../src/session.js';
 import {WebSocketServer,WebSocket} from 'ws';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:120,sharedChest:CHEST_VERSION,contentPack:CONTENT_PACK,terrainSnapshot:1,roomLocker:LOCKER_VERSION,construction:constructionEnabled?CONSTRUCTION_VERSION:0,players:wss.clients.size,rooms:rooms.size,discordIdentity:1,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
+const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:120,sharedChest:CHEST_VERSION,basicEdits:1,contentPack:CONTENT_PACK,terrainSnapshot:1,roomLocker:LOCKER_VERSION,construction:constructionEnabled?CONSTRUCTION_VERSION:0,players:wss.clients.size,rooms:rooms.size,discordIdentity:1,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
 const allowedFood=new Set(Object.values(animalFood));
 const wss=new WebSocketServer({server,maxPayload:4096});const rooms=new Map();
 // Do not silently drop authoritative edits or receipts under backpressure.
@@ -84,13 +84,14 @@ const frames=m.snapshot===1?snapshotFrames(edits):null;
 if(m.snapshot===1&&!frames){ws.close(1011,'Snapshot unavailable');return}
 candidate.construction=mode;room=candidate;rooms.set(key,room);clearTimeout(timeout);
 const locker=modern&&m.survival===true&&m.locker===LOCKER_VERSION?lockerScope(preset,m.seed,roomName):null;
-const chest=modern&&mode&&m.chest===CHEST_VERSION;
-room.set(id,{ws,state:null,name,verified:!!identity,modern,snapshot:!!frames,survival:m.survival===true,locker,chest});
+const chest=modern&&mode&&m.chest===CHEST_VERSION,basic=!!(modern&&mode&&m.basicEdits===1);
+room.set(id,{ws,state:null,name,verified:!!identity,modern,snapshot:!!frames,survival:m.survival===true,locker,chest,basic});
 const welcome={type:'welcome',heartbeat:1,identity:1,self:{name,verified:!!identity},trees:true,protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,...p.state,name:p.name,verified:p.verified}))};
 if(needsContentPack(preset)){welcome.contentPack=CONTENT_PACK;welcome.preset=preset;}
 if(frames){welcome.snapshot=1;welcome.count=edits.size;}
 if(locker)welcome.locker=LOCKER_VERSION;
 if(chest)welcome.chest=CHEST_VERSION;
+if(basic)welcome.basicEdits=1;
 if(room.construction)welcome.construction=CONSTRUCTION_VERSION;
 send(ws,welcome);
 // Queue an entire bounded snapshot in one event-loop turn. A live edit can
@@ -116,7 +117,8 @@ if(m.type==='build-status'||m.type==='build-edit'){
   if(!validEdit(m,true)){reject('Invalid construction request');return}
   const [x,y,z]=m.pos.split(',').map(Number);
   if(Math.hypot(x-player.state.x,y-player.state.y,z-player.state.z)>9){reject('Block out of reach');return}
-  const invalid=m.op==='mine-chest'?(m.expected!=='Chest'||m.name!==null||room.simulation.read(x,y,z)!=='Chest'?'Chest changed · retry':chests.hasContents(key,m.pos)?'Empty the shared chest before mining':null):checkConstruction(m,room.simulation.read);
+  const basicOp=m.op==='mine-basic'||m.op==='place-basic';
+  const invalid=basicOp?(player.basic?checkBasicEdit(m,room.simulation.read,player.survival):'Client terrain capability missing'):m.op==='mine-chest'?(m.expected!=='Chest'||m.name!==null||room.simulation.read(x,y,z)!=='Chest'?'Chest changed · retry':chests.hasContents(key,m.pos)?'Empty the shared chest before mining':null):checkConstruction(m,room.simulation.read);
   if(invalid){reject(invalid);return}
   if(m.name!=='Chest'&&worlds.get(key).get(m.pos)==='Chest'&&chests.hasContents(key,m.pos)){reject('Empty the shared chest before mining');return}
   if(!worlds.edit(key,m,true)){reject('World edit limit reached');return}

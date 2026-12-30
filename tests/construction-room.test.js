@@ -62,3 +62,17 @@ test('failed send clears pending, capability loss produces explicit unknown with
  send=true;assert.ok(c.start({},m=>results.push(m)));c.ready(false);
  assert.equal(results[0].status,'unknown');assert.equal(c.pending,false);
 });
+
+import {checkBasicEdit} from '../server/construction.js';
+test('ordinary terrain compare-and-set protects against simultaneous mining and placement',()=>{
+ const mine={type:'build-edit',id:token,pos:'1,20,2',op:'mine-basic',expected:'Stone',name:null};
+ assert.equal(checkBasicEdit(mine,()=> 'Stone',true),null);
+ assert.match(checkBasicEdit(mine,()=>null,true),/Block changed/);
+ assert.match(checkBasicEdit({...mine,expected:'Bedrock'},()=> 'Bedrock',true),/Invalid mining/);
+ assert.match(checkBasicEdit({...mine,expected:'Chest'},()=> 'Chest',true),/Invalid mining/);
+ const place={...mine,op:'place-basic',expected:null,name:'Dirt'};
+ assert.equal(checkBasicEdit(place,()=>undefined,true),null);
+ assert.match(checkBasicEdit(place,()=> 'Stone',true),/Block changed/);
+ assert.match(checkBasicEdit({...place,expected:'Stone'},()=> 'Stone',true),/Invalid placement/);
+ assert.match(checkBasicEdit({...place,name:'Oak Slab [Upper]'},()=>null,true),/Invalid terrain/);
+});
