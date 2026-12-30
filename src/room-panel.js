@@ -24,7 +24,7 @@ export function installRoomPanel(network,profile,seed,preset,mode,locker){
   const list=panel.querySelector('[data-roster]');list.replaceChildren();
   const players=network.roster?.()??[];
   if(!players.length){const li=document.createElement('li');li.textContent='Waiting to join';list.append(li)}
-  else for(const p of players){const li=document.createElement('li');li.textContent=p.name+(p.self?' (you)':'');list.append(li)}
+  else for(const p of players){const li=document.createElement('li');li.textContent=p.name+(p.verified?' · Discord verified':'')+(p.self?' (you)':'');list.append(li)}
  }
  if(status)new MutationObserver(refresh).observe(status,{childList:true,subtree:true,characterData:true});
  menu.addEventListener('toggle',refresh);refresh();

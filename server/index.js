@@ -1,3 +1,4 @@
+import {verifyDiscordSession} from './discord-session.js';
 import {CHEST_VERSION,chestPosition} from '../src/shared-chest-protocol.js';
 import {sharedChests} from './shared-chests.js';
 import {animalFood} from '../src/breeding.js';
@@ -22,7 +23,7 @@ import {guestName} from '../src/session.js';
 import {WebSocketServer,WebSocket} from 'ws';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:120,sharedChest:CHEST_VERSION,contentPack:CONTENT_PACK,terrainSnapshot:1,roomLocker:LOCKER_VERSION,construction:constructionEnabled?CONSTRUCTION_VERSION:0,players:wss.clients.size,rooms:rooms.size,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
+const maxClients=Math.max(1,Math.min(128,Number(process.env.MAX_CLIENTS)||128)),maxRoom=Math.max(1,Math.min(24,Number(process.env.MAX_ROOM)||24));const server=createServer((req,res)=>{if(req.url==='/api/discord/token'){void discordAuth(req,res);return;}if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,simulation:120,sharedChest:CHEST_VERSION,contentPack:CONTENT_PACK,terrainSnapshot:1,roomLocker:LOCKER_VERSION,construction:constructionEnabled?CONSTRUCTION_VERSION:0,players:wss.clients.size,rooms:rooms.size,discordIdentity:1,discordOAuthConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET)}));return;}res.writeHead(200,{'Content-Type':'text/plain'});res.end('UGN Craft multiplayer preview')});
 const allowedFood=new Set(Object.values(animalFood));
 const wss=new WebSocketServer({server,maxPayload:4096});const rooms=new Map();
 // Do not silently drop authoritative edits or receipts under backpressure.
@@ -64,7 +65,8 @@ if(needsContentPack(preset)&&(m.contentPack!==CONTENT_PACK||m.snapshot!==1)){sen
 const roomName=contentRoomName(preset,m);if(!roomName){ws.close(1008,'Invalid content room');return}
 if((wild||preset==='abyss')&&(!Number.isSafeInteger(m.seed)||m.protocol!==108)){ws.close(1008);return}
 key=(wild||preset==='abyss')?preset+'.'+m.seed+'.'+roomName:roomName;
-const existing=rooms.get(key),name=guestName(m.name),modern=m.protocol===108;
+const identity=verifyDiscordSession(m.ticket,process.env.DISCORD_CLIENT_SECRET);
+const existing=rooms.get(key),name=identity?.name??guestName(m.name),modern=m.protocol===108;
 if(existing?.failed){ws.close(1011,'Room simulation unavailable');return}
 if(existing?.size>=maxRoom){ws.close(1013);return}
 let edits;try{edits=worlds.get(key)}catch{ws.close(1011,'World unavailable');return}
@@ -83,8 +85,8 @@ if(m.snapshot===1&&!frames){ws.close(1011,'Snapshot unavailable');return}
 candidate.construction=mode;room=candidate;rooms.set(key,room);clearTimeout(timeout);
 const locker=modern&&m.survival===true&&m.locker===LOCKER_VERSION?lockerScope(preset,m.seed,roomName):null;
 const chest=modern&&mode&&m.chest===CHEST_VERSION;
-room.set(id,{ws,state:null,name,modern,snapshot:!!frames,survival:m.survival===true,locker,chest});
-const welcome={type:'welcome',heartbeat:1,trees:true,protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,name:p.name,...p.state}))};
+room.set(id,{ws,state:null,name,verified:!!identity,modern,snapshot:!!frames,survival:m.survival===true,locker,chest});
+const welcome={type:'welcome',heartbeat:1,identity:1,self:{name,verified:!!identity},trees:true,protocol:108,id,players:[...room].filter(([k,p])=>k!==id&&p.state).map(([id,p])=>({id,...p.state,name:p.name,verified:p.verified}))};
 if(needsContentPack(preset)){welcome.contentPack=CONTENT_PACK;welcome.preset=preset;}
 if(frames){welcome.snapshot=1;welcome.count=edits.size;}
 if(locker)welcome.locker=LOCKER_VERSION;
@@ -95,7 +97,12 @@ send(ws,welcome);
 // only be broadcast after the snapshot-end frame, never between its chunks.
 if(frames){for(const frame of frames){if(ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>4*1024*1024){ws.close(1013,'Snapshot backpressure');return}ws.send(JSON.stringify(frame));}}
 else{for(const [pos,name] of edits){if(ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>4*1024*1024){ws.close(1013,'Snapshot backpressure');return}ws.send(JSON.stringify({type:'edit',pos,name}));}}
-return}if(m.type==='ping'){if(Number.isSafeInteger(m.seq))send(ws,{type:'pong',seq:m.seq});return}
+return}if(m.type==='identity'){
+ const player=room.get(id),identity=verifyDiscordSession(m.ticket,process.env.DISCORD_CLIENT_SECRET);
+ if(identity&&!player.verified){player.name=identity.name;player.verified=true;if(player.state)player.state.name=player.name;
+  broadcast(room,{type:'peer-identity',id,name:player.name,verified:true},ws)}
+ send(ws,{type:'identity',name:player.name,verified:player.verified});return;
+}if(m.type==='ping'){if(Number.isSafeInteger(m.seq))send(ws,{type:'pong',seq:m.seq});return}
 if(m.type==='build-status'||m.type==='build-edit'){
  if(!room.construction||!constructionToken(m.id))return;
  const prior=receipts.get(key,m.id);
@@ -200,5 +207,5 @@ if(m.type==='chat'){if(typeof m.text!=='string'||Date.now()-lastChat<1000)return
  const reject=()=>{if(room.get(id)?.snapshot)send(ws,{type:'edit-rejected'});};
  if(Date.now()-lastEdit<80){reject();return}lastEdit=Date.now();
  try{if(m.name!=='Chest'&&chestPosition(m.pos)&&worlds.get(key).get(m.pos)==='Chest'&&chests.hasContents(key,m.pos)){reject();return}if(worlds.edit(key,m))broadcast(room,{type:'edit',pos:m.pos,name:m.name});else reject();}catch{console.error('World edit save failed');ws.close(1011,'World save unavailable');}
- return}if(m.type!=='position'||Date.now()-last<45)return;const {x,y,z,yaw}=m;if(![x,y,z,yaw].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e7))return;last=Date.now();const state={x,y,z,yaw,name:room.get(id).name};room.get(id).state={...state,heldFood:room.get(id).survival&&allowedFood.has(m.heldFood)?m.heldFood:null};broadcast(room,{type:'position',id,...state},ws)});ws.on('close',()=>{clearTimeout(timeout);if(room){room.delete(id);broadcast(room,{type:'leave',id});if(!room.size){persist(room);rooms.delete(key)}}})});
+ return}if(m.type!=='position'||Date.now()-last<45)return;const {x,y,z,yaw}=m;if(![x,y,z,yaw].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e7))return;last=Date.now();const state={x,y,z,yaw,name:room.get(id).name};room.get(id).state={...state,heldFood:room.get(id).survival&&allowedFood.has(m.heldFood)?m.heldFood:null};broadcast(room,{type:'position',id,...state,verified:room.get(id).verified},ws)});ws.on('close',()=>{clearTimeout(timeout);if(room){room.delete(id);broadcast(room,{type:'leave',id});if(!room.size){persist(room);rooms.delete(key)}}})});
 server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('UGN Craft listening'));
